@@ -6,15 +6,14 @@ import { aiFetch } from "@/lib/ai/client";
 import { aiExtractQuestions } from "@/lib/ai/extract";
 import { collectMaterial } from "@/lib/notes/material";
 import { useNoteTopics } from "@/lib/notes/study";
-import { chunkText, parseQuestions, reflowLines } from "@/lib/notes/parse-questions";
+import { chunkText } from "@/lib/notes/parse-questions";
 import { VaultNote } from "@/lib/notes/vault-types";
 
 type Item = { text: string; chapter?: string; marks?: number };
 
 /**
  * Reads a note's files and adds the questions (or topics) it finds.
- * Questions: the on-device reader first (instant, free). The AI reads it when you ask ("Read with AI"),
- * or by itself when the on-device reader finds nothing (a scan, photos, an odd layout).
+ * Questions are read by the AI only (text, scans and photos). Topics are listed by the AI too.
  */
 export function useImportQuestions(subjectTitle?: string) {
   const { firebaseUser } = useDataStore();
@@ -33,21 +32,11 @@ export function useImportQuestions(subjectTitle?: string) {
     try {
       const m = await collectMaterial([note], firebaseUser?.uid ?? null);
       if (kind === "questions") {
-        const local = parseQuestions(m.text);
-        const lines = local.length ? [] : reflowLines(m.text).filter((l) => l.length > 12 && /\?\s*$/.test(l));
-        const onDevice: Item[] = local.length ? local : lines.length >= 3 ? lines.map((text) => ({ text })) : [];
-        if (opts.ai || !onDevice.length) {
-          const r = await aiExtractQuestions(m, subjectTitle ?? "", setProgress);
-          problems.push(...r.problems);
-          if (r.items.length) {
-            items = r.items;
-            how = " (read by AI)";
-          }
-        }
-        if (!items.length && onDevice.length) {
-          items = onDevice;
-          how = " (read straight from the file)";
-        }
+        // Only the AI reads questions. The on-device reader is no longer used.
+        const r = await aiExtractQuestions(m, subjectTitle ?? "", setProgress);
+        problems.push(...r.problems);
+        items = r.items;
+        how = " (read by AI)";
       } else {
         // Topics: the AI lists the topics a file covers.
         for (const c of m.text.trim().length > 40 ? chunkText(m.text) : [""]) {
@@ -74,7 +63,7 @@ export function useImportQuestions(subjectTitle?: string) {
           problems[0] ||
             (m.images.length || m.links.length
               ? "This file is a scan or photos and the AI couldn't read it. Type or paste the questions instead."
-              : "I couldn't spot questions in this file. Paste them in instead, one per line.")
+              : "The AI didn't find questions in this file. Try again, or paste them in, one per line.")
         );
       }
 
@@ -89,7 +78,6 @@ export function useImportQuestions(subjectTitle?: string) {
             ? `Added ${fresh.length} ${kind === "questions" ? "questions" : "topics"}${how}. Delete any that don't belong.`
             : "Nothing new found. Your list already has these.",
           ...(problems.length ? [`${problems.length} part(s) failed (${problems[0]}). Press Read with AI again to fill the gaps.`] : []),
-          ...(how.includes("straight") ? ["Looks wrong? Press Read with AI."] : []),
           ...m.warnings,
         ],
       });
@@ -110,7 +98,7 @@ export function hasImportSource(note: VaultNote) {
 
 /**
  * Reads the questions out of a note's files without storing anything.
- * With ai: true the AI reads it; it is also asked when the on-device reader finds nothing.
+ * The AI always reads it (the `ai` option is kept for old callers and ignored).
  */
 export async function extractQuestionTexts(
   note: VaultNote,
@@ -118,24 +106,17 @@ export async function extractQuestionTexts(
   opts: { ai?: boolean; subject?: string; onProgress?: (s: string) => void } = {}
 ): Promise<{ items: string[]; full: Item[]; hint?: string; byAi?: boolean }> {
   const m = await collectMaterial([note], uid);
-  let full: Item[] = parseQuestions(m.text);
-  if (!full.length) {
-    const lines = reflowLines(m.text).filter((l) => l.length > 12);
-    const asked = lines.filter((l) => /\?\s*$/.test(l) || /^(q\s*\d+|\d+)[.)]\s/i.test(l)).map((l) => l.replace(/^(q\s*\d+|\d+)[.)]\s*/i, ""));
-    if (asked.length >= 2) full = asked.map((text) => ({ text }));
-  }
+  let full: Item[] = [];
   let byAi = false;
   let aiProblem = "";
-  if (opts.ai || !full.length) {
-    try {
-      const r = await aiExtractQuestions(m, opts.subject ?? "", opts.onProgress);
-      if (r.items.length) {
-        full = r.items;
-        byAi = true;
-      } else aiProblem = r.problems[0] ?? "";
-    } catch (e) {
-      aiProblem = e instanceof Error ? e.message : "";
-    }
+  try {
+    const r = await aiExtractQuestions(m, opts.subject ?? "", opts.onProgress);
+    if (r.items.length) {
+      full = r.items;
+      byAi = true;
+    } else aiProblem = r.problems[0] ?? "";
+  } catch (e) {
+    aiProblem = e instanceof Error ? e.message : "";
   }
   const seen = new Set<string>();
   full = full.filter((t) => {
@@ -146,6 +127,6 @@ export async function extractQuestionTexts(
   });
   const hint = full.length
     ? undefined
-    : aiProblem || (m.images.length || m.links.length ? "That file is a scan or photos, so I can't read the questions. Type or paste them below." : "I couldn't spot questions in that file. Type or paste them below.");
+    : aiProblem || (m.images.length || m.links.length ? "That file is a scan or photos, so I can't read the questions. Type or paste them below." : "The AI didn't find questions in that file. Try again, or type or paste them below.");
   return { items: full.map((i) => i.text), full, hint, byAi };
 }
