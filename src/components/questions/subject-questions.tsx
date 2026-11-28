@@ -140,6 +140,11 @@ export function SubjectQuestions({ subjectId, vault }: { subjectId: string; vaul
                         {busy ? "Reading…" : "Re-read file"}
                       </button>
                     )}
+                    {hasImportSource(n) && (
+                      <button disabled={!!importer.busy} title="Let the AI read this file and list its questions (replaces the current list; progress on these resets)" onClick={() => { if (count === 0 || window.confirm(`Re-read "${n.title}" with AI? This replaces the ${count} questions in it and resets their progress.`)) importer.run(n, "questions", { ai: true, replace: true }); }} className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--color-accent)] disabled:opacity-50">
+                        <Sparkles className="h-3 w-3" /> Read with AI
+                      </button>
+                    )}
                     {count > 0 && (
                       <button onClick={() => { if (window.confirm(`Delete all ${count} questions in "${n.title}"? The file stays. This can't be undone.`)) nt.clear(n.id); }} className="shrink-0 text-[11px] text-app-ink-muted hover:text-red-600">Clear questions</button>
                     )}

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useDataStore } from "@/lib/repository";
+import { aiPost } from "@/lib/ai/client";
 import { collectMaterial } from "@/lib/notes/material";
 import { useNoteTopics } from "@/lib/notes/study";
 import { chunkText, parseQuestions, reflowLines } from "@/lib/notes/parse-questions";
@@ -18,30 +19,9 @@ export function useImportQuestions(subjectTitle?: string) {
 
   type Item = { text: string; chapter?: string; marks?: number };
 
-  const callAi = async (kind: string, body: Record<string, unknown>): Promise<Item[]> => {
-    const res = await fetch("/api/ai/practice", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "extract", kind, subject: subjectTitle ?? "", ...body }),
-    });
-    const raw = await res.text();
-    let data: { error?: string; items?: Item[] } = {};
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      /* non-JSON reply */
-    }
-    if (!res.ok || !data.items) {
-      throw new Error(
-        data.error ||
-          (res.status === 413
-            ? "That file is too big to send. Put it on Drive (Anyone with the link) and paste the link in the note."
-            : res.status === 504 || res.status === 408
-              ? "Google took too long on one piece."
-              : `The server returned an error (${res.status}). Check /api/ai/status?check=1`)
-      );
-    }
-    return data.items;
+  const callAi = async (_kind: string, body: Record<string, unknown>): Promise<Item[]> => {
+    const r = await aiPost<{ items?: Item[] }>("/api/ai/questions", { subject: subjectTitle ?? "", text: body.text });
+    return r.items ?? [];
   };
 
   const run = async (note: VaultNote, kind: "topics" | "questions", opts: { ai?: boolean; replace?: boolean } = {}) => {
@@ -50,23 +30,26 @@ export function useImportQuestions(subjectTitle?: string) {
     setProgress("Reading your files");
     const all: Item[] = [];
     const problems: string[] = [];
+    let localFallback: Item[] = [];
     try {
       const m = await collectMaterial([note], firebaseUser?.uid ?? null);
       // Each job is small, so none of them can time out. Results are kept as they arrive.
       type Job = { label: string; go: () => Promise<Item[]> };
       const jobs: Job[] = [];
       const local = kind === "questions" ? parseQuestions(m.text) : [];
-      if (local.length) {
+      if (opts.ai && kind === "questions") {
+        // AI reads the text in small pieces; if it can't, the on-device reader's result is kept.
+        if (m.text.trim().length > 40) for (const c of chunkText(m.text, 9000)) jobs.push({ label: "text", go: () => callAi(kind, { text: c }) });
+        else if (m.images.length || m.links.length) problems.push("AI reads text only, and this file is a scan or photos.");
+        if (!jobs.length && local.length) all.push(...local);
+      } else if (local.length) {
         all.push(...local);
-      } else if (opts.ai) {
-        if (m.text.trim().length > 40) for (const c of chunkText(m.text)) jobs.push({ label: "text", go: () => callAi(kind, { text: c }) });
-        for (const img of m.images) jobs.push({ label: "file", go: () => callAi(kind, { images: [img] }) });
-        for (const l of m.links) jobs.push({ label: "Drive link", go: () => callAi(kind, { links: [l] }) });
       } else if (kind === "questions") {
         // No numbering found: take every line that ends with a question mark.
         const qs = reflowLines(m.text).filter((l) => l.length > 12 && /\?\s*$/.test(l));
         if (qs.length >= 3) all.push(...qs.map((text) => ({ text })));
       }
+      localFallback = local;
 
       let done = 0;
       const total = jobs.length;
@@ -88,6 +71,7 @@ export function useImportQuestions(subjectTitle?: string) {
       };
       if (total) setProgress(`AI is reading part 1 of ${total}`);
       await Promise.all([worker(), worker()]);
+      if (opts.ai && !all.length && localFallback.length) all.push(...localFallback);
 
       const seen = new Set<string>();
       const items = all.filter((i) => {

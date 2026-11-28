@@ -1,36 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callGeminiFlashWithThinking, resolveGeminiApiKey } from "@/lib/ai/gemini-client";
+import { AiError, callLlmJson, guard } from "@/lib/ai/llm";
 
 export const maxDuration = 60;
 
-/** Splits today's study minutes across subjects/chapters. The app then picks the exact questions. */
+interface InChapter { name: string; open: number; weak: number; untried: number; avgMin: number }
+interface InSubject { id: string; code?: string; title?: string; exam?: string; daysLeft: number | null; chapters: InChapter[] }
+
+/** Splits a day's study minutes across subjects/chapters. The app then picks the exact questions. */
 export async function POST(req: NextRequest) {
-  const apiKey = resolveGeminiApiKey(req);
-  if (!apiKey) return NextResponse.json({ error: "GEMINI_API_KEY is missing on this server." }, { status: 503 });
+  const g = await guard(req);
+  if (g instanceof NextResponse) return g;
   try {
     const body = await req.json();
-    const subjects = (Array.isArray(body.subjects) ? body.subjects : []).slice(0, 25);
+    const subjects = ((Array.isArray(body.subjects) ? body.subjects : []) as InSubject[]).slice(0, 25);
     const budget = Math.max(20, Math.min(720, Number(body.budgetMin) || 120));
     if (!subjects.length) return NextResponse.json({ error: "No open questions to plan." }, { status: 400 });
 
-    const prompt = `You are a study coach for a JNTUH first-year B.Tech student preparing for exams.
-Today she has about ${budget} minutes of study time left. Here is what is still not mastered, per subject and chapter
+    const system = `You are a calm, practical study coach for a first-year B.Tech student. You answer with JSON only.`;
+    const user = `She has about ${budget} minutes of study time for this day. What is still not mastered, per subject and chapter
 (open = questions left, weak = scored low before, untried = never attempted, avgMin = minutes per question, daysLeft = days to that subject's next exam or null):
 ${JSON.stringify(subjects)}
 
-Plan TODAY only. Split the minutes across subjects and chapters:
-- Subjects with closer exams and more weak questions get more time; don't ignore a subject whose exam is very close.
-- Prefer finishing weak and untried questions in a chapter over spreading thin; 2-6 blocks total.
-- count * avgMin for all blocks should add up to roughly ${budget} minutes. Never exceed "open" for a chapter.
+Plan this one day. Split the minutes across subjects and chapters:
+- Closer exams and more weak questions get more time, but never ignore a subject whose exam is very close.
+- Prefer finishing weak and untried questions in a chapter over spreading thin; 2 to 6 blocks in total.
+- count * avgMin over all blocks should add up to roughly ${budget} minutes. Never exceed "open" for a chapter.
 - Use the exact subject "id" and chapter "name" strings given ("" means no chapter).
 Return JSON only:
-{"blocks":[{"subjectId":"...","chapter":"...","count":3,"why":"short reason, max 8 words"}],"message":"one encouraging sentence about today's plan"}`;
+{"blocks":[{"subjectId":"...","chapter":"...","count":3,"why":"short reason, max 8 words"}],"message":"one kind, encouraging sentence about this day's plan"}`;
 
-    const text = await callGeminiFlashWithThinking({ prompt, apiKey, responseMimeType: "application/json", thinkingBudget: 1024 });
-    const parsed = JSON.parse(text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
-    return NextResponse.json({ blocks: Array.isArray(parsed.blocks) ? parsed.blocks : [], message: String(parsed.message ?? "") });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "";
-    return NextResponse.json({ error: `Gemini couldn't plan right now${msg ? `: ${msg.slice(0, 160)}` : ""}` }, { status: 502 });
+    const out = (await callLlmJson({ system, user, maxTokens: 1500 })) as { blocks?: unknown; message?: unknown };
+    const byId = new Map(subjects.map((s) => [s.id, s]));
+    const blocks = (Array.isArray(out?.blocks) ? out.blocks : [])
+      .map((b) => {
+        const o = b as { subjectId?: unknown; chapter?: unknown; count?: unknown; why?: unknown };
+        const s = typeof o.subjectId === "string" ? byId.get(o.subjectId) : undefined;
+        const ch = s?.chapters.find((c) => c.name === (typeof o.chapter === "string" ? o.chapter : ""));
+        if (!s || !ch) return null; // anything the AI invented is dropped
+        const count = Math.max(1, Math.min(ch.open, Math.round(Number(o.count) || 1)));
+        return { subjectId: s.id, chapter: ch.name, count, why: typeof o.why === "string" ? o.why.slice(0, 60) : undefined };
+      })
+      .filter(Boolean)
+      .slice(0, 8);
+    return NextResponse.json({ blocks, message: typeof out?.message === "string" ? out.message.slice(0, 200) : "" });
+  } catch (e) {
+    if (e instanceof AiError) return NextResponse.json({ error: e.message }, { status: e.status });
+    return NextResponse.json({ error: "Couldn't plan right now." }, { status: 502 });
   }
 }

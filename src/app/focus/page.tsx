@@ -10,6 +10,7 @@ import { QuestionPicker, PickResult } from "@/components/focus/question-picker";
 import { PantryCard } from "@/components/rewards/pantry-card";
 import { TimerCard } from "@/components/focus/timer-card";
 import { blocksToTasks, fallbackBlocks, planInput, PlanBlock } from "@/lib/focus/plan";
+import { aiPost } from "@/lib/ai/client";
 import { FocusTask, byTime, dateKey, fmtRange, moveTaskToDay, parseTimedTodo, readSettings, streak, useFocusDay, useFocusDays, useFocusSettings } from "@/lib/focus/store";
 import { DayStrip, ExamCoverage, PlanReview, relDay } from "@/components/focus/planner";
 import { useFocusTimer } from "@/lib/focus/timer";
@@ -121,9 +122,23 @@ export default function FocusPage() {
       setPlanMsg("Nothing left to plan: import questions into your Q-banks first, or everything is mastered.");
       return;
     }
-    // Planned on this device (no AI): closer exams and weak questions first.
-    const blocks: PlanBlock[] = fallbackBlocks(input, budget);
-    const message = "";
+    // The AI splits the time when it can; otherwise this device does it (closer exams and weak questions first).
+    let blocks: PlanBlock[] = [];
+    let message = "";
+    let aiNote = "";
+    try {
+      const r = await aiPost<{ blocks?: PlanBlock[]; message?: string }>("/api/ai/plan", { subjects: input, budgetMin: budget });
+      if (r.blocks?.length) {
+        blocks = r.blocks;
+        message = r.message ?? "";
+      }
+    } catch (e) {
+      aiNote = e instanceof Error ? e.message : "";
+    }
+    if (!blocks.length) {
+      blocks = fallbackBlocks(input, budget);
+      if (aiNote && !/sign in|key is missing|isn't switched on/i.test(aiNote)) message = `Planned on this device (${aiNote})`;
+    }
     const fresh = blocksToTasks(blocks, open, plannedKeys);
     today.replaceAuto(fresh);
     setPlanMsg(message || `Planned ${fresh.length} block${fresh.length === 1 ? "" : "s"} for about ${budget} minutes.`);
@@ -189,7 +204,7 @@ export default function FocusPage() {
           </div>
           {tasks.length > 0 && <Bar pct={tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0} className="mt-3" />}
           <p className="mt-2 text-[11px] text-app-ink-muted">
-            {planMsg || "Plan my day spreads your un-mastered questions across all subjects, putting closer exams and weak questions first."}
+            {planMsg || "Plan my day spreads your un-mastered questions across all subjects, putting closer exams and weak questions first. With AI switched on it also explains the split."}
           </p>
 
           {isToday && carry.length > 0 && (
