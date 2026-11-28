@@ -295,7 +295,7 @@ function PlannerContent() {
             </button>
           </div>
 
-          {false && /* AI switched off */ (<Button
+          {(<Button
             variant="outline"
             size="sm"
             onClick={() => setAiPlanModalOpen(true)}

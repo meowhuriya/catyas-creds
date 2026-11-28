@@ -655,7 +655,7 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
             <span>Reset Syllabus</span>
           </Button>
 
-          {false && /* AI switched off */ (<Button
+          {(<Button
             variant="outline"
             size="sm"
             onClick={() => setTidyTopicsOpen(true)}
@@ -967,7 +967,7 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
                 <span>New Assessment</span>
               </Button>
 
-              {false && /* AI switched off */ (<Button
+              {(<Button
                 variant="outline"
                 size="sm"
                 onClick={() => setAiQuizDraftOpen(true)}

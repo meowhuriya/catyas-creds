@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import { CheckCircle2, Loader2, Sparkles, X, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function PracticeDialog({
     const chosen = scope === "all" ? notes : notes.filter((n) => n.id === scope);
     const material = await collectMaterial(chosen);
     try {
-      const res = await fetch("/api/ai/practice", {
+      const res = await aiFetch("/api/ai/practice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -115,7 +116,7 @@ export function PracticeDialog({
     if (!typed.trim()) return;
     setChecking(true);
     try {
-      const res = await fetch("/api/ai/practice", {
+      const res = await aiFetch("/api/ai/practice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "check", subject: subjectTitle, question: q.prompt, modelAnswer: q.answer, studentAnswer: typed }),

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Target, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Sparkles, Target, TriangleAlert } from "lucide-react";
 import { FocusDay, addDays, addTaskToDay, dayStats } from "@/lib/focus/store";
 import { Exam, StudyItem, daysLeft, examSubjects, scopedTopics, todayKey } from "@/lib/notes/study";
 import { QEntry, groupByChapter, questionEntries, refKey, smartOpen } from "@/lib/notes/questions";
@@ -326,6 +327,13 @@ export function ExamCoverage({
                 </p>
               )}
             </button>
+            {c.unplannedQ > 0 && (c.studyDays ?? 1) > 0 && (
+              <div className="px-4 pb-3">
+                <Link href={`/prep/${encodeURIComponent(ex.id)}#ai-plan`} className="inline-flex items-center gap-1.5 rounded-full bg-app-surface px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)] hover:underline">
+                  <Sparkles className="h-3.5 w-3.5" /> Plan the gaps with AI
+                </Link>
+              </div>
+            )}
 
             {isOpen && c.rows.length > 0 && (
               <ul className="divide-y divide-app-border border-t border-app-border bg-app-surface">

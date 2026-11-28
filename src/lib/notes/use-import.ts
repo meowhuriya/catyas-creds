@@ -2,79 +2,68 @@
 
 import * as React from "react";
 import { useDataStore } from "@/lib/repository";
-import { aiPost } from "@/lib/ai/client";
+import { aiFetch } from "@/lib/ai/client";
+import { aiExtractQuestions } from "@/lib/ai/extract";
 import { collectMaterial } from "@/lib/notes/material";
 import { useNoteTopics } from "@/lib/notes/study";
 import { chunkText, parseQuestions, reflowLines } from "@/lib/notes/parse-questions";
 import { VaultNote } from "@/lib/notes/vault-types";
 
-/** Reads a note's files/photos/links/text with Gemini and adds the questions (or topics) it finds. */
+type Item = { text: string; chapter?: string; marks?: number };
+
+/**
+ * Reads a note's files and adds the questions (or topics) it finds.
+ * Questions: the on-device reader first (instant, free). The AI reads it when you ask ("Read with AI"),
+ * or by itself when the on-device reader finds nothing (a scan, photos, an odd layout).
+ */
 export function useImportQuestions(subjectTitle?: string) {
   const { firebaseUser } = useDataStore();
   const nt = useNoteTopics();
   const [busy, setBusy] = React.useState<{ noteId: string; kind: "topics" | "questions" } | null>(null);
   const [msg, setMsg] = React.useState<{ noteId: string; lines: string[] } | null>(null);
-
   const [progress, setProgress] = React.useState("");
-
-  type Item = { text: string; chapter?: string; marks?: number };
-
-  const callAi = async (_kind: string, body: Record<string, unknown>): Promise<Item[]> => {
-    const r = await aiPost<{ items?: Item[] }>("/api/ai/questions", { subject: subjectTitle ?? "", text: body.text });
-    return r.items ?? [];
-  };
 
   const run = async (note: VaultNote, kind: "topics" | "questions", opts: { ai?: boolean; replace?: boolean } = {}) => {
     setBusy({ noteId: note.id, kind });
     setMsg(null);
     setProgress("Reading your files");
-    const all: Item[] = [];
     const problems: string[] = [];
-    let localFallback: Item[] = [];
+    let items: Item[] = [];
+    let how = "";
     try {
       const m = await collectMaterial([note], firebaseUser?.uid ?? null);
-      // Each job is small, so none of them can time out. Results are kept as they arrive.
-      type Job = { label: string; go: () => Promise<Item[]> };
-      const jobs: Job[] = [];
-      const local = kind === "questions" ? parseQuestions(m.text) : [];
-      if (opts.ai && kind === "questions") {
-        // AI reads the text in small pieces; if it can't, the on-device reader's result is kept.
-        if (m.text.trim().length > 40) for (const c of chunkText(m.text, 9000)) jobs.push({ label: "text", go: () => callAi(kind, { text: c }) });
-        else if (m.images.length || m.links.length) problems.push("AI reads text only, and this file is a scan or photos.");
-        if (!jobs.length && local.length) all.push(...local);
-      } else if (local.length) {
-        all.push(...local);
-      } else if (kind === "questions") {
-        // No numbering found: take every line that ends with a question mark.
-        const qs = reflowLines(m.text).filter((l) => l.length > 12 && /\?\s*$/.test(l));
-        if (qs.length >= 3) all.push(...qs.map((text) => ({ text })));
-      }
-      localFallback = local;
-
-      let done = 0;
-      const total = jobs.length;
-      const queue = [...jobs];
-      const worker = async () => {
-        for (let j = queue.shift(); j; j = queue.shift()) {
-          try {
-            all.push(...(await j.go()));
-          } catch (e) {
-            try {
-              all.push(...(await j.go())); // one retry
-            } catch (e2) {
-              problems.push(e2 instanceof Error ? e2.message : String(e));
-            }
+      if (kind === "questions") {
+        const local = parseQuestions(m.text);
+        const lines = local.length ? [] : reflowLines(m.text).filter((l) => l.length > 12 && /\?\s*$/.test(l));
+        const onDevice: Item[] = local.length ? local : lines.length >= 3 ? lines.map((text) => ({ text })) : [];
+        if (opts.ai || !onDevice.length) {
+          const r = await aiExtractQuestions(m, subjectTitle ?? "", setProgress);
+          problems.push(...r.problems);
+          if (r.items.length) {
+            items = r.items;
+            how = " (read by AI)";
           }
-          done++;
-          setProgress(`AI is reading part ${Math.min(done + 1, total)} of ${total} (${all.length} found so far)`);
         }
-      };
-      if (total) setProgress(`AI is reading part 1 of ${total}`);
-      await Promise.all([worker(), worker()]);
-      if (opts.ai && !all.length && localFallback.length) all.push(...localFallback);
+        if (!items.length && onDevice.length) {
+          items = onDevice;
+          how = " (read straight from the file)";
+        }
+      } else {
+        // Topics: the AI lists the topics a file covers.
+        for (const c of m.text.trim().length > 40 ? chunkText(m.text) : [""]) {
+          const res = await aiFetch("/api/ai/practice", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: "extract", kind, subject: subjectTitle ?? "", text: c, images: c ? [] : m.images.slice(0, 3) }),
+          });
+          const data = (await res.json().catch(() => ({}))) as { items?: Item[]; error?: string };
+          if (!res.ok) problems.push(data.error || `Error ${res.status}`);
+          else items.push(...(data.items ?? []));
+        }
+      }
 
       const seen = new Set<string>();
-      const items = all.filter((i) => {
+      items = items.filter((i) => {
         const k = i.text.trim().toLowerCase();
         if (!k || seen.has(k)) return false;
         seen.add(k);
@@ -83,11 +72,9 @@ export function useImportQuestions(subjectTitle?: string) {
       if (!items.length) {
         throw new Error(
           problems[0] ||
-            (opts.ai
-              ? "AI couldn't find any questions in this."
-              : m.images.length || m.links.length
-                ? "This file is a scan or photos, so there's no text to read. Type or paste the questions instead."
-                : "I couldn't spot questions in this file. Paste them in instead, one per line.")
+            (m.images.length || m.links.length
+              ? "This file is a scan or photos and the AI couldn't read it. Type or paste the questions instead."
+              : "I couldn't spot questions in this file. Paste them in instead, one per line.")
         );
       }
 
@@ -99,9 +86,10 @@ export function useImportQuestions(subjectTitle?: string) {
         noteId: note.id,
         lines: [
           fresh.length
-            ? `Added ${fresh.length} ${kind === "questions" ? "questions" : "topics"}${local.length ? " (read straight from the file, no AI)" : ""}. Delete any that don't belong.`
+            ? `Added ${fresh.length} ${kind === "questions" ? "questions" : "topics"}${how}. Delete any that don't belong.`
             : "Nothing new found. Your list already has these.",
-          ...(problems.length ? [`${problems.length} part(s) failed (${problems[0]}). Press Import again to fill the gaps.`] : []),
+          ...(problems.length ? [`${problems.length} part(s) failed (${problems[0]}). Press Read with AI again to fill the gaps.`] : []),
+          ...(how.includes("straight") ? ["Looks wrong? Press Read with AI."] : []),
           ...m.warnings,
         ],
       });
@@ -120,22 +108,44 @@ export function hasImportSource(note: VaultNote) {
   return !!note.body.trim() || note.files.length > 0 || note.mediaIds.length > 0 || note.links.some((l) => l.kind === "drive");
 }
 
-/** Reads the questions out of a note's files, locally and without AI. Returns them without storing anything. */
-export async function extractQuestionTexts(note: VaultNote, uid: string | null): Promise<{ items: string[]; hint?: string }> {
+/**
+ * Reads the questions out of a note's files without storing anything.
+ * With ai: true the AI reads it; it is also asked when the on-device reader finds nothing.
+ */
+export async function extractQuestionTexts(
+  note: VaultNote,
+  uid: string | null,
+  opts: { ai?: boolean; subject?: string; onProgress?: (s: string) => void } = {}
+): Promise<{ items: string[]; full: Item[]; hint?: string; byAi?: boolean }> {
   const m = await collectMaterial([note], uid);
-  let items = parseQuestions(m.text).map((q) => q.text);
-  if (!items.length) {
+  let full: Item[] = parseQuestions(m.text);
+  if (!full.length) {
     const lines = reflowLines(m.text).filter((l) => l.length > 12);
     const asked = lines.filter((l) => /\?\s*$/.test(l) || /^(q\s*\d+|\d+)[.)]\s/i.test(l)).map((l) => l.replace(/^(q\s*\d+|\d+)[.)]\s*/i, ""));
-    if (asked.length >= 2) items = asked;
+    if (asked.length >= 2) full = asked.map((text) => ({ text }));
+  }
+  let byAi = false;
+  let aiProblem = "";
+  if (opts.ai || !full.length) {
+    try {
+      const r = await aiExtractQuestions(m, opts.subject ?? "", opts.onProgress);
+      if (r.items.length) {
+        full = r.items;
+        byAi = true;
+      } else aiProblem = r.problems[0] ?? "";
+    } catch (e) {
+      aiProblem = e instanceof Error ? e.message : "";
+    }
   }
   const seen = new Set<string>();
-  items = items.filter((t) => {
-    const k = t.toLowerCase();
+  full = full.filter((t) => {
+    const k = t.text.toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
-  const hint = items.length ? undefined : m.images.length || m.links.length ? "That file is a scan or photos, so I can't read the questions. Type or paste them below." : "I couldn't spot questions in that file. Type or paste them below.";
-  return { items, hint };
+  const hint = full.length
+    ? undefined
+    : aiProblem || (m.images.length || m.links.length ? "That file is a scan or photos, so I can't read the questions. Type or paste them below." : "I couldn't spot questions in that file. Type or paste them below.");
+  return { items: full.map((i) => i.text), full, hint, byAi };
 }

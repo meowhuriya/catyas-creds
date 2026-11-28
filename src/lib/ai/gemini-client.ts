@@ -1,5 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
+import { callLlm, llmConfigured } from "@/lib/ai/llm";
+
 export const GEMINI_MODEL = "gemini-3.8-flash";
 export const GEMINI_FALLBACK_MODEL = "gemini-2.5-flash";
 
@@ -11,7 +13,9 @@ export const GEMINI_FALLBACK_MODEL = "gemini-2.5-flash";
 export function resolveGeminiApiKey(
   req?: { headers?: { get: (name: string) => string | null } } | null
 ): string {
-  return req?.headers?.get("x-gemini-key") || process.env.GEMINI_API_KEY || "";
+  // The app's AI now runs on LLM_API_KEY (Groq by default). A browser-supplied key is never accepted.
+  if (llmConfigured()) return "llm";
+  return process.env.GEMINI_API_KEY || "";
 }
 
 export function getGeminiClient(
@@ -199,6 +203,17 @@ function isBusy(err: unknown): boolean {
  * waits a moment and tries again (up to 3 rounds) before giving up.
  */
 export async function callGeminiFlashWithThinking(params: GeminiCallParams): Promise<string> {
+  if (llmConfigured()) {
+    // Same prompt, new provider. Photos go to the vision model; PDFs are turned into page images in the browser first.
+    const wantsJson = (params.responseMimeType ?? "application/json") === "application/json";
+    return callLlm({
+      system: params.systemInstruction,
+      user: wantsJson ? `${params.prompt}\n\nReply with valid JSON only.` : params.prompt,
+      images: params.images,
+      json: wantsJson,
+      maxTokens: 4000,
+    });
+  }
   const waits = [0, 2000, 5000];
   let last: unknown;
   for (const wait of waits) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -518,7 +519,7 @@ export default function ResearchLabPage() {
       setIsSynthesizing(true);
       toast.info("Synthesizing research", `Running NotebookLM ${mode.replace("_", " ")} engine...`);
 
-      const res = await fetch("/api/ai/notebooklm-synthesize", {
+      const res = await aiFetch("/api/ai/notebooklm-synthesize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -581,7 +582,7 @@ export default function ResearchLabPage() {
 
     try {
       setIsSynthesizing(true);
-      const res = await fetch("/api/ai/notebooklm-synthesize", {
+      const res = await aiFetch("/api/ai/notebooklm-synthesize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

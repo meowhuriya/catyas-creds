@@ -267,3 +267,12 @@ export function addTaskToDay(date: string, t: Omit<FocusTask, "id" | "done" | "m
   updateDay(date, (d) => ({ ...d, tasks: [...d.tasks, task] }));
   return task.id;
 }
+
+/** Removes these to-dos from whatever day they are on (used to undo an AI plan). */
+export function removeTasksById(ids: string[]) {
+  const set = new Set(ids);
+  const all = readKey(DAYS_KEY, EMPTY_DAYS);
+  const next: typeof all = {};
+  for (const [k, d] of Object.entries(all)) next[k] = d.tasks.some((t) => set.has(t.id)) ? { ...d, tasks: d.tasks.filter((t) => !set.has(t.id)) } : d;
+  writeKey(DAYS_KEY, next);
+}

@@ -22,6 +22,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Bar, ExamForm } from "@/components/notes/exam-panel";
+import { ExamAiPlan } from "@/components/prep/exam-ai-plan";
 import { NoteReader } from "@/components/notes/note-reader";
 import { NoteEditorDialog } from "@/components/notes/note-editor-dialog";
 import { TopicChecklist, ScorePill } from "@/components/notes/topic-checklist";
@@ -156,6 +157,8 @@ export default function ExamPrepPage() {
           <span className="text-sm font-semibold text-app-ink tabular-nums">{exam.progress ?? plan.overall.pct}% ready{exam.progress !== undefined ? " (set by you)" : ""}</span>
         </div>
       </header>
+
+      <ExamAiPlan exam={exam} questions={plan.questions} />
 
       {confirmDelete && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 text-sm">

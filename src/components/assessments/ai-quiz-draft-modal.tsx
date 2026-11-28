@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import { useDataStore } from "@/lib/repository";
 import {
@@ -67,7 +68,7 @@ export function AiQuizDraftModal({
     if (open) {
       setError(null);
       setGeneratedQuestions([]);
-      fetch("/api/ai/draft-quiz")
+      aiFetch("/api/ai/draft-quiz")
         .then((res) => res.json())
         .then((data) => setAiEnabled(Boolean(data.enabled)))
         .catch(() => setAiEnabled(false));
@@ -91,7 +92,7 @@ export function AiQuizDraftModal({
       setDrafting(true);
       setError(null);
 
-      const res = await fetch("/api/ai/draft-quiz", {
+      const res = await aiFetch("/api/ai/draft-quiz", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

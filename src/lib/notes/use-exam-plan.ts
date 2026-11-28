@@ -59,6 +59,7 @@ export function useExamPlan(exam: Exam | undefined, allNotes: VaultNote[]) {
     notes,
     topics,
     entries,
+    questions,
     remaining,
     overall,
     topicProg,

@@ -2,7 +2,7 @@
 
 import { idbGet } from "@/lib/notes/vault-db";
 import { loadFileBlob } from "@/lib/notes/vault-files";
-import { pdfToText } from "@/lib/notes/pdf-text";
+import { pdfToImages, pdfToText } from "@/lib/notes/pdf-text";
 import { officeToText } from "@/lib/notes/office-text";
 import { VaultMedia, VaultNote } from "@/lib/notes/vault-types";
 
@@ -13,8 +13,6 @@ export interface NoteMaterial {
   warnings: string[];
 }
 
-/** PDFs sent straight to the server must stay small (hosting request limit is ~4.5 MB). */
-const INLINE_PDF_BYTES = 3 * 1024 * 1024;
 
 function toBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
@@ -54,13 +52,15 @@ export async function collectMaterial(notes: VaultNote[], uid: string | null = n
           } catch {
             /* fall through to AI */
           }
-          if (inlineBytes + f.size > INLINE_PDF_BYTES) {
-            warnings.push(`${f.name} is too big to send from here (over 3 MB). Put it on Drive, share as "Anyone with the link", and paste the link in the note.`);
-            continue;
+          // A scan: its pages become photos the AI can read (first 8 pages).
+          try {
+            const blob = await loadFileBlob(uid, f);
+            const pages = await pdfToImages(await blob.arrayBuffer(), Math.max(1, 8 - images.length));
+            images.push(...pages);
+            if (pages.length) warnings.push(`${f.name}: ${pages.length} scanned page${pages.length === 1 ? "" : "s"} sent to the AI as photos.`);
+          } catch {
+            warnings.push(`${f.name} looks scanned and couldn't be turned into photos.`);
           }
-          const blob = await loadFileBlob(uid, f);
-          images.push({ mimeType: "application/pdf", data: toBase64(await blob.arrayBuffer()) });
-          inlineBytes += f.size;
         } else if (/\.(png|jpe?g|webp)$/.test(lower) && f.size < 1_500_000) {
           const blob = await loadFileBlob(uid, f);
           images.push({ mimeType: f.mime || "image/jpeg", data: toBase64(await blob.arrayBuffer()) });

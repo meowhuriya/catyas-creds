@@ -222,8 +222,8 @@ Write in simple English. Return JSON only:
     return NextResponse.json(
       {
         error: keyProblem
-          ? `Google rejected the Gemini key: ${msg.slice(0, 200)}`
-          : `Gemini couldn't do that: ${msg.slice(0, 200) || "unknown error"}. Open /api/ai/status?check=1 to test the key.`,
+          ? `The AI provider rejected the key: ${msg.slice(0, 200)}`
+          : `The AI couldn't do that: ${msg.slice(0, 200) || "unknown error"}`,
       },
       { status: 502 }
     );

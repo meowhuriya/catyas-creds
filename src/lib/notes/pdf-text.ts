@@ -116,3 +116,30 @@ export async function pdfToText(data: ArrayBuffer): Promise<string> {
   }
   return pages.join("\n");
 }
+
+/**
+ * Turns the first pages of a PDF into JPEG photos (for scanned PDFs that have no text inside),
+ * so the AI's vision model can read them. Small and light: about 1100 px wide, medium quality.
+ */
+export async function pdfToImages(data: ArrayBuffer, maxPages = 8): Promise<{ mimeType: string; data: string }[]> {
+  const lib = await loadPdfJs();
+  const doc = await lib.getDocument({ data }).promise;
+  const out: { mimeType: string; data: string }[] = [];
+  for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
+    const page = await doc.getPage(p);
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(2, 1100 / base.width);
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) break;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const url = canvas.toDataURL("image/jpeg", 0.62);
+    out.push({ mimeType: "image/jpeg", data: url.slice(url.indexOf(",") + 1) });
+  }
+  return out;
+}

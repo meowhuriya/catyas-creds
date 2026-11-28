@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 
 export function useAiStatus() {
@@ -8,7 +9,7 @@ export function useAiStatus() {
 
   React.useEffect(() => {
     let mounted = true;
-    fetch("/api/ai/status")
+    aiFetch("/api/ai/status")
       .then((res) => res.json())
       .then((data) => {
         if (mounted) {

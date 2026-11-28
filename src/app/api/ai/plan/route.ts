@@ -3,7 +3,7 @@ import { AiError, callLlmJson, guard } from "@/lib/ai/llm";
 
 export const maxDuration = 60;
 
-interface InChapter { name: string; open: number; weak: number; untried: number; avgMin: number }
+interface InChapter { name: string; open: number; weak: number; untried: number; due?: number; avgMin: number }
 interface InSubject { id: string; code?: string; title?: string; exam?: string; daysLeft: number | null; chapters: InChapter[] }
 
 /** Splits a day's study minutes across subjects/chapters. The app then picks the exact questions. */
@@ -18,27 +18,31 @@ export async function POST(req: NextRequest) {
 
     const system = `You are a calm, practical study coach for a first-year B.Tech student. You answer with JSON only.`;
     const user = `She has about ${budget} minutes of study time for this day. What is still not mastered, per subject and chapter
-(open = questions left, weak = scored low before, untried = never attempted, avgMin = minutes per question, daysLeft = days to that subject's next exam or null):
+(open = questions not mastered yet, weak = scored low before, untried = never attempted, due = questions she already knows that are due for spaced recall today, avgMin = minutes per question, daysLeft = days to that subject's next exam or null):
 ${JSON.stringify(subjects)}
 
 Plan this one day. Split the minutes across subjects and chapters:
 - Closer exams and more weak questions get more time, but never ignore a subject whose exam is very close.
 - Prefer finishing weak and untried questions in a chapter over spreading thin; 2 to 6 blocks in total.
 - count * avgMin over all blocks should add up to roughly ${budget} minutes. Never exceed "open" for a chapter.
+- Two kinds of block: "learn" (open questions) and "review" (due recall questions). If anything is due, give recall about 10-20% of the time; a review question takes about half of avgMin.
 - Use the exact subject "id" and chapter "name" strings given ("" means no chapter).
 Return JSON only:
-{"blocks":[{"subjectId":"...","chapter":"...","count":3,"why":"short reason, max 8 words"}],"message":"one kind, encouraging sentence about this day's plan"}`;
+{"blocks":[{"subjectId":"...","chapter":"...","kind":"learn","count":3,"why":"short reason, max 8 words"}],"message":"one kind, encouraging sentence about this day's plan"}`;
 
     const out = (await callLlmJson({ system, user, maxTokens: 1500 })) as { blocks?: unknown; message?: unknown };
     const byId = new Map(subjects.map((s) => [s.id, s]));
     const blocks = (Array.isArray(out?.blocks) ? out.blocks : [])
       .map((b) => {
-        const o = b as { subjectId?: unknown; chapter?: unknown; count?: unknown; why?: unknown };
+        const o = b as { subjectId?: unknown; chapter?: unknown; count?: unknown; why?: unknown; kind?: unknown };
         const s = typeof o.subjectId === "string" ? byId.get(o.subjectId) : undefined;
         const ch = s?.chapters.find((c) => c.name === (typeof o.chapter === "string" ? o.chapter : ""));
         if (!s || !ch) return null; // anything the AI invented is dropped
-        const count = Math.max(1, Math.min(ch.open, Math.round(Number(o.count) || 1)));
-        return { subjectId: s.id, chapter: ch.name, count, why: typeof o.why === "string" ? o.why.slice(0, 60) : undefined };
+        const kind = o.kind === "review" ? "review" : "learn";
+        const limit = kind === "review" ? ch.due ?? 0 : ch.open;
+        if (limit < 1) return null;
+        const count = Math.max(1, Math.min(limit, Math.round(Number(o.count) || 1)));
+        return { subjectId: s.id, chapter: ch.name, kind, count, why: typeof o.why === "string" ? o.why.slice(0, 60) : undefined };
       })
       .filter(Boolean)
       .slice(0, 8);

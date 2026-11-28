@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import {
@@ -70,7 +71,7 @@ export function TopicAiChatModal({
         setSelectedAnswer(null);
         setShowHint(false);
 
-        const res = await fetch("/api/ai/topic-chat", {
+        const res = await aiFetch("/api/ai/topic-chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

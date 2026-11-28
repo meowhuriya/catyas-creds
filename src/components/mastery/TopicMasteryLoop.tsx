@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import {
   Upload,
@@ -140,7 +141,7 @@ export function TopicMasteryLoop({
         images: skipNotes ? [] : uploadedImages.map((img) => ({ mimeType: img.mimeType, data: img.data })),
       };
 
-      const res = await fetch("/api/ai/audit-notes", {
+      const res = await aiFetch("/api/ai/audit-notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -243,7 +244,7 @@ export function TopicMasteryLoop({
         imageMimeType: synthesisImage?.mimeType,
       };
 
-      const res = await fetch("/api/ai/grade-exercise", {
+      const res = await aiFetch("/api/ai/grade-exercise", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

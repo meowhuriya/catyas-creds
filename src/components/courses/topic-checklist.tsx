@@ -378,7 +378,7 @@ export function TopicChecklist({
                   {/* Action icons: AI, Check and menu (icon-only with tooltips, visible on hover/focus) */}
                   <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     {/* Ask AI Assistant */}
-                    {false && onOpenTopicAi && (
+                    {onOpenTopicAi && (
                       <button
                         type="button"
                         onClick={() => onOpenTopicAi?.(topic)}

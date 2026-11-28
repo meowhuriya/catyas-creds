@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import {
   Dialog,
@@ -185,7 +186,7 @@ export function QuickCheckModal({
     try {
       setAiDrafting(true);
       setAiDraftError(null);
-      const res = await fetch("/api/ai/quick-check", {
+      const res = await aiFetch("/api/ai/quick-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -282,7 +283,7 @@ export function QuickCheckModal({
           >
             + Add Custom Question
           </button>
-          {false && /* AI switched off */ (<button
+          {(<button
             type="button"
             onClick={() => setActiveTab("ai_draft")}
             className={`font-semibold pb-1 border-b-2 transition-colors flex items-center gap-1 ${

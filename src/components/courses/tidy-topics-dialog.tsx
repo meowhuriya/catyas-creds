@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function TidyTopicsDialog({
   React.useEffect(() => {
     if (open && configured && topics.length > 0) {
       const rawTitles = topics.slice(0, 10).map((t) => t.title);
-      fetch("/api/ai/tidy-topics", {
+      aiFetch("/api/ai/tidy-topics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rawTopics: rawTitles }),

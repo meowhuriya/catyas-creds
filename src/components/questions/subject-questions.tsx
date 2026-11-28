@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ChapterBadges } from "@/components/rewards/rank-up";
-import { CheckCircle2, ChevronDown, FileQuestion, Loader2, Merge, Pencil, Plus, Scissors, Target, Timer, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, FileQuestion, Loader2, Merge, Pencil, Plus, RotateCcw, Scissors, Target, Timer, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Bar } from "@/components/notes/exam-panel";
@@ -16,6 +16,7 @@ import { getSubject } from "@/lib/notes/curriculum";
 import { QEntry, groupByChapter, qStats, questionEntries, smartOpen } from "@/lib/notes/questions";
 import { daysLeft, examSubjects, useExams, useNoteTopics } from "@/lib/notes/study";
 import { hasImportSource, useImportQuestions } from "@/lib/notes/use-import";
+import { byRecallDue, isRecallDue } from "@/lib/notes/recall";
 import { useVault } from "@/lib/notes/use-vault";
 import { VaultNote } from "@/lib/notes/vault-types";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ export function SubjectQuestions({ subjectId, vault }: { subjectId: string; vaul
   const notes = vault.notes.filter((n) => n.courseId === subjectId);
   const qbanks = notes.filter((n) => n.section === "qbank");
   const entries = questionEntries(notes, nt.topics);
+  const recallDue = entries.filter((e) => isRecallDue(e.item));
   const stats = qStats(entries);
   const chapters = groupByChapter(entries);
   const nextExam = exams
@@ -98,6 +100,11 @@ export function SubjectQuestions({ subjectId, vault }: { subjectId: string; vaul
             <div className="flex gap-2">
               <Button size="sm" variant="ghost" onClick={() => toFocus(entries, "Mixed revision")}><Timer className="h-4 w-4" /> Add to Focus</Button>
               <Button size="sm" onClick={() => setDrill({ notes })}><Target className="h-4 w-4" /> Test me</Button>
+              {recallDue.length > 0 && (
+                <Button size="sm" variant="ghost" title="Questions you already know that are due again (spaced recall)" onClick={() => setDrill({ notes, only: byRecallDue(recallDue).slice(0, 15).map((e) => ({ noteId: e.noteId, itemId: e.itemId })) })}>
+                  <RotateCcw className="h-4 w-4" /> Recall due ({recallDue.length})
+                </Button>
+              )}
             </div>
           )}
         </div>

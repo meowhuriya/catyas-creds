@@ -85,7 +85,7 @@ function CoursesContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {false && /* AI switched off */ (<Button
+          {(<Button
             variant="outline"
             size="sm"
             onClick={() => setAiBuilderOpen(true)}

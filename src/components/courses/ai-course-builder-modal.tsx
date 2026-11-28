@@ -1,5 +1,6 @@
 "use client";
 
+import { aiFetch } from "@/lib/ai/client";
 import * as React from "react";
 import { useDataStore } from "@/lib/repository";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
@@ -72,7 +73,7 @@ export function AiCourseBuilderModal({
       setDrafting(true);
       setError(null);
 
-      const res = await fetch("/api/ai/course-builder", {
+      const res = await aiFetch("/api/ai/course-builder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ syllabusText }),
