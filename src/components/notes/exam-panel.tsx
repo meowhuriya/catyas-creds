@@ -10,6 +10,10 @@ import { Exam, daysLeft, examSubjects, useExams, useNoteTopics } from "@/lib/not
 import { CatJar } from "@/components/rewards/cat-jar";
 import { useExamPlan } from "@/lib/notes/use-exam-plan";
 import { VaultNote } from "@/lib/notes/vault-types";
+import { useVault } from "@/lib/notes/use-vault";
+import { useDataStore } from "@/lib/repository";
+import { extractQuestionTexts } from "@/lib/notes/use-import";
+import { FilePick } from "@/components/assignments/assignment-list";
 import { getSubject } from "@/lib/notes/curriculum";
 
 export function Bar({ pct, className = "" }: { pct: number; className?: string }) {
@@ -23,19 +27,30 @@ export function Bar({ pct, className = "" }: { pct: number; className?: string }
 export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: string; notes: VaultNote[]; exam?: Exam; onClose: () => void }) {
   const router = useRouter();
   const { save } = useExams();
-  const { topics } = useNoteTopics();
+  const { topics, add: addQuestions } = useNoteTopics();
+  const vault = useVault();
+  const { firebaseUser } = useDataStore();
+  const [files, setFiles] = React.useState<File[]>([]);
+  const [uploadTo, setUploadTo] = React.useState<string>("");
+  const [busy, setBusy] = React.useState("");
+  const [uploadErr, setUploadErr] = React.useState("");
   const [courses, setCourses] = React.useState<string[]>(exam ? examSubjects(exam) : subjectId ? [subjectId] : []);
   const [name, setName] = React.useState(exam?.name ?? "");
   const [date, setDate] = React.useState(exam?.date ?? "");
   const [picked, setPicked] = React.useState<string[]>(exam?.noteIds ?? []);
   const [scope, setScope] = React.useState<Record<string, string[]>>(exam?.scope ?? {});
   const courseChoices = Array.from(new Set([...notes.map((n) => n.courseId), ...courses]));
-  const shown = notes.filter((n) => courses.includes(n.courseId));
+  const allNotes = React.useMemo(() => {
+    const ids = new Set(notes.map((n) => n.id));
+    return [...notes, ...vault.notes.filter((n) => !ids.has(n.id))];
+  }, [notes, vault.notes]);
+  const shown = allNotes.filter((n) => courses.includes(n.courseId));
+  const target = courses.includes(uploadTo) ? uploadTo : courses[0];
 
   const toggleCourse = (id: string) => {
     if (courses.includes(id)) {
       setCourses((c) => c.filter((x) => x !== id));
-      setPicked((p) => p.filter((nid) => notes.find((n) => n.id === nid)?.courseId !== id));
+      setPicked((p) => p.filter((nid) => allNotes.find((n) => n.id === nid)?.courseId !== id));
     } else setCourses((c) => [...c, id]);
   };
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -62,9 +77,31 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <form
         onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (!name.trim() || !courses.length) return;
+          if (!name.trim() || !courses.length || busy) return;
+          // Files dropped here become Q-banks of the course and join this exam.
+          const fresh: string[] = [];
+          const report: string[] = [];
+          if (files.length) {
+            try {
+              for (const f of files) {
+                setBusy(`Reading ${f.name}`);
+                const ref = await vault.addFile(f);
+                const saved = await vault.saveNote({ courseId: target, section: "qbank", title: f.name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_-]+/g, " ").trim() || "Q-bank", body: "", links: [], mediaIds: [], files: [ref], pinned: false });
+                const r = await extractQuestionTexts(saved, firebaseUser?.uid ?? null);
+                if (r.items.length) addQuestions(saved.id, r.items);
+                else report.push(`${f.name}: ${r.hint ?? "no questions found"}`);
+                fresh.push(saved.id);
+              }
+            } catch (err) {
+              setBusy("");
+              setUploadErr(err instanceof Error ? err.message : "Could not save the file");
+              return;
+            }
+            setBusy("");
+            if (report.length) { setUploadErr(report.join("\n") + "\nThe file is saved in the course; open it there to paste the questions."); }
+          }
           const keep: Record<string, string[]> = {};
           for (const id of picked) if (scope[id]?.length) keep[id] = scope[id];
           const id = save({
@@ -73,7 +110,7 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
             subjectIds: courses,
             name: name.trim(),
             date,
-            noteIds: picked,
+            noteIds: [...picked, ...fresh],
             scope: Object.keys(keep).length ? keep : undefined,
             todos: exam?.todos,
             today: undefined,
@@ -106,9 +143,23 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
           </div>
         </div>
 
+        <div className="space-y-1.5">
+          <FilePick label="Add question files to this exam" hint="Drop PDFs, Word, PPT or photos. Each becomes a Q-bank of the course and its questions are read in." files={files} setFiles={setFiles} />
+          {files.length > 0 && courses.length > 1 && (
+            <label className="flex items-center gap-2 text-xs text-app-ink-muted">
+              Save them under
+              <select value={target} onChange={(e) => setUploadTo(e.target.value)} className="rounded-control border border-app-border bg-app-surface px-2 py-1 text-xs text-app-ink">
+                {courses.map((c) => <option key={c} value={c}>{getSubject(c)?.title ?? c}</option>)}
+              </select>
+            </label>
+          )}
+          {!courses.length && files.length > 0 && <p className="text-[11px] text-amber-700">Pick a course above first, so I know where to file them.</p>}
+          {uploadErr && <p className="whitespace-pre-line rounded-control bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">{uploadErr}</p>}
+        </div>
+
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-app-ink">Q-banks and notes ({picked.length})</p>
+            <p className="text-xs font-medium text-app-ink">Or pick existing Q-banks and notes ({picked.length})</p>
             {shown.length > 0 && (
               <button type="button" onClick={() => setPicked(picked.length === shown.length ? [] : shown.map((n) => n.id))} className="text-[11px] font-medium text-[var(--color-accent)]">
                 {picked.length === shown.length ? "Clear" : "Select all"}
@@ -151,9 +202,9 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
               );
             })}
           </div>
-          <p className="text-[11px] text-app-ink-muted">Tap a unit or experiment to leave it out of this exam. Only the ones left on count towards progress and the daily plan.</p>
+          <p className="text-[11px] text-app-ink-muted">You can mix: pick banks you already have and add new files. Tap a unit or experiment to leave it out of this exam. Only the ones left on count towards progress and the daily plan.</p>
         </div>
-        <Button type="submit" className="w-full" disabled={!name.trim() || !courses.length}>Save exam</Button>
+        <Button type="submit" className="w-full" disabled={!name.trim() || !courses.length || !!busy}>{busy || (files.length ? `Save exam and add ${files.length} file${files.length === 1 ? "" : "s"}` : "Save exam")}</Button>
       </form>
     </div>,
     document.body
@@ -225,13 +276,13 @@ export function ExamPanel({ subjectId, notes }: { subjectId: string; notes: Vaul
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-app-ink">Exams</h2>
-        <Button size="sm" variant="ghost" onClick={() => setForm(true)} disabled={notes.length === 0}>
+        <Button size="sm" variant="ghost" onClick={() => setForm(true)}>
           <Plus className="h-4 w-4" /> Add exam
         </Button>
       </div>
       {mine.length === 0 ? (
         <p className="text-sm text-app-ink-muted">
-          {notes.length === 0 ? "Add notes first, then create an exam from them." : "Add an exam, tag the notes it covers, and get a day-by-day plan."}
+          Add an exam, drop in its question files (or tag notes you have), and get a day-by-day plan.
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

@@ -100,7 +100,7 @@ async function attachFiles(opts: {
 }
 
 /** A file picker that lists what you chose. */
-function FilePick({ label, hint, files, setFiles, existing }: { label: string; hint: string; files: File[]; setFiles: (f: File[]) => void; existing?: number }) {
+export function FilePick({ label, hint, files, setFiles, existing }: { label: string; hint: string; files: File[]; setFiles: (f: File[]) => void; existing?: number }) {
   const [over, setOver] = React.useState(false);
   return (
     <div className="space-y-1.5">

@@ -24,7 +24,7 @@ export default function ExamPrepHub() {
           <h1 className="font-display text-[34px] font-semibold leading-tight tracking-[-0.025em] text-app-ink">Exams</h1>
           <p className="text-sm text-app-ink-muted">Each exam has its own plan: chapters in order, a daily share, and Test me.</p>
         </div>
-        <Button onClick={() => setForm(true)} disabled={!ready || notes.length === 0}>
+        <Button onClick={() => setForm(true)} disabled={!ready}>
           <Plus className="h-4 w-4" /> New exam
         </Button>
       </header>

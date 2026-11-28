@@ -26,6 +26,7 @@ export function useVault() {
   const [syncState, setSyncState] = React.useState<VaultSyncState>("local");
   const [syncError, setSyncError] = React.useState<string | null>(null);
   const notesRef = React.useRef<VaultNote[]>([]);
+  const self = React.useRef({}).current;
 
   const commit = React.useCallback((next: VaultNote[]) => {
     notesRef.current = next;
@@ -41,6 +42,16 @@ export function useVault() {
     return () => {
       alive = false;
     };
+  }, [commit]);
+
+  // Another part of the app (e.g. the exam form) saved a note: reload from this device.
+  React.useEffect(() => {
+    const onChange = (e: Event) => {
+      if ((e as CustomEvent).detail === self) return;
+      idbGetAll<VaultNote>("notes").then((list) => commit(list.map((n) => ({ ...n, files: n.files ?? [] })))).catch(() => {});
+    };
+    window.addEventListener("vc-vault-changed", onChange);
+    return () => window.removeEventListener("vc-vault-changed", onChange);
   }, [commit]);
 
   React.useEffect(() => {
@@ -119,6 +130,7 @@ export function useVault() {
       const removedFiles = (existing?.files ?? []).filter((f) => !note.files.some((x) => x.id === f.id));
       commit([...notesRef.current.filter((n) => n.id !== note.id), note]);
       await idbPut("notes", note);
+      window.dispatchEvent(new CustomEvent("vc-vault-changed", { detail: self }));
       for (const mid of removed) {
         await idbDelete("media", mid).catch(() => {});
         if (db && uid) deleteDoc(doc(db, "users", uid, "vaultMedia", mid)).catch(() => {});
@@ -130,7 +142,7 @@ export function useVault() {
       });
       return note;
     },
-    [commit, uid]
+    [commit, uid, self]
   );
 
   const removeNote = React.useCallback(
@@ -138,6 +150,7 @@ export function useVault() {
       const target = notesRef.current.find((n) => n.id === id);
       commit(notesRef.current.filter((n) => n.id !== id));
       await idbDelete("notes", id);
+      window.dispatchEvent(new CustomEvent("vc-vault-changed", { detail: self }));
       for (const mid of target?.mediaIds ?? []) {
         await idbDelete("media", mid).catch(() => {});
         if (db && uid) deleteDoc(doc(db, "users", uid, "vaultMedia", mid)).catch(() => {});
