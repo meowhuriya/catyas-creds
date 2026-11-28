@@ -199,7 +199,7 @@ export default function ExamPrepPage() {
               {plan.notes.length === 0 ? (
                 <Empty title="Add the Q-banks for this exam" text="Pick which courses, Q-banks and chapters this exam covers." action={<Button onClick={() => setEditExam(true)}>Choose Q-banks</Button>} />
               ) : all.length === 0 ? (
-                <Empty title="Import your questions" text="Open a Q-bank on the left (marked 'import') and press Get questions. The AI reads them from your file." action={<Button onClick={() => go(1)}>Go to the first Q-bank</Button>} />
+                <Empty title="Import your questions" text="Open a Q-bank on the left (marked 'import') and press Get questions. They're read straight from your file." action={<Button onClick={() => go(1)}>Go to the first Q-bank</Button>} />
               ) : null}
 
               {all.length > 0 && (

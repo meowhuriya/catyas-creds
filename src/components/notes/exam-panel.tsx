@@ -34,6 +34,7 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
   const [uploadTo, setUploadTo] = React.useState<string>("");
   const [busy, setBusy] = React.useState("");
   const [uploadErr, setUploadErr] = React.useState("");
+  const [useAi, setUseAi] = React.useState(false);
   const [courses, setCourses] = React.useState<string[]>(exam ? examSubjects(exam) : subjectId ? [subjectId] : []);
   const [name, setName] = React.useState(exam?.name ?? "");
   const [date, setDate] = React.useState(exam?.date ?? "");
@@ -89,7 +90,7 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
                 setBusy(`Reading ${f.name}`);
                 const ref = await vault.addFile(f);
                 const saved = await vault.saveNote({ courseId: target, section: "qbank", title: f.name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_-]+/g, " ").trim() || "Q-bank", body: "", links: [], mediaIds: [], files: [ref], pinned: false });
-                const r = await extractQuestionTexts(saved, firebaseUser?.uid ?? null, { subject: getSubject(target)?.title, onProgress: (p) => setBusy(`${f.name}: ${p}`) });
+                const r = await extractQuestionTexts(saved, firebaseUser?.uid ?? null, { ai: useAi, subject: getSubject(target)?.title, onProgress: (p) => setBusy(`${f.name}: ${p}`) });
                 if (r.full.length) addQuestions(saved.id, r.full);
                 else report.push(`${f.name}: ${r.hint ?? "no questions found"}`);
                 fresh.push(saved.id);
@@ -153,7 +154,12 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
               </select>
             </label>
           )}
-          {files.length > 0 && <p className="text-[11px] text-app-ink-muted">✨ The AI reads the questions from these files.</p>}
+          {files.length > 0 && (
+            <label className="flex items-center gap-2 text-xs text-app-ink">
+              <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+              Let AI read the questions (only for messy files, scans and photos; uses your free AI quota)
+            </label>
+          )}
           {!courses.length && files.length > 0 && <p className="text-[11px] text-amber-700">Pick a course above first, so I know where to file them.</p>}
           {uploadErr && <p className="whitespace-pre-line rounded-control bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">{uploadErr}</p>}
         </div>
