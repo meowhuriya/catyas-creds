@@ -270,6 +270,10 @@ export function smartParseInfo(text: string, opts: SmartOptions, forced?: "solve
       i++;
       continue;
     }
+    if (/^#{1,3}\s+File:/i.test(line)) {
+      i++;
+      continue; // the file's name, added when files are read, not a chapter
+    }
     const md = line.match(/^#{1,3}\s+([A-Za-z]{3}.*)$/);
     if (md && !NUM.test(line)) {
       flush();

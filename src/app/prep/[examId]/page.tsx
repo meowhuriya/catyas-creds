@@ -3,22 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  LayoutGrid,
-  ListTodo,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Target,
-  Timer,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, LayoutGrid, ListTodo, MoreHorizontal, Pencil, Plus, Target, Timer, Trash2, Loader2, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Bar, ExamForm } from "@/components/notes/exam-panel";
@@ -26,6 +11,7 @@ import { ExamAiPlan } from "@/components/prep/exam-ai-plan";
 import { NoteReader } from "@/components/notes/note-reader";
 import { NoteEditorDialog } from "@/components/notes/note-editor-dialog";
 import { TopicChecklist, ScorePill } from "@/components/notes/topic-checklist";
+import { useImportQuestions } from "@/lib/notes/use-import";
 import { Drill } from "@/components/prep/drill";
 import { ChapterBadges } from "@/components/rewards/rank-up";
 import { CatJar } from "@/components/rewards/cat-jar";
@@ -58,6 +44,13 @@ export default function ExamPrepPage() {
   const toast = useToast();
   const exam = exams.exams.find((e) => e.id === examId);
   const plan = useExamPlan(exam, vault.notes);
+  const importer = useImportQuestions(exam ? examSubjects(exam).map((id) => getSubject(id)?.title ?? id).join(", ") : "");
+  const readWithAi = (note: VaultNote) => {
+    const n = (nt.topics[note.id] ?? []).length;
+    if (n && !window.confirm(`Let AI re-read "${note.title}"? Its ${n} questions are replaced and their progress resets.`)) return;
+    setAt("overview");
+    importer.run(note, "questions", { ai: true, replace: true });
+  };
 
   const [at, setAt] = React.useState("overview");
   const [filter, setFilter] = React.useState<Filter>("all");
@@ -286,7 +279,7 @@ export default function ExamPrepPage() {
 
           {stop.kind === "empty" && (
             <section className="vc-tile space-y-3 p-5">
-              <ChapterHead eyebrow="Q-bank" title={stop.note.title} onOpen={() => setReading(stop.note.id)} />
+              <ChapterHead eyebrow="Q-bank" title={stop.note.title} onOpen={() => setReading(stop.note.id)} onAi={() => readWithAi(stop.note)} ai={importer} noteId={stop.note.id} />
               <TopicChecklist note={stop.note} subjectTitle={courseTitle} showHeader={false} onDrill={() => setDrill({ notes: [stop.note] })} />
             </section>
           )}
@@ -304,6 +297,8 @@ export default function ExamPrepPage() {
               onTest={(es) => testOn(es)}
               onFocus={(es) => addToFocus(`${exam.name} · ${stop.label}`, es)}
               onOpen={() => setReading(stop.note.id)}
+              onAi={() => readWithAi(stop.note)}
+              ai={importer}
               eyebrow={multiNote ? stop.note.title : `Chapter ${idx} of ${stops.length - 2}`}
             />
           )}
@@ -385,9 +380,13 @@ function ChapterView({
   onTest,
   onFocus,
   onOpen,
+  onAi,
+  ai,
   eyebrow,
 }: {
   stop: Extract<Stop, { kind: "chapter" }>;
+  onAi: () => void;
+  ai: AiState;
   filter: Filter;
   setFilter: (f: Filter) => void;
   onToggle: (e: QEntry) => void;
@@ -410,7 +409,7 @@ function ChapterView({
   return (
     <section className="vc-tile overflow-hidden">
       <div className="space-y-4 p-5">
-        <ChapterHead eyebrow={eyebrow} title={stop.label} onOpen={onOpen} />
+        <ChapterHead eyebrow={eyebrow} title={stop.label} onOpen={onOpen} onAi={onAi} ai={ai} noteId={stop.note.id} />
         <div className="-mt-2 flex flex-wrap gap-3">
           <button onClick={onRename} className="inline-flex items-center gap-1 text-xs text-app-ink-muted hover:text-app-ink"><Pencil className="h-3 w-3" /> Rename chapter</button>
           <button onClick={onMarkAll} className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-accent)]"><Check className="h-3 w-3" /> {st.mastered === st.total ? "Undo chapter done" : "Mark chapter done"}</button>
@@ -451,14 +450,29 @@ function ChapterView({
   );
 }
 
-function ChapterHead({ eyebrow, title, onOpen }: { eyebrow: string; title: string; onOpen: () => void }) {
+type AiState = ReturnType<typeof useImportQuestions>;
+
+function ChapterHead({ eyebrow, title, onOpen, onAi, ai, noteId }: { eyebrow: string; title: string; onOpen: () => void; onAi?: () => void; ai?: AiState; noteId?: string }) {
+  const busy = !!ai?.busy && ai.busy.noteId === noteId;
+  const msg = ai?.msg && ai.msg.noteId === noteId ? ai.msg.lines : null;
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-app-ink-muted">{eyebrow}</p>
-        <h2 className="font-display text-2xl leading-tight text-app-ink">{title}</h2>
+    <div className="space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium text-app-ink-muted">{eyebrow}</p>
+          <h2 className="font-display text-2xl leading-tight text-app-ink">{title}</h2>
+        </div>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {onAi && (
+            <button onClick={onAi} disabled={!!ai?.busy} title="Let AI read the file again and list only the real questions" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent)] disabled:opacity-50">
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} {busy ? "AI is reading…" : "Read questions with AI"}
+            </button>
+          )}
+          <button onClick={onOpen} className="inline-flex items-center gap-1.5 rounded-full border border-app-border px-3 py-1.5 text-xs font-medium text-app-ink-muted hover:text-app-ink"><BookOpen className="h-3.5 w-3.5" /> Open file</button>
+        </div>
       </div>
-      <button onClick={onOpen} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-app-border px-3 py-1.5 text-xs font-medium text-app-ink-muted hover:text-app-ink"><BookOpen className="h-3.5 w-3.5" /> Open file</button>
+      {busy && ai?.progress && <p className="text-xs text-app-ink-muted">{ai.progress}</p>}
+      {msg && <div className="space-y-0.5 rounded-control bg-[var(--accent-soft)] px-3 py-2 text-xs text-app-ink">{msg.map((l, i) => <p key={i}>{l}</p>)}</div>}
     </div>
   );
 }

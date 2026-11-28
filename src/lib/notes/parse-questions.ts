@@ -405,6 +405,7 @@ function parseAll(text: string): ParsedItem[] {
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
+    if (/^#{1,3}\s+File:/i.test(line)) continue; // the file's name, not a chapter
     if (/^#{1,3}\s/.test(line) && !NUMBERED.test(line)) {
       flush();
       chapter = line.replace(/^#+\s*/, "").slice(0, 80);
