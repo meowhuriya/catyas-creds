@@ -8,7 +8,7 @@ export type AiItem = { text: string; chapter?: string; marks?: number };
 
 /**
  * Lets the AI read a file's questions: the text in pieces, and photos / scanned pages three at a time
- * (that's what the vision model takes). Two pieces run at once; a failed piece is retried once.
+ * (that's what the vision model takes). One piece at a time; a failed or rate-limited piece waits and is retried up to 3 times.
  */
 export async function aiExtractQuestions(
   m: NoteMaterial,
@@ -31,20 +31,29 @@ export async function aiExtractQuestions(
   onProgress?.(`AI is reading part 1 of ${jobs.length}`);
   const worker = async () => {
     for (let j = queue.shift(); j; j = queue.shift()) {
-      try {
-        items.push(...(await j()));
-      } catch {
+      // A busy or rate-limited AI is waited out (up to 3 retries), so a big file still finishes by itself.
+      for (let tryNo = 0; ; tryNo++) {
         try {
           items.push(...(await j()));
-        } catch (e2) {
-          problems.push(e2 instanceof Error ? e2.message : String(e2));
+          break;
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (tryNo >= 3 || /nothing in this file/i.test(msg)) {
+            problems.push(msg);
+            break;
+          }
+          const wait = /limit|slow down|busy|try again/i.test(msg) ? 25 : 3;
+          for (let t = wait; t > 0; t--) {
+            onProgress?.(wait > 5 ? `AI needs a short breather, continuing in ${t}s (${items.length} found so far)` : "Retrying");
+            await new Promise((r) => setTimeout(r, 1000));
+          }
         }
       }
       done++;
       onProgress?.(`AI is reading part ${Math.min(done + 1, jobs.length)} of ${jobs.length} (${items.length} found so far)`);
     }
   };
-  await Promise.all([worker(), worker()]);
+  await worker();
   const seen = new Set<string>();
   return {
     items: items.filter((i) => {
