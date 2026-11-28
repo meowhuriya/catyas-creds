@@ -7,7 +7,7 @@ import type { NoteMaterial } from "@/lib/notes/material";
 export type AiItem = { text: string; chapter?: string; marks?: number };
 
 /**
- * Lets the AI read a file's questions: the text in pieces, and photos / scanned pages three at a time
+ * Lets the AI read a file's questions: the text in pieces, and photos / scanned pages two at a time
  * (that's what the vision model takes). One piece at a time; a failed or rate-limited piece waits and is retried up to 3 times.
  */
 export async function aiExtractQuestions(
@@ -19,8 +19,8 @@ export async function aiExtractQuestions(
   const jobs: Job[] = [];
   if (m.text.trim().length > 40) for (const c of chunkText(m.text, 9000)) jobs.push(() => ask({ subject, text: c }));
   const pics = m.images.filter((i) => /^image\//.test(i.mimeType));
-  for (let i = 0; i < pics.length; i += 3) {
-    const group = pics.slice(i, i + 3);
+  for (let i = 0; i < pics.length; i += 2) {
+    const group = pics.slice(i, i + 2);
     jobs.push(() => ask({ subject, images: group }));
   }
   const items: AiItem[] = [];

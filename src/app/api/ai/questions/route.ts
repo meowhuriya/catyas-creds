@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     const text = typeof body.text === "string" ? body.text.slice(0, 14000) : "";
     const images = (Array.isArray(body.images) ? body.images : [])
       .filter((i: { mimeType?: unknown; data?: unknown }) => typeof i?.mimeType === "string" && /^image\//.test(i.mimeType) && typeof i?.data === "string" && i.data.length < 2_000_000)
-      .slice(0, 3) as LlmImage[];
+      .slice(0, 2) as LlmImage[];
     if (text.trim().length < 30 && !images.length) return NextResponse.json({ error: "There's nothing to read in this file." }, { status: 400 });
     const subject = typeof body.subject === "string" ? body.subject.slice(0, 120) : "";
     const user = images.length
