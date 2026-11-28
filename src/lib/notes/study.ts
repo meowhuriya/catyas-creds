@@ -189,6 +189,25 @@ export function useNoteTopics() {
     /** Give a chapter / unit a new name everywhere in this note. */
     renameChapter: (noteId: string, from: string, to: string) =>
       update(noteId, (l) => l.map((i) => ((i.chapter || "") === from ? { ...i, chapter: to.trim() || undefined } : i))),
+    /** Two lines that are really one question: joins this one with the next. */
+    mergeNext: (noteId: string, id: string) =>
+      update(noteId, (l) => {
+        const i = l.findIndex((x) => x.id === id);
+        if (i < 0 || i >= l.length - 1) return l;
+        const a = l[i];
+        const b = l[i + 1];
+        return [...l.slice(0, i), { ...a, text: `${a.text} ${b.text}`.replace(/\s+/g, " ").trim(), done: a.done && b.done }, ...l.slice(i + 2)];
+      }),
+    /** One line that is really several questions: cuts it into the given pieces. */
+    splitItem: (noteId: string, id: string, parts: string[]) =>
+      update(noteId, (l) => {
+        const clean = parts.map((t) => t.trim()).filter(Boolean);
+        const i = l.findIndex((x) => x.id === id);
+        if (i < 0 || clean.length < 2) return l;
+        const a = l[i];
+        const pieces = clean.map((text, k) => (k === 0 ? { ...a, text } : { ...a, id: newId("chk"), text, done: false, weak: undefined, attempts: undefined, lastScore: undefined, lastAt: undefined }));
+        return [...l.slice(0, i), ...pieces, ...l.slice(i + 1)];
+      }),
     /** Fix the wording of one question. */
     editText: (noteId: string, id: string, text: string) =>
       update(noteId, (l) => l.map((i) => (i.id === id && text.trim() ? { ...i, text: text.trim() } : i))),

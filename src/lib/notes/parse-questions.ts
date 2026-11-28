@@ -1,3 +1,4 @@
+import { smartParse, smartParseInfo, looksSolved } from "./smart-parse";
 export interface ParsedItem {
   text: string;
   chapter?: string;
@@ -370,12 +371,24 @@ export function parseQuestions(text: string): ParsedItem[] {
 function parseAll(text: string): ParsedItem[] {
   const marked = parseMarkedBank(text);
   if (marked.length >= 3) return marked;
+  // Papers with the answers printed inside: only the questions are taken, never the answers or explanations.
+  if (looksSolved(text)) {
+    const solved = smartParse(text, { chapterOf }, "solved");
+    if (solved.length >= 3) return solved;
+  }
   const table = parseTableBank(text);
   if (table.length >= 3) return table;
   const lab = parseExperimentBank(text);
   if (lab.length >= 3) return lab;
+  // A file whose questions carry their own numbers is read by shape, not by outline guesses.
+  const shaped = smartParseInfo(text, { chapterOf });
+  if (shaped.items.length >= 3 && shaped.numbered >= 3) return shaped.items;
   const outline = parseOutline(text);
   if (outline.length >= 3) return outline;
+  if (shaped.items.length >= 3) return shaped.items;
+  // Any other layout: find the questions by their shape (numbering style, question words, "?", blanks, options).
+  const smart = smartParse(text, { chapterOf });
+  if (smart.length >= 3) return smart;
   const lines = text.split(/\r?\n/);
   const out: ParsedItem[] = [];
   let chapter = "";

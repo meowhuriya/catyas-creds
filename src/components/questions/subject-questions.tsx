@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ChapterBadges } from "@/components/rewards/rank-up";
-import { CheckCircle2, ChevronDown, FileQuestion, Loader2, Pencil, Plus, Target, Timer, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, FileQuestion, Loader2, Merge, Pencil, Plus, Scissors, Target, Timer, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Bar } from "@/components/notes/exam-panel";
@@ -205,6 +205,8 @@ export function SubjectQuestions({ subjectId, vault }: { subjectId: string; vaul
                           <span title="Double-click to fix the wording" onDoubleClick={() => { const t = window.prompt("Edit question", e.item.text); if (t && t.trim()) nt.editText(e.noteId, e.itemId, t); }} className={cn("flex-1 text-sm leading-snug", e.item.done ? "text-app-ink-muted line-through" : "text-app-ink")}>{e.item.text}</span>
                           {!!e.item.marks && <span className="shrink-0 rounded-full border border-app-border px-1.5 text-[10px] text-app-ink-muted">{e.item.marks}M</span>}
                           <ScorePill item={e.item} />
+                          <button onClick={() => nt.mergeNext(e.noteId, e.itemId)} title="This and the next line are one question: join them" aria-label="Join with the next line" className="shrink-0 rounded-full p-1 text-app-ink-muted opacity-50 hover:bg-app-surface-muted hover:text-app-ink hover:opacity-100"><Merge className="h-3.5 w-3.5" /></button>
+                          <button onClick={() => { const t = window.prompt("Type | where this should be cut into separate questions", e.item.text); if (t && t.includes("|")) nt.splitItem(e.noteId, e.itemId, t.split("|")); }} title="This is more than one question: cut it" aria-label="Split into separate questions" className="shrink-0 rounded-full p-1 text-app-ink-muted opacity-50 hover:bg-app-surface-muted hover:text-app-ink hover:opacity-100"><Scissors className="h-3.5 w-3.5" /></button>
                           <button onClick={() => toFocus([e], name, g.chapter || undefined)} title="Add this question to today's Focus" className="shrink-0 rounded-full border border-app-border px-2 py-0.5 text-[11px] text-app-ink-muted hover:border-app-accent hover:text-app-ink">+ Today</button>
                           <button onClick={() => setDrill({ notes, only: [{ noteId: e.noteId, itemId: e.itemId }] })} className="shrink-0 rounded-full border border-app-border px-2 py-0.5 text-[11px] text-app-ink-muted hover:border-app-accent hover:text-app-ink">Answer</button>
                         </li>
