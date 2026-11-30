@@ -91,6 +91,9 @@ export function ExamAiPlan({ exam, questions }: { exam: Exam; questions: QEntry[
     const ids: string[] = [];
     let count = 0;
     const subjectOf = (es: QEntry[]) => es[0]?.subjectId ?? exam.subjectId;
+    const planId = `plan-${Date.now().toString(36)}`;
+    const planName = `${exam.name} plan`;
+    const planEnd = exam.date ? addDays(exam.date, -1) : plan.days[plan.days.length - 1]?.date;
     for (const day of plan.days) {
       const today = new Set<string>();
       for (const b of day.blocks) {
@@ -116,6 +119,9 @@ export function ExamAiPlan({ exam, questions }: { exam: Exam; questions: QEntry[
             chapter: b.chapter || undefined,
             refs: pick.map((e) => ({ noteId: e.noteId, itemId: e.itemId })),
             why: `AI plan · ${exam.name}`,
+            planId,
+            planName,
+            planEnd,
           })
         );
         count += pick.length;
@@ -191,7 +197,7 @@ export function ExamAiPlan({ exam, questions }: { exam: Exam; questions: QEntry[
       {added && (
         <div className="flex flex-wrap items-center gap-2 rounded-control bg-[var(--accent-soft)] px-3 py-2 text-sm text-app-ink">
           <Check className="h-4 w-4 text-[var(--color-accent)]" />
-          <span className="flex-1">Added {added.questions} questions across {added.days} days.</span>
+          <span className="flex-1">Added {added.questions} questions across {added.days} days. It&apos;s now a plan in Focus with its own rank: finish every day on time for Grandmaster.</span>
           <Link href="/focus" className="text-xs font-semibold text-[var(--color-accent)]">Open Focus →</Link>
           <button onClick={() => { removeTasksById(added.ids); setAdded(null); }} className="inline-flex items-center gap-1 text-xs text-app-ink-muted hover:text-app-ink"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         </div>

@@ -1,17 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, CalendarDays, Clock, Flame, ListPlus, Loader2, Pencil, Plus, Sparkles, Timer, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Clock, Flame, ListPlus, Loader2, Pencil, Plus, Scale, Sparkles, Timer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Bar } from "@/components/notes/exam-panel";
 import { Drill } from "@/components/prep/drill";
 import { QuestionPicker, PickResult } from "@/components/focus/question-picker";
-import { PantryCard } from "@/components/rewards/pantry-card";
+import { PlansCard, TodayRankCard } from "@/components/focus/rank-card";
+import { useAssignments } from "@/lib/assignments/store";
 import { TimerCard } from "@/components/focus/timer-card";
 import { blocksToTasks, fallbackBlocks, planInput, PlanBlock } from "@/lib/focus/plan";
 import { aiPost } from "@/lib/ai/client";
-import { FocusTask, byTime, dateKey, fmtRange, moveTaskToDay, parseTimedTodo, readSettings, streak, useFocusDay, useFocusDays, useFocusSettings } from "@/lib/focus/store";
+import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings } from "@/lib/focus/store";
 import { DayStrip, ExamCoverage, PlanReview, relDay } from "@/components/focus/planner";
 import { useFocusTimer } from "@/lib/focus/timer";
 import { getSubject } from "@/lib/notes/curriculum";
@@ -28,6 +29,12 @@ export default function FocusPage() {
   // The list below shows whichever day you're planning; the timer always works on today.
   const [planDate, setPlanDate] = React.useState(todayKey());
   const isToday = planDate === todayKey();
+  React.useEffect(() => {
+    try {
+      const d = new URLSearchParams(window.location.search).get("day");
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) setPlanDate(d);
+    } catch {}
+  }, []);
   const realToday = useFocusDay();
   const today = useFocusDay(planDate);
   const days = useFocusDays();
@@ -39,6 +46,7 @@ export default function FocusPage() {
   };
   const [settings] = useFocusSettings();
   const toast = useToast();
+  const { assignments } = useAssignments();
 
   const entries = React.useMemo(() => questionEntries(vault.notes, nt.topics), [vault.notes, nt.topics]);
   const byKey = React.useMemo(() => new Map(entries.map((e) => [e.key, e])), [entries]);
@@ -95,12 +103,69 @@ export default function FocusPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks, entriesOf]);
 
+  // An assignment to-do ticks itself once the assignment is submitted.
+  React.useEffect(() => {
+    const sent = new Set(assignments.filter((a) => a.status === "submitted").map((a) => a.id));
+    if (!sent.size) return;
+    for (const [k, d] of Object.entries(days)) {
+      if (k < addDays(todayKey(), -7)) continue;
+      for (const t of d.tasks) if (t.assignmentId && !t.done && sent.has(t.assignmentId)) updateTaskOn(k, t.id, { done: true });
+    }
+  }, [assignments, days]);
+
   const yesterday = (() => {
     const d = new Date();
     d.setDate(d.getDate() - 1);
     return dateKey(d);
   })();
-  const carry = (days[yesterday]?.tasks ?? []).filter((t) => !t.done && !tasks.some((x) => x.title === t.title));
+  void yesterday;
+  // Unfinished to-dos from the past week (plans included) that aren't already on today's list.
+  const missed = missedTasks(days, 7).filter(({ task }) => !realToday.day.tasks.some((x) => x.title === task.title && !x.done));
+  const bringMissed = (how: "today" | "spread" | "drop") => {
+    if (how === "drop") {
+      // Leaves them on their old day (so that day's rank stays honest), just stops asking.
+      const ids = [...seenMissed, ...missed.map((m) => m.task.id)].slice(-300);
+      try { localStorage.setItem("vc_missed_seen_v1", JSON.stringify(ids)); } catch {}
+      setSeenMissed(ids);
+      return;
+    }
+    const moves =
+      how === "today"
+        ? missed.map(({ task, from }) => ({ id: task.id, from, to: todayKey() }))
+        : spreadTasks(missed, days, { first: todayKey(), last: addDays(todayKey(), 6), goalMin: settings.goalMin });
+    moveTasks(moves);
+    const spread = new Set(moves.map((m) => m.to)).size;
+    toast.success(how === "today" ? "Brought to today" : "Spread out", how === "today" ? `${moves.length} to-do${moves.length === 1 ? "" : "s"} added to today.` : `${moves.length} to-do${moves.length === 1 ? "" : "s"} over ${spread} day${spread === 1 ? "" : "s"}, filling each up to your daily goal first.`);
+  };
+  const [seenMissed, setSeenMissed] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    try { setSeenMissed(JSON.parse(localStorage.getItem("vc_missed_seen_v1") || "[]")); } catch {}
+  }, []);
+  const missedShown = missed.filter((m) => !seenMissed.includes(m.task.id));
+
+  // Too much on the day you're looking at? Move the least urgent unstarted to-dos to lighter days.
+  const load = dayLoad(today.day);
+  const overloaded = planDate >= todayKey() && load > settings.goalMin * 1.15 && tasks.filter((t) => !t.done).length > 1;
+  const balance = () => {
+    const movable = tasks
+      .filter((t) => !t.done && !t.start && t.minutes === 0 && t.id !== timer.taskId && (!t.planEnd || t.planEnd > planDate))
+      // move what can wait the longest: no plan / far plan end first, then the newest
+      .sort((a, b) => (b.planEnd ?? "9999").localeCompare(a.planEnd ?? "9999") || b.createdAt.localeCompare(a.createdAt));
+    let over = load - settings.goalMin;
+    const pick: { task: FocusTask; from: string }[] = [];
+    for (const t of movable) {
+      if (over <= 0) break;
+      pick.push({ task: t, from: planDate });
+      over -= taskMinutes(t);
+    }
+    if (!pick.length) {
+      toast.info("Nothing to move", "Everything left has a time slot, is started, or is due today.");
+      return;
+    }
+    const moves = spreadTasks(pick, days, { first: addDays(planDate, 1), last: addDays(planDate, 7), goalMin: settings.goalMin });
+    moveTasks(moves);
+    toast.success("Balanced", `Moved ${moves.length} to-do${moves.length === 1 ? "" : "s"} to lighter days.`);
+  };
 
   // Questions already planned on any day from today on aren't planned twice.
   const plannedKeys = new Set(
@@ -117,7 +182,7 @@ export default function FocusPage() {
     const budget = Math.max(30, readSettings().goalMin - (isToday ? today.day.minutes : 0));
     const open = entries.filter((e) => !plannedKeys.has(e.key));
     const input = planInput(open, exams);
-    if (!input.length) {
+    if (!input.length && !assignments.some((a) => a.status !== "submitted" && a.due && a.due <= addDays(planDate, 3))) {
       setPlanning(false);
       setPlanMsg("Nothing left to plan: import questions into your Q-banks first, or everything is mastered.");
       return;
@@ -126,7 +191,7 @@ export default function FocusPage() {
     let blocks: PlanBlock[] = [];
     let message = "";
     let aiNote = "";
-    try {
+    if (input.length) try {
       const r = await aiPost<{ blocks?: PlanBlock[]; message?: string }>("/api/ai/plan", { subjects: input, budgetMin: budget });
       if (r.blocks?.length) {
         blocks = r.blocks;
@@ -140,8 +205,28 @@ export default function FocusPage() {
       if (aiNote && !/sign in|key is missing|isn't switched on/i.test(aiNote)) message = `Planned on this device (${aiNote})`;
     }
     const fresh = blocksToTasks(blocks, open, plannedKeys);
-    today.replaceAuto(fresh);
-    setPlanMsg(message || `Planned ${fresh.length} block${fresh.length === 1 ? "" : "s"} for about ${budget} minutes.`);
+    // Assignments due in the next 3 days (or overdue) that aren't on any list yet get a slot too.
+    const onList = new Set(
+      Object.entries(days)
+        .filter(([k]) => k >= todayKey())
+        .flatMap(([k, d]) => d.tasks.filter((t) => t.assignmentId && !t.done && !(k === planDate && t.auto && !t.minutes)).map((t) => t.assignmentId!))
+    );
+    const soon = assignments
+      .filter((a) => a.status !== "submitted" && a.due && a.due <= addDays(planDate, 3) && !onList.has(a.id))
+      .sort((a, b) => a.due.localeCompare(b.due))
+      .slice(0, 3)
+      .map((a) =>
+        makeTask({
+          title: `${getSubject(a.subjectId)?.code ?? ""} · ${a.title}`.replace(/^ · /, ""),
+          kind: "custom",
+          subjectId: a.subjectId,
+          assignmentId: a.id,
+          auto: true,
+          why: a.due < planDate ? "Assignment overdue" : a.due === planDate ? "Assignment due today" : `Assignment due ${relDay(a.due)}`,
+        })
+      );
+    today.replaceAuto([...soon, ...fresh]);
+    setPlanMsg((message || `Planned ${fresh.length} question block${fresh.length === 1 ? "" : "s"} for about ${budget} minutes.`) + (soon.length ? ` Plus ${soon.length} assignment${soon.length === 1 ? "" : "s"} due soon.` : ""));
     setPlanning(false);
   };
 
@@ -207,11 +292,25 @@ export default function FocusPage() {
             {planMsg || "Plan my day spreads your un-mastered questions across all subjects, putting closer exams and weak questions first. With AI switched on it also explains the split."}
           </p>
 
-          {isToday && carry.length > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-control bg-[var(--accent-soft)] px-3 py-2 text-xs text-app-ink">
-              <span className="flex-1">{carry.length} unfinished from yesterday.</span>
-              <button onClick={() => carry.forEach((t) => today.addTask({ ...t, id: undefined, done: false, minutes: 0, pomos: 0, auto: false }))} className="font-semibold text-[var(--color-accent)]">Bring them over</button>
-              <button onClick={() => today.dismissFrom(yesterday)} className="text-app-ink-muted hover:text-app-ink">Dismiss</button>
+          {isToday && missedShown.length > 0 && (
+            <div className="mt-3 space-y-2 rounded-control bg-[var(--accent-soft)] px-3 py-2.5 text-xs text-app-ink">
+              <p>
+                <b>{missedShown.length} to-do{missedShown.length === 1 ? "" : "s"} missed</b> this past week
+                {(() => { const n = new Set(missedShown.map((m) => m.task.planName).filter(Boolean)); return n.size ? ` (from ${Array.from(n).slice(0, 2).join(", ")})` : ""; })()}.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => bringMissed("spread")} className="rounded-full bg-app-accent px-3 py-1 font-semibold text-white">Spread over this week</button>
+                <button onClick={() => bringMissed("today")} className="rounded-full bg-app-surface px-3 py-1 font-semibold text-app-ink">All to today</button>
+                <button onClick={() => bringMissed("drop")} className="px-1 text-app-ink-muted hover:text-app-ink">Let them go</button>
+              </div>
+            </div>
+          )}
+
+          {overloaded && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+              <Scale className="h-3.5 w-3.5 shrink-0" />
+              <span className="flex-1">About {(load / 60).toFixed(1)} h left on this day, your goal is {(settings.goalMin / 60).toFixed(1)} h. That usually means a lower rank.</span>
+              <button onClick={balance} className="rounded-full bg-amber-500 px-3 py-1 font-semibold text-white">Balance</button>
             </div>
           )}
 
@@ -255,6 +354,12 @@ export default function FocusPage() {
                           <Clock className="h-3 w-3" /> {fmtRange(t.start, t.end)}{isNow ? " · now" : ""}
                         </span>
                       )}
+                      {t.planName && (
+                        <span className="mb-0.5 ml-1 inline-flex max-w-[220px] items-center truncate rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300" title={`Part of your plan: ${t.planName}`}>
+                          📋 {t.planName}
+                        </span>
+                      )}
+                      {t.assignmentId && <span className="mb-0.5 ml-1 inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">Assignment</span>}
                       <p onDoubleClick={() => setEditing({ id: t.id, title: t.title, start: t.start ?? "", end: t.end ?? "", day: planDate })} title="Double-click to edit" className={cn("text-sm leading-snug", t.done ? "text-app-ink-muted line-through" : "text-app-ink")}>{t.title}</p>
                       <p className="text-[11px] text-app-ink-muted">
                         {t.kind === "questions" ? `${m}/${es.length} mastered` : "To-do"}
@@ -310,12 +415,15 @@ export default function FocusPage() {
         </section>
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <TodayRankCard days={days} goalMin={settings.goalMin} onFocus={(t) => { setPlanDate(todayKey()); focusOn(t); }} onOpenDay={openDay} />
+        <PlansCard days={days} goalMin={settings.goalMin} onOpenDay={openDay} onToast={(a, b) => toast.success(a, b)} />
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <PlanReview days={days} onOpenDay={openDay} />
         <ExamCoverage exams={exams} notes={vault.notes} topics={nt.topics} days={days} />
       </div>
 
-      <PantryCard />
       <HoursChart days={days} goal={settings.goalMin} />
 
       {picker && <QuestionPicker entries={entries} initialSubject={active?.subjectId} onClose={() => setPicker(false)} onPick={onPick} />}

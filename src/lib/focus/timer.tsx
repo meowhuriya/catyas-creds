@@ -5,7 +5,6 @@ import { useDataStore } from "@/lib/repository";
 import { SoundEngine } from "@/lib/sound-engine";
 import { getSubject } from "@/lib/notes/curriculum";
 import { randomEgg } from "@/lib/rewards/catalog";
-import { layEgg } from "@/lib/rewards/pantry";
 import { findTask, logFocus, readSettings } from "@/lib/focus/store";
 
 export type Phase = "focus" | "short" | "long";
@@ -128,7 +127,6 @@ export function FocusTimerProvider({ children }: { children: React.ReactNode }) 
       if (s.phase === "focus") {
         const fms = s.focusedMs + (s.startedAt ? Date.now() - s.startedAt : 0);
         record(fms, s.taskId, true);
-        layEgg({ eggId: s.species, minutes: Math.max(1, Math.round(fms / 60_000)), title: findTask(s.taskId)?.title });
         const cycle = s.cycle + 1;
         const next: Phase = cycle % settings.longEvery === 0 ? "long" : "short";
         chime();

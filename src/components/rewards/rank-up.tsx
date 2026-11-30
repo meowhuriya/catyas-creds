@@ -9,6 +9,9 @@ import { examSubjects, scopedTopics, useExams, useNoteTopics } from "@/lib/notes
 import { useVault } from "@/lib/notes/use-vault";
 import { getSubject } from "@/lib/notes/curriculum";
 import { SoundEngine } from "@/lib/sound-engine";
+import { readSettings, useFocusDays, addDays } from "@/lib/focus/store";
+import { dayRank, goldStreak, planSummaries } from "@/lib/rewards/day-rank";
+import { todayKey } from "@/lib/notes/study";
 import { cn } from "@/lib/utils";
 
 /* ---------------- the rank-up screen ---------------- */
@@ -24,7 +27,14 @@ export function RankUpOverlay({ badge, more, onClose }: { badge: Badge; more: nu
       window.removeEventListener("keydown", k);
     };
   }, [badge.key, onClose]);
-  const what = badge.kind === "exam" ? "Exam ready" : badge.kind === "qbank" ? "Q-bank conquered" : badge.tier === "grandmaster" ? "Chapter tested & mastered" : badge.tier === "master" ? "Chapter complete" : "Chapter rank up";
+  const what =
+    badge.kind === "day"
+      ? badge.tier === "grandmaster" ? "Perfect day" : badge.tier === "master" ? "Every to-do done" : "Day rank up"
+      : badge.kind === "plan"
+        ? badge.tier === "grandmaster" ? "Plan finished on time" : badge.tier === "master" ? "Plan complete" : "Plan rank up"
+        : badge.kind === "week"
+          ? "Gold week"
+          : badge.kind === "exam" ? "Exam ready" : badge.kind === "qbank" ? "Q-bank conquered" : badge.tier === "grandmaster" ? "Chapter tested & mastered" : badge.tier === "master" ? "Chapter complete" : "Chapter rank up";
   const course = badge.courseId ? getSubject(badge.courseId)?.title : undefined;
   return createPortal(
     <div onClick={onClose} role="dialog" aria-label={`${t.name} badge earned`} className="vc-fade-in fixed inset-0 z-[320] flex cursor-pointer flex-col items-center justify-center overflow-hidden text-white" style={{ background: `radial-gradient(ellipse at 50% 42%, ${t.color}40 0%, #0d1117 48%, #05070a 100%)` }}>
@@ -62,6 +72,7 @@ export function BadgeWatcher() {
   const { topics } = useNoteTopics();
   const { notes, ready } = useVault();
   const { exams } = useExams();
+  const days = useFocusDays();
   const [queue, setQueue] = React.useState<Badge[]>([]);
 
   React.useEffect(() => {
@@ -107,19 +118,59 @@ export function BadgeWatcher() {
         add({ key: `ex:${ex.id}:challenger`, tier: "challenger", kind: "exam", examId: ex.id, courseId: examSubjects(ex)[0], label: ex.name });
     }
 
+    // Days: today and yesterday (you can still tick yesterday's list).
+    const goal = readSettings().goalMin;
+    const today = todayKey();
+    // Days and plans keep one badge each (their best): only a higher tier counts as new.
+    const bestOf = new Map<string, number>();
+    for (const b of store.badges) if (b.kind === "day" || b.kind === "plan") {
+      const sc = b.kind === "day" ? `day:${b.date}` : `plan:${b.planId}`;
+      bestOf.set(sc, Math.max(bestOf.get(sc) ?? -1, tierRank(b.tier)));
+    }
+    const addBest = (scope: string, b: Omit<Badge, "earnedAt">) => {
+      if (tierRank(b.tier) <= (bestOf.get(scope) ?? -1)) return;
+      bestOf.set(scope, tierRank(b.tier));
+      add(b);
+    };
+    for (const k of [addDays(today, -1), today]) {
+      const r = dayRank(days[k], goal);
+      if (!r.tier) continue;
+      const label = `${new Date(k + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })} · ${r.done}/${r.total} to-dos`;
+      addBest(`day:${k}`, { key: `day:${k}:${r.tier}`, tier: r.tier, kind: "day", date: k, label });
+    }
+    // Plans (exam plans etc.)
+    for (const p of planSummaries(days, today)) {
+      if (!p.tier) continue;
+      addBest(`plan:${p.id}`, { key: `plan:${p.id}:${p.tier}`, tier: p.tier, kind: "plan", planId: p.id, courseId: p.subjectId, label: p.name });
+    }
+    // A full week at Gold or better
+    const run = goldStreak(days, today, goal);
+    if (run >= 7) {
+      const start = addDays(today, -(run - 1));
+      add({ key: `week:${start}:${Math.floor(run / 7)}`, tier: "challenger", kind: "week", date: today, label: `${run} days in a row at Gold or better` });
+    }
+
     if (!fresh.length && store.seeded) return;
-    writeBadges({ seeded: true, badges: [...store.badges, ...fresh] });
+    // drop the lower badge a day / plan had before (keeps the list small)
+    const merged = [...store.badges, ...fresh];
+    const top = new Map<string, number>();
+    for (const b of merged) if (b.kind === "day" || b.kind === "plan") {
+      const sc = b.kind === "day" ? `day:${b.date}` : `plan:${b.planId}`;
+      top.set(sc, Math.max(top.get(sc) ?? -1, tierRank(b.tier)));
+    }
+    const kept = merged.filter((b) => (b.kind === "day" || b.kind === "plan" ? tierRank(b.tier) === top.get(b.kind === "day" ? `day:${b.date}` : `plan:${b.planId}`) : true));
+    writeBadges({ seeded: true, badges: kept });
     if (!store.seeded) return; // first run: everything you already had is saved quietly
     // Show the best new badge per chapter/exam (several at once when you tick a lot)
     const best = new Map<string, Badge>();
     for (const b of fresh) {
-      const scope = b.kind === "chapter" ? `${b.noteId}:${b.chapter}` : b.key;
+      const scope = b.kind === "chapter" ? `${b.noteId}:${b.chapter}` : b.kind === "day" ? `day:${b.date}` : b.kind === "plan" ? `plan:${b.planId}` : b.key;
       const cur = best.get(scope);
       if (!cur || tierRank(b.tier) > tierRank(cur.tier)) best.set(scope, b);
     }
     const show = Array.from(best.values()).sort((a, b) => tierRank(b.tier) - tierRank(a.tier)).slice(0, 3);
     setQueue((q) => [...q, ...show]);
-  }, [topics, notes, exams, ready]);
+  }, [topics, notes, exams, ready, days]);
 
   if (!queue.length) return null;
   return <RankUpOverlay badge={queue[0]} more={queue.length - 1} onClose={() => setQueue((q) => q.slice(1))} />;

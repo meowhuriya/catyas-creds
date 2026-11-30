@@ -16,6 +16,15 @@ export interface FocusTask {
   pomos: number;
   auto?: boolean; // created by the planner
   why?: string; // planner's reason
+  /** Part of a multi-day plan (e.g. an exam plan): every to-do of one plan shares this id. */
+  planId?: string;
+  planName?: string;
+  /** Last day this plan is for (the day before the exam): catch-up never moves past it. */
+  planEnd?: string;
+  /** A to-do that stands for an assignment: it ticks itself when the assignment is submitted. */
+  assignmentId?: string;
+  /** Day it was ticked off (yyyy-mm-dd). */
+  doneOn?: string;
   /** Optional time slot, "HH:MM" 24-hour (e.g. "09:00" to "10:00"). */
   start?: string;
   end?: string;
@@ -87,7 +96,7 @@ export function useFocusDay(date: string = todayKey()) {
       return task.id;
     },
     updateTask: (id: string, patch: Partial<FocusTask>) =>
-      updateDay(date, (d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+      updateDay(date, (d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? withDoneOn(t, patch) : t)) })),
     /** Deletes the task for good: also from earlier days' unfinished lists, so it doesn't come back as "unfinished from yesterday". */
     removeTask: (id: string) => {
       const all = readKey(DAYS_KEY, EMPTY_DAYS);
@@ -116,6 +125,19 @@ export function useFocusDay(date: string = todayKey()) {
     replaceAuto: (fresh: FocusTask[]) =>
       updateDay(date, (d) => ({ ...d, tasks: [...d.tasks.filter((t) => !t.auto || t.done || t.minutes > 0), ...fresh] })),
   };
+}
+
+/** Keeps doneOn in step with done (the day you actually ticked it). */
+function withDoneOn(t: FocusTask, patch: Partial<FocusTask>): FocusTask {
+  const next = { ...t, ...patch };
+  if (patch.done === true && !t.done) next.doneOn = patch.doneOn ?? todayKey();
+  if (patch.done === false) next.doneOn = undefined;
+  return next;
+}
+
+/** Ticks / changes a to-do on any day. */
+export function updateTaskOn(date: string, id: string, patch: Partial<FocusTask>) {
+  updateDay(date, (d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? withDoneOn(t, patch) : t)) }));
 }
 
 /** Adds focused minutes to a day (and to a task / subject when given). */
@@ -231,6 +253,85 @@ export function moveTaskToDay(id: string, from: string, to: string, copy = false
   const moved: FocusTask = copy ? { ...t, id: newId("task"), done: false, minutes: 0, pomos: 0 } : t;
   if (!copy) updateDay(from, (d) => ({ ...d, tasks: d.tasks.filter((x) => x.id !== id) }));
   updateDay(to, (d) => ({ ...d, tasks: [...d.tasks, { ...moved, auto: false }] }));
+}
+
+/** Moves several to-dos in one write: [{ id, from, to }]. Time slots are dropped (the old time rarely fits the new day). */
+export function moveTasks(moves: { id: string; from: string; to: string }[]) {
+  if (!moves.length) return;
+  const all = readKey(DAYS_KEY, EMPTY_DAYS);
+  const next: Record<string, FocusDay> = { ...all };
+  for (const m of moves) {
+    if (m.from === m.to) continue;
+    const src = next[m.from];
+    const t = src?.tasks.find((x) => x.id === m.id);
+    if (!t) continue;
+    next[m.from] = { ...src, tasks: src.tasks.filter((x) => x.id !== m.id) };
+    const dst = next[m.to] ?? EMPTY_DAY;
+    next[m.to] = { ...dst, tasks: [...dst.tasks, { ...t, auto: false, start: undefined, end: undefined }] };
+  }
+  writeKey(DAYS_KEY, prune(next));
+}
+
+/* ---------------- workload: how big a to-do is ---------------- */
+
+/** Rough minutes a to-do takes: its time slot, else ~6 min a question, else 25 min. */
+export function taskMinutes(t: FocusTask): number {
+  return slotMinutes(t) || (t.refs?.length ? t.refs.length * 6 : 0) || 25;
+}
+
+/** Minutes still planned on a day (unfinished to-dos). */
+export function dayLoad(day: FocusDay | undefined): number {
+  return (day?.tasks ?? []).filter((t) => !t.done).reduce((a, t) => a + taskMinutes(t), 0);
+}
+
+/**
+ * Spreads to-dos over days so no day goes far over the daily goal.
+ * Each to-do goes to the lightest allowed day (earliest on ties); a plan's to-dos never go past its planEnd.
+ * Returns the moves; nothing is written.
+ */
+export function spreadTasks(
+  items: { task: FocusTask; from: string }[],
+  days: Record<string, FocusDay>,
+  opts: { first: string; last: string; goalMin: number; skipFrom?: boolean }
+): { id: string; from: string; to: string }[] {
+  const load = new Map<string, number>();
+  const range: string[] = [];
+  for (let k = opts.first; k <= opts.last && range.length < 60; k = addDays(k, 1)) {
+    range.push(k);
+    load.set(k, dayLoad(days[k]));
+  }
+  if (!range.length) return [];
+  // the items being moved don't count where they are now
+  for (const { task, from } of items) if (load.has(from)) load.set(from, Math.max(0, load.get(from)! - taskMinutes(task)));
+  // biggest first, so the small ones fill the gaps
+  const order = [...items].sort((a, b) => (a.task.planEnd ?? "9").localeCompare(b.task.planEnd ?? "9") || taskMinutes(b.task) - taskMinutes(a.task));
+  const moves: { id: string; from: string; to: string }[] = [];
+  for (const { task, from } of order) {
+    const allowed = range.filter((k) => (!task.planEnd || k <= task.planEnd) && !(opts.skipFrom && k === from));
+    const pool = allowed.length ? allowed : [range[0]];
+    // under the goal first, then the lightest
+    const best = [...pool].sort((a, b) => {
+      const la = load.get(a)! + taskMinutes(task);
+      const lb = load.get(b)! + taskMinutes(task);
+      const oa = la > opts.goalMin ? 1 : 0;
+      const ob = lb > opts.goalMin ? 1 : 0;
+      return oa - ob || (oa ? la - lb : 0) || a.localeCompare(b);
+    })[0];
+    load.set(best, load.get(best)! + taskMinutes(task));
+    moves.push({ id: task.id, from, to: best });
+  }
+  return moves;
+}
+
+/** Unfinished to-dos from the last `back` days before today. */
+export function missedTasks(days: Record<string, FocusDay>, back = 7): { task: FocusTask; from: string }[] {
+  const today = todayKey();
+  const out: { task: FocusTask; from: string }[] = [];
+  for (let i = back; i >= 1; i--) {
+    const k = addDays(today, -i);
+    for (const t of days[k]?.tasks ?? []) if (!t.done) out.push({ task: t, from: k });
+  }
+  return out;
 }
 
 /** Minutes a to-do was planned for (its time slot), 0 if it has none. */

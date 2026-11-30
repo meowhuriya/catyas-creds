@@ -9,6 +9,11 @@ import { ScheduleStudyBlockModal } from "@/components/planner/schedule-study-blo
 import { AiStudyPlanModal } from "@/components/planner/ai-study-plan-modal";
 import { WeeklyTimetableView } from "@/components/timetable/weekly-timetable-view";
 import { Button } from "@/components/ui/button";
+import { byTime, fmtTime, updateTaskOn, useFocusDays, useFocusSettings } from "@/lib/focus/store";
+import { dayRank } from "@/lib/rewards/day-rank";
+import { tierById } from "@/lib/rewards/catalog";
+import { RankImg } from "@/components/focus/rank-card";
+import { todayKey } from "@/lib/notes/study";
 import { TOKENS, CourseTagKey } from "@/styles/tokens";
 import {
   Calendar as CalendarIcon,
@@ -25,6 +30,7 @@ import {
   RotateCcw,
   Sparkles,
   Award,
+  ListChecks,
 } from "lucide-react";
 import {
   format,
@@ -41,6 +47,48 @@ import {
   addWeeks,
   subWeeks,
 } from "date-fns";
+
+/** Your Focus to-dos for one day, right inside the calendar (same list as the Focus page). */
+function DayTodos({ date, full }: { date: string; full?: boolean }) {
+  const days = useFocusDays();
+  const [settings] = useFocusSettings();
+  const day = days[date];
+  const tasks = day?.tasks ?? [];
+  const r = dayRank(day, settings.goalMin);
+  if (!tasks.length) {
+    if (!full || date < todayKey()) return null;
+    return (
+      <Link href={`/focus?day=${date}`} className="mb-2 block rounded-md border border-dashed border-app-border px-2 py-1 text-[10px] text-app-ink-muted hover:border-app-accent hover:text-app-ink">
+        + Plan to-dos
+      </Link>
+    );
+  }
+  const done = tasks.filter((t) => t.done).length;
+  return (
+    <div className="mb-1.5 space-y-1">
+      <Link href={`/focus?day=${date}`} title={`${done}/${tasks.length} to-dos done${r.tier ? ` · ${tierById(r.tier).name}` : ""}. Open in Focus`}
+        className="flex items-center gap-1 rounded-md bg-app-surface-muted/60 px-1.5 py-0.5 text-[10px] font-semibold text-app-ink hover:bg-app-accent/10">
+        {r.tier ? <RankImg tier={r.tier} size={20} /> : <ListChecks className="h-3 w-3 text-app-ink-muted" />}
+        <span className="tabular-nums">{done}/{tasks.length}</span>
+        <span className="truncate font-normal text-app-ink-muted">to-dos</span>
+      </Link>
+      {full && (
+        <ul className="space-y-0.5">
+          {byTime(tasks).slice(0, 8).map((t) => (
+            <li key={t.id} className="flex items-start gap-1.5 text-[11px] leading-snug">
+              <input type="checkbox" checked={t.done} onChange={() => updateTaskOn(date, t.id, { done: !t.done })} className="mt-0.5 h-3 w-3 shrink-0 accent-[var(--accent)]" />
+              <span className={t.done ? "text-app-ink-muted line-through" : "text-app-ink"}>
+                {t.start ? <b className="mr-1 font-semibold tabular-nums">{fmtTime(t.start)}</b> : null}
+                {t.title}
+              </span>
+            </li>
+          ))}
+          {tasks.length > 8 && <li className="text-[10px] text-app-ink-muted">+{tasks.length - 8} more</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function PlannerContent() {
   const searchParams = useSearchParams();
@@ -476,6 +524,7 @@ function PlannerContent() {
                     </button>
                   </div>
 
+                  {isCurrentMonth && <DayTodos date={dateStr} />}
                   {/* Day Events List */}
                   <div className="space-y-1 flex-1 overflow-y-auto max-h-[85px]">
                     {dayEvents.map((evt) => {
@@ -578,6 +627,7 @@ function PlannerContent() {
                     </Button>
                   </div>
 
+                  <DayTodos date={dateStr} full />
                   {/* Day Events */}
                   <div className="space-y-2 flex-1">
                     {dayEvents.length === 0 ? (

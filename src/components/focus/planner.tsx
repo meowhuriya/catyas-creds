@@ -3,7 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Sparkles, Target, TriangleAlert } from "lucide-react";
-import { FocusDay, addDays, addTaskToDay, dayStats } from "@/lib/focus/store";
+import { FocusDay, addDays, addTaskToDay, dayLoad, dayStats, readSettings } from "@/lib/focus/store";
+import { dayRank } from "@/lib/rewards/day-rank";
+import { RankImg } from "@/components/focus/rank-card";
 import { Exam, StudyItem, daysLeft, examSubjects, scopedTopics, todayKey } from "@/lib/notes/study";
 import { QEntry, groupByChapter, questionEntries, refKey, smartOpen } from "@/lib/notes/questions";
 import { getSubject } from "@/lib/notes/curriculum";
@@ -46,6 +48,7 @@ export function DayStrip({
   }, [selected]);
   const cells = Array.from({ length: 10 }, (_, i) => addDays(start, i));
   const examOn = (k: string) => exams.filter((e) => e.date === k);
+  const goal = readSettings().goalMin;
 
   return (
     <div className="space-y-2">
@@ -56,6 +59,8 @@ export function DayStrip({
             const st = dayStats(days[k]);
             const past = k < today;
             const ex = examOn(k);
+            const rank = dayRank(days[k], goal);
+            const heavy = !past && dayLoad(days[k]) > goal * 1.15;
             return (
               <button
                 key={k}
@@ -70,10 +75,12 @@ export function DayStrip({
               >
                 <span className={cn("text-[10px] font-semibold uppercase", k === selected ? "text-white/80" : "text-app-ink-muted")}>{new Date(k + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })}</span>
                 <span className="text-sm font-semibold tabular-nums">{Number(k.slice(8))}</span>
-                {past ? (
+                {rank.tier && (past || k === today) ? (
+                  <RankImg tier={rank.tier} size={26} />
+                ) : past ? (
                   <span className={cn("h-1.5 w-6 rounded-full", k === selected ? "bg-white/70" : followTone(st.followed))} />
                 ) : (
-                  <span className={cn("text-[10px] tabular-nums", k === selected ? "text-white/80" : "text-app-ink-muted")}>{st.planned ? `${st.planned} planned` : "·"}</span>
+                  <span className={cn("text-[10px] tabular-nums", k === selected ? "text-white/80" : heavy ? "font-semibold text-amber-600" : "text-app-ink-muted")} title={heavy ? "More than your daily goal is planned here" : undefined}>{st.planned ? `${st.planned} planned` : "·"}</span>
                 )}
                 {ex.length > 0 && <Target className={cn("absolute right-1 top-1 h-3 w-3", k === selected ? "text-white" : "text-red-500")} />}
               </button>

@@ -95,7 +95,7 @@ export function SoundControlPopover() {
               Click sound
             </div>
             <div className="text-[10px] text-[#4B5160] dark:text-[#CFC8BB]">
-              One quiet klick, plus egg hatch &amp; rank-up
+              One quiet klick, plus the rank-up
             </div>
           </div>
           <button

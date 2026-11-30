@@ -7,11 +7,14 @@ import { TIERS, Tier } from "@/lib/rewards/catalog";
  * Rank badges you earn as you master questions.
  * Chapter: Iron 10% → Bronze 25% → Silver 40% → Gold 55% → Platinum 70% → Diamond 85% → Master 100%.
  * A whole exam at 100% ready: Grandmaster. A whole Q-bank mastered: Challenger.
+ * Plans and days earn the same ranks (see day-rank.ts): finish your to-dos, finish your plans.
  */
 export interface Badge {
   key: string; // unique: what it was earned for + tier
   tier: Tier;
-  kind: "chapter" | "exam" | "qbank";
+  kind: "chapter" | "exam" | "qbank" | "day" | "plan" | "week";
+  date?: string; // day badges: the day (yyyy-mm-dd)
+  planId?: string;
   noteId?: string;
   chapter?: string;
   examId?: string;

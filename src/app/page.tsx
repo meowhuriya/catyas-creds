@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ClipboardList, NotebookPen, Plus, Sprout, Target, Timer } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, NotebookPen, Plus, Target, Timer, Trophy } from "lucide-react";
 import { useDataStore } from "@/lib/repository";
 import { Bar, ExamCard } from "@/components/notes/exam-panel";
 import { useVault } from "@/lib/notes/use-vault";
@@ -12,8 +12,10 @@ import { courseBannerSvg } from "@/components/brand/course-banner-art";
 import { CourseBadge } from "@/components/rewards/rank-up";
 import { bucketOf, partsProgress, useAssignments } from "@/lib/assignments/store";
 import { useFocusDay, useFocusSettings } from "@/lib/focus/store";
-import { usePantry } from "@/lib/rewards/pantry";
-import { foodById } from "@/lib/rewards/catalog";
+import { useFocusDays } from "@/lib/focus/store";
+import { dayRank, nextStep } from "@/lib/rewards/day-rank";
+import { tierById } from "@/lib/rewards/catalog";
+import { RankImg } from "@/components/focus/rank-card";
 import { cn } from "@/lib/utils";
 
 function greeting() {
@@ -33,8 +35,9 @@ export default function HomePage() {
   const { assignments } = useAssignments();
   const focus = useFocusDay();
   const [settings] = useFocusSettings();
-  const pantry = usePantry();
-  const foodsToday = pantry.today.filter((i) => i.foodId);
+  const allDays = useFocusDays();
+  const rank = dayRank(focus.day, settings.goalMin);
+  const step = nextStep(focus.day, settings.goalMin);
   const [sem, setSem] = React.useState<{ year: number; sem: 1 | 2 }>({ year: 1, sem: 1 });
   React.useEffect(() => {
     try {
@@ -103,16 +106,20 @@ export default function HomePage() {
           <Bar pct={goalPct} />
         </Link>
         <Link href="/focus" className="vc-tile group space-y-2 p-4 hover:border-app-accent">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Sprout className="h-3.5 w-3.5" /> Today&apos;s pantry</p>
-          <div className="flex min-h-[36px] items-center gap-0.5">
-            {foodsToday.length ? foodsToday.slice(0, 7).map((it) => {
-              const f = foodById(it.foodId);
-              // eslint-disable-next-line @next/next/no-img-element
-              return f ? <img key={it.id} src={f.src} alt={f.name} title={f.name} className="h-9 w-9 object-contain" /> : null;
-            }) : <span className="text-sm text-app-ink-muted">No food yet today</span>}
-            {foodsToday.length > 7 && <span className="ml-1 text-xs text-app-ink-muted">+{foodsToday.length - 7}</span>}
+          <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Trophy className="h-3.5 w-3.5" /> Today&apos;s rank</p>
+          <div className="flex min-h-[36px] items-center gap-2">
+            <RankImg tier={rank.tier} size={52} dim={!rank.tier} />
+            <span className="font-display text-2xl text-app-ink" style={rank.tier ? { color: tierById(rank.tier).color === "#CBD5E1" ? "#64748B" : tierById(rank.tier).color } : undefined}>
+              {rank.tier ? tierById(rank.tier).name : "Unranked"}
+            </span>
           </div>
-          <p className="text-xs text-app-ink-muted">{pantry.waiting.length ? `${pantry.waiting.length} egg${pantry.waiting.length === 1 ? "" : "s"} waiting to hatch` : `${pantry.foodCount} dishes collected so far`}</p>
+          <p className="truncate text-xs text-app-ink-muted">
+            {!rank.rankable
+              ? `Plan ${Math.max(1, 3 - rank.total)} more to-do${3 - rank.total === 1 ? "" : "s"} to get ranked`
+              : step
+                ? step.tier === "grandmaster" ? `${step.needMin} more focus minutes for Grandmaster` : `${step.tasks.length} to-do${step.tasks.length === 1 ? "" : "s"} from ${tierById(step.tier).name}`
+                : `${Object.keys(allDays).length ? "Top rank today" : ""}`}
+          </p>
         </Link>
         <Link href="/focus" className="vc-tile group space-y-2 p-4 hover:border-app-accent">
           <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><ClipboardList className="h-3.5 w-3.5" /> Today&apos;s list</p>
