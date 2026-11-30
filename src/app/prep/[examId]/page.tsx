@@ -15,6 +15,7 @@ import { useImportQuestions } from "@/lib/notes/use-import";
 import { Drill } from "@/components/prep/drill";
 import { ChapterBadges } from "@/components/rewards/rank-up";
 import { CatJar } from "@/components/rewards/cat-jar";
+import { ExamRankLadder } from "@/components/rewards/exam-rank-badge";
 import { getSubject } from "@/lib/notes/curriculum";
 import { REVISION_DAYS, examSubjects, useExams, useNoteTopics } from "@/lib/notes/study";
 import { useExamPlan } from "@/lib/notes/use-exam-plan";
@@ -144,6 +145,7 @@ export default function ExamPrepPage() {
             </div>
           </div>
         </div>
+        <ExamRankLadder pct={plan.overall.pct} />
         <div className="flex items-center gap-3">
           <CatJar value={exam.progress ?? plan.overall.pct} auto={plan.overall.pct} label="How ready are you?" onSet={(v) => exams.save({ ...exam, progress: v })} size={64} />
           <Bar pct={exam.progress ?? plan.overall.pct} className="h-2 flex-1" />

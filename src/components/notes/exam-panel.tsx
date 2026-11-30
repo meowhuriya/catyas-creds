@@ -8,6 +8,7 @@ import { CalendarDays, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Exam, daysLeft, examSubjects, useExams, useNoteTopics } from "@/lib/notes/study";
 import { CatJar } from "@/components/rewards/cat-jar";
+import { ExamRankChip } from "@/components/rewards/exam-rank-badge";
 import { useExamPlan } from "@/lib/notes/use-exam-plan";
 import { VaultNote } from "@/lib/notes/vault-types";
 import { useVault } from "@/lib/notes/use-vault";
@@ -236,7 +237,8 @@ export function ExamCard({ exam, allNotes, showSubject = false }: { exam: Exam; 
             {exam.date && ` · ${new Date(exam.date + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}
           </p>
         </div>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="flex shrink-0 items-center gap-2">
+          <ExamRankChip pct={plan.overall.pct} size={40} showNext={false} />
           <span className="font-display text-2xl text-app-ink">{exam.progress ?? plan.overall.pct}%</span>
           <button
             type="button"

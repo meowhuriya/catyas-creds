@@ -11,7 +11,9 @@ import { getSubject } from "@/lib/notes/curriculum";
 import { SoundEngine } from "@/lib/sound-engine";
 import { readSettings, useFocusDays, addDays } from "@/lib/focus/store";
 import { dayRank, goldStreak, planSummaries } from "@/lib/rewards/day-rank";
-import { todayKey } from "@/lib/notes/study";
+import { readKey, todayKey, writeKey } from "@/lib/notes/study";
+import { examReadiness, rankOfStep, stepAt } from "@/lib/rewards/exam-rank";
+import { ExamRankBadge } from "@/components/rewards/exam-rank-badge";
 import { cn } from "@/lib/utils";
 
 /* ---------------- the rank-up screen ---------------- */
@@ -215,5 +217,71 @@ export function CourseBadge({ courseId, size = 40 }: { courseId: string; size?: 
       {t.name}
       {mine.length > 1 && <span className="opacity-70">· {mine.length}</span>}
     </span>
+  );
+}
+
+/* ---------------- exam ranks (Iron 1 … Radiant) ---------------- */
+const EXAM_RANKS_KEY = "vc_exam_ranks_v1";
+type ExamRankStore = { seeded: boolean; best: Record<string, number> };
+
+export function ExamRankWatcher() {
+  const { topics } = useNoteTopics();
+  const { notes, ready } = useVault();
+  const { exams } = useExams();
+  const [queue, setQueue] = React.useState<{ examId: string; name: string; step: number; course?: string }[]>([]);
+
+  React.useEffect(() => {
+    if (!ready) return;
+    const store = readKey<ExamRankStore>(EXAM_RANKS_KEY, { seeded: false, best: {} });
+    const best = { ...store.best };
+    const ups: { examId: string; name: string; step: number; course?: string }[] = [];
+    for (const ex of exams) {
+      const step = stepAt(examReadiness(ex, notes, topics));
+      if (step > (best[ex.id] ?? -1)) {
+        best[ex.id] = step;
+        ups.push({ examId: ex.id, name: ex.name, step, course: getSubject(examSubjects(ex)[0])?.title });
+      }
+    }
+    if (!ups.length && store.seeded) return;
+    writeKey(EXAM_RANKS_KEY, { seeded: true, best });
+    if (store.seeded) setQueue((q) => [...q, ...ups.sort((a, b) => b.step - a.step).slice(0, 2)]);
+  }, [topics, notes, exams, ready]);
+
+  if (!queue.length) return null;
+  const q = queue[0];
+  return <ExamRankUpOverlay key={q.examId + q.step} step={q.step} name={q.name} course={q.course} more={queue.length - 1} onClose={() => setQueue((x) => x.slice(1))} />;
+}
+
+function ExamRankUpOverlay({ step, name, course, more, onClose }: { step: number; name: string; course?: string; more: number; onClose: () => void }) {
+  const r = rankOfStep(step);
+  const color = r.tier?.color ?? "#D1D5DB";
+  React.useEffect(() => {
+    SoundEngine.getInstance().playRankUp();
+    const id = window.setTimeout(onClose, 5200);
+    const k = (e: KeyboardEvent) => (e.key === "Escape" || e.key === "Enter") && onClose();
+    window.addEventListener("keydown", k);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("keydown", k);
+    };
+  }, [step, onClose]);
+  return createPortal(
+    <div onClick={onClose} role="dialog" aria-label={`${r.name} reached`} className="vc-fade-in fixed inset-0 z-[320] flex cursor-pointer flex-col items-center justify-center overflow-hidden text-white" style={{ background: `radial-gradient(ellipse at 50% 42%, ${color}40 0%, #0d1117 48%, #05070a 100%)` }}>
+      <span aria-hidden className="vc-slash pointer-events-none absolute inset-y-0 left-0 w-[30%]" style={{ background: `linear-gradient(90deg, transparent, ${color}55, rgba(255,255,255,.35), ${color}55, transparent)` }} />
+      <span aria-hidden className="pointer-events-none absolute left-[8%] right-[8%] top-[14%] h-px bg-white/10" />
+      <span aria-hidden className="pointer-events-none absolute bottom-[14%] left-[8%] right-[8%] h-px bg-white/10" />
+      <p className="vc-rise text-[12px] font-bold uppercase tracking-[0.6em] text-white/70">{step === 21 ? "Exam fully ready" : "Exam rank up"}</p>
+      <div className="relative my-6 flex h-[260px] w-[300px] items-center justify-center">
+        <span aria-hidden className="vc-ring absolute h-44 w-44 rounded-full border-2" style={{ borderColor: color }} />
+        <span aria-hidden className="vc-halo absolute h-56 w-72 rounded-full blur-2xl" style={{ background: `radial-gradient(closest-side, ${color}aa, transparent)` }} />
+        <span className="vc-rank-badge relative"><ExamRankBadge step={step} size={230} /></span>
+      </div>
+      <h2 className="vc-rise font-display text-[56px] font-bold uppercase leading-none tracking-[0.12em] md:text-[72px]" style={{ color, textShadow: `0 0 30px ${color}88`, animationDelay: "1s" }}>{r.name}</h2>
+      <span aria-hidden className="vc-bar mt-4 h-[3px] w-64 rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }} />
+      <p className="vc-rise mt-4 max-w-xl px-6 text-center text-lg font-medium text-white/90" style={{ animationDelay: "1.15s" }}>{name}</p>
+      {course && <p className="vc-rise mt-1 text-sm uppercase tracking-[0.25em] text-white/50" style={{ animationDelay: "1.25s" }}>{course}</p>}
+      <p className="vc-rise absolute bottom-[8%] text-xs uppercase tracking-[0.4em] text-white/40" style={{ animationDelay: "1.6s" }}>{more > 0 ? `${more} more · tap to continue` : "Tap to continue"}</p>
+    </div>,
+    document.body
   );
 }
