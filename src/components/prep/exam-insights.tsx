@@ -86,7 +86,7 @@ export function ExamInsights({ entries, daysLeft, allEntries, onReview }: { entr
             ? "Everything mastered. Keep reviewing so it stays."
             : studyDays === 0
               ? `${open} left and the exam is ${daysLeft === 0 ? "today" : "tomorrow"}: review the most repeated and weakest ones.`
-              : `${needPerDay} a day reaches Radiant (${open} left, ${studyDays} study day${studyDays === 1 ? "" : "s"} + revision day).`}
+              : `${needPerDay} a day reaches Challenger (${open} left, ${studyDays} study day${studyDays === 1 ? "" : "s"} + revision day).`}
         </p>
         <p className="text-[11px] text-app-ink-muted">Now {pct}% · {mastered}/{total} mastered</p>
       </div>

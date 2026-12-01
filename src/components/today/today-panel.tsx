@@ -109,7 +109,7 @@ export function TodayPanel() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-app-ink">{next.name}</p>
-              <p className="truncate text-[11px] text-app-ink-muted">{nextOpen ? `${nextOpen} to learn · ~${perDay}/day for Radiant` : "All mastered: keep reviewing"}</p>
+              <p className="truncate text-[11px] text-app-ink-muted">{nextOpen ? `${nextOpen} to learn · ~${perDay}/day for Challenger` : "All mastered: keep reviewing"}</p>
               {upcoming[1] && <p className="truncate text-[11px] text-app-ink-muted">Then {upcoming[1].name} in {daysLeft(upcoming[1].date)} days</p>}
             </div>
             <ExamRankChip pct={pct} size={40} showNext={false} />

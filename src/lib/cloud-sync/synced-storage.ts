@@ -44,7 +44,7 @@ export const SYNCED_KEYS = [
   "vc_garden_v1",
   "vc_pantry_v1",
   "vc_badges_v1",
-  "vc_exam_ranks_v1",
+  "vc_exam_ranks_v2",
   "vc_mocks_v1",
   "vc_mock_pattern_v1",
 ] as const;
@@ -63,7 +63,7 @@ export const USER_PRIVATE_KEYS = new Set<string>([
   "vc_note_topics_v1",
   "vc_exams_v1",
   "vc_badges_v1",
-  "vc_exam_ranks_v1",
+  "vc_exam_ranks_v2",
   "vc_mocks_v1",
 ]);
 
