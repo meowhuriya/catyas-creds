@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CLOUD_SYNC_EVENT } from "@/lib/cloud-sync/synced-storage";
 import { newId } from "@/lib/notes/vault-types";
+import { MissWhy, Rating, SrsState, review } from "@/lib/notes/srs";
 
 export interface StudyItem {
   id: string;
@@ -14,6 +15,14 @@ export interface StudyItem {
   attempts?: number;
   lastScore?: number; // 0-10 from the last graded attempt
   lastAt?: string;
+  /** Spaced-repetition memory (FSRS) from your Again / Hard / Good / Easy ratings. */
+  srs?: SrsState;
+  /** Last rating you gave (1-4). */
+  conf?: Rating;
+  /** When it became mastered (for your pace). */
+  masteredAt?: string;
+  /** Why you got it wrong, newest last (mistake notebook). */
+  misses?: { why: MissWhy; at: string }[];
 }
 
 export type NewItem = string | { text: string; chapter?: string; marks?: number };
@@ -175,12 +184,34 @@ export function useNoteTopics() {
                 lastAt: new Date().toISOString(),
                 done: score >= MASTERED_SCORE ? true : i.done && score >= WEAK_SCORE,
                 weak: score < WEAK_SCORE,
+                masteredAt: score >= MASTERED_SCORE && !i.done ? new Date().toISOString() : i.masteredAt,
+                srs: review(i.srs, score >= 9 ? 4 : score >= MASTERED_SCORE ? 3 : score >= WEAK_SCORE ? 2 : 1),
               }
             : i
         )
       ),
+    /** Your own rating after recalling it: 1 Again, 2 Hard, 3 Good, 4 Easy. Good / Easy = mastered. */
+    rate: (noteId: string, id: string, g: Rating, why?: MissWhy) =>
+      update(noteId, (l) =>
+        l.map((i) => {
+          if (i.id !== id) return i;
+          const done = g >= 3;
+          return {
+            ...i,
+            srs: review(i.srs, g),
+            conf: g,
+            done,
+            weak: g === 1 ? true : g >= 3 ? false : i.weak,
+            masteredAt: done && !i.done ? new Date().toISOString() : done ? i.masteredAt : undefined,
+            misses: why ? [...(i.misses ?? []), { why, at: new Date().toISOString() }].slice(-8) : i.misses,
+          };
+        })
+      ),
+    /** Adds a mistake reason without re-rating. */
+    addMiss: (noteId: string, id: string, why: MissWhy) =>
+      update(noteId, (l) => l.map((i) => (i.id === id ? { ...i, misses: [...(i.misses ?? []), { why, at: new Date().toISOString() }].slice(-8) } : i))),
     clear: (noteId: string) => update(noteId, () => []),
-    toggle: (noteId: string, id: string) => update(noteId, (l) => l.map((i) => (i.id === id ? { ...i, done: !i.done } : i))),
+    toggle: (noteId: string, id: string) => update(noteId, (l) => l.map((i) => (i.id === id ? { ...i, done: !i.done, masteredAt: !i.done ? new Date().toISOString() : undefined } : i))),
     remove: (noteId: string, id: string) => update(noteId, (l) => l.filter((i) => i.id !== id)),
     removeMany: (noteId: string, ids: string[]) => update(noteId, (l) => l.filter((i) => !ids.includes(i.id))),
     /** Tick (or untick) every question in one chapter at once. */

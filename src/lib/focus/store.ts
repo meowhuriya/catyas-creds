@@ -377,3 +377,21 @@ export function removeTasksById(ids: string[]) {
   for (const [k, d] of Object.entries(all)) next[k] = d.tasks.some((t) => set.has(t.id)) ? { ...d, tasks: d.tasks.filter((t) => !set.has(t.id)) } : d;
   writeKey(DAYS_KEY, next);
 }
+
+/**
+ * Swaps in a fresh exam-season plan: unstarted, unfinished season to-dos from today on are replaced;
+ * anything you finished or started stays. Returns the ids added (for undo).
+ */
+export function applySeason(tasks: { date: string; task: FocusTask }[], prefix: string, today: string): string[] {
+  const all = readKey(DAYS_KEY, EMPTY_DAYS);
+  const next: Record<string, FocusDay> = {};
+  for (const [k, d] of Object.entries(all)) {
+    next[k] = k >= today ? { ...d, tasks: d.tasks.filter((t) => !(t.planId ?? "").startsWith(prefix) || t.done || t.minutes > 0) } : d;
+  }
+  for (const { date, task } of tasks) {
+    const d = next[date] ?? EMPTY_DAY;
+    next[date] = { ...d, tasks: [...d.tasks, task] };
+  }
+  writeKey(DAYS_KEY, prune(next));
+  return tasks.map((t) => t.task.id);
+}

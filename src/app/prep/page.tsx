@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, FileQuestion, Plus, Target, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExamCard, ExamForm } from "@/components/notes/exam-panel";
+import { SeasonPlanner } from "@/components/prep/season-planner";
 import { daysLeft, useExams } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 
@@ -22,7 +23,7 @@ export default function ExamPrepHub() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[34px] font-semibold leading-tight tracking-[-0.025em] text-app-ink">Exams</h1>
-          <p className="text-sm text-app-ink-muted">Each exam has its own plan: chapters in order, a daily share, and Test me.</p>
+          <p className="text-sm text-app-ink-muted">Plan all your exams together, then review a little every day.</p>
         </div>
         <Button onClick={() => setForm(true)} disabled={!ready}>
           <Plus className="h-4 w-4" /> New exam
@@ -42,6 +43,8 @@ export default function ExamPrepHub() {
           </Step>
         </section>
       )}
+
+      {upcoming.length > 0 && <SeasonPlanner />}
 
       {upcoming.length > 0 && (
         <section className="space-y-3">
