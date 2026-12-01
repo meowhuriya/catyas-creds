@@ -1,4 +1,5 @@
 "use client";
+import { StudyBackup } from "@/components/shell/study-backup";
 
 import * as React from "react";
 import { useDataStore } from "@/lib/repository";
@@ -1103,6 +1104,8 @@ export default function SettingsPage() {
           ))}
         </div>
       </div>
+
+      <StudyBackup />
 
       {/* 6. Data Backup, Restore & Reset */}
       <div className="academic-card p-5 space-y-5 text-sm">
