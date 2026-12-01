@@ -10,6 +10,7 @@ import { daysLeft, progressOf, sumProgress, useExams, useNoteTopics } from "@/li
 import { getSubject, subjectColor, subjectsFor } from "@/lib/notes/curriculum";
 import { courseBannerSvg } from "@/components/brand/course-banner-art";
 import { CourseBadge } from "@/components/rewards/rank-up";
+import { TodayPanel } from "@/components/today/today-panel";
 import { bucketOf, partsProgress, useAssignments } from "@/lib/assignments/store";
 import { useFocusDay, useFocusSettings } from "@/lib/focus/store";
 import { useFocusDays } from "@/lib/focus/store";
@@ -66,7 +67,7 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <section className="pro-hero relative isolate overflow-hidden rounded-3xl px-7 py-9 md:px-12 md:py-11">
+      <section className="pro-hero relative isolate overflow-hidden rounded-3xl px-7 py-7 md:px-10 md:py-8">
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(closest-side,var(--orb-a),transparent)] blur-2xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/4 -z-10 h-[360px] w-[360px] rounded-full bg-[radial-gradient(closest-side,var(--orb-b),transparent)] blur-2xl" />
         <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
@@ -90,13 +91,15 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="relative mx-auto hidden h-[260px] w-[260px] items-center justify-center md:flex">
+          <div className="relative mx-auto hidden h-[180px] w-[180px] items-center justify-center md:flex">
             <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/butterfly-real-512.png" alt="" aria-hidden draggable={false} className="pro-butterfly relative mx-auto h-[230px] w-[230px] select-none drop-shadow-[0_16px_24px_rgba(20,17,31,0.22)]" />
+            <img src="/brand/butterfly-real-512.png" alt="" aria-hidden draggable={false} className="pro-butterfly relative mx-auto h-[160px] w-[160px] select-none drop-shadow-[0_16px_24px_rgba(20,17,31,0.22)]" />
           </div>
         </div>
       </section>
+
+      <TodayPanel />
 
       {/* Today at a glance */}
       <section className="grid gap-3 sm:grid-cols-3">

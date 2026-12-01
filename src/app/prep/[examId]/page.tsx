@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, LayoutGrid, ListTodo, MoreHorizontal, Pencil, Plus, Target, Timer, Trash2, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Brain, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, LayoutGrid, ListTodo, MoreHorizontal, Pencil, Plus, Target, Timer, Trash2, Loader2, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Bar, ExamForm } from "@/components/notes/exam-panel";
@@ -15,6 +15,9 @@ import { useImportQuestions } from "@/lib/notes/use-import";
 import { Drill } from "@/components/prep/drill";
 import { ChapterBadges } from "@/components/rewards/rank-up";
 import { CatJar } from "@/components/rewards/cat-jar";
+import { ExamInsights } from "@/components/prep/exam-insights";
+import { ReviewSession } from "@/components/prep/review-session";
+import { repeatCounts } from "@/lib/notes/repeats";
 import { ExamRankLadder } from "@/components/rewards/exam-rank-badge";
 import { getSubject } from "@/lib/notes/curriculum";
 import { REVISION_DAYS, examSubjects, useExams, useNoteTopics } from "@/lib/notes/study";
@@ -62,6 +65,9 @@ export default function ExamPrepPage() {
   const [menu, setMenu] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [todo, setTodo] = React.useState("");
+  const [review, setReview] = React.useState<{ title: string; q: QEntry[] } | null>(null);
+  const allEntries = React.useMemo(() => questionEntries(vault.notes, nt.topics), [vault.notes, nt.topics]);
+  const repeatsAll = React.useMemo(() => repeatCounts(allEntries), [allEntries]);
 
   // The rail: overview, then every Q-bank's chapters in order, then the to-do list.
   const stops: Stop[] = React.useMemo(() => {
@@ -153,7 +159,10 @@ export default function ExamPrepPage() {
         </div>
       </header>
 
+      <ExamInsights entries={all} daysLeft={plan.left} allEntries={allEntries} onReview={(title, q) => setReview({ title, q })} />
+
       <ExamAiPlan exam={exam} questions={plan.questions} />
+      {review && <ReviewSession title={`${exam.name} · ${review.title}`} queue={review.q} repeats={repeatsAll} onClose={() => setReview(null)} />}
 
       {confirmDelete && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 text-sm">
@@ -297,6 +306,8 @@ export default function ExamPrepPage() {
               onRename={() => { const to = window.prompt("Chapter name", stop.label); if (to && to.trim() && to.trim() !== stop.label) { nt.renameChapter(stop.note.id, stop.chapter, to); setAt(`${stop.note.id}|${to.trim()}`); } }}
               onEdit={(e) => { const t = window.prompt("Edit question", e.item.text); if (t && t.trim()) nt.editText(e.noteId, e.itemId, t); }}
               onTest={(es) => testOn(es)}
+              repeats={repeatsAll}
+              onReview={(es) => setReview({ title: stop.label, q: es })}
               onFocus={(es) => addToFocus(`${exam.name} · ${stop.label}`, es)}
               onOpen={() => setReading(stop.note.id)}
               onAi={() => readWithAi(stop.note)}
@@ -385,7 +396,11 @@ function ChapterView({
   onAi,
   ai,
   eyebrow,
+  repeats,
+  onReview,
 }: {
+  repeats: Map<string, number>;
+  onReview: (es: QEntry[]) => void;
   stop: Extract<Stop, { kind: "chapter" }>;
   onAi: () => void;
   ai: AiState;
@@ -422,7 +437,8 @@ function ChapterView({
         </div>
         <ChapterBadges noteIds={[stop.note.id]} chapter={stop.chapter} />
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => onTest(stop.entries)} disabled={!st.total}><Target className="h-4 w-4" /> {st.mastered === st.total ? "Test me again" : "Test me on this chapter"}</Button>
+          <Button onClick={() => onReview([...stop.entries].sort((a, b) => Number(a.item.done) - Number(b.item.done) || (repeats.get(b.key) ?? 1) - (repeats.get(a.key) ?? 1)))} disabled={!st.total}><Brain className="h-4 w-4" /> Quick review</Button>
+          <Button variant="outline" onClick={() => onTest(stop.entries)} disabled={!st.total}><Target className="h-4 w-4" /> {st.mastered === st.total ? "Test me again (AI marks)" : "Test me (AI marks)"}</Button>
           <Button variant="outline" onClick={() => onFocus(stop.entries)} disabled={st.mastered === st.total}><Timer className="h-4 w-4" /> Add to today in Focus</Button>
         </div>
       </div>
@@ -439,7 +455,9 @@ function ChapterView({
             <input type="checkbox" checked={e.item.done} onChange={() => onToggle(e)} title="Mastered" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
             <span title="Double-click to fix the wording" onDoubleClick={() => onEdit(e)} className={cn("flex-1 text-[15px] leading-snug", e.item.done ? "text-app-ink-muted line-through" : "text-app-ink")}>{e.item.text}</span>
             <span className="flex shrink-0 items-center gap-1.5">
-              {e.item.weak && !e.item.done && <span className="rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold text-amber-700">weak</span>}
+              {(repeats.get(e.key) ?? 1) > 1 && <span title={`Appears in ${repeats.get(e.key)} of your Q-banks / papers`} className="rounded-full bg-rose-500/10 px-1.5 text-[10px] font-semibold text-rose-600">×{repeats.get(e.key)}</span>}
+              {e.item.conf && <span title="Your last rating" className={cn("rounded-full px-1.5 text-[10px] font-semibold", e.item.conf === 1 ? "bg-red-500/10 text-red-600" : e.item.conf === 2 ? "bg-amber-500/15 text-amber-700" : e.item.conf === 3 ? "bg-emerald-500/10 text-emerald-700" : "bg-sky-500/10 text-sky-700")}>{["", "Again", "Hard", "Good", "Easy"][e.item.conf]}</span>}
+              {e.item.weak && !e.item.done && !e.item.conf && <span className="rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold text-amber-700">weak</span>}
               {!!e.item.marks && <span className="rounded-full border border-app-border px-1.5 text-[10px] text-app-ink-muted">{e.item.marks}M</span>}
               <ScorePill item={e.item} />
               <button onClick={() => onTest([e])} className="rounded-full border border-app-border px-2 py-0.5 text-[11px] text-app-ink-muted hover:border-app-accent hover:text-app-ink">Test</button>

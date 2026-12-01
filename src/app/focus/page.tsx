@@ -10,6 +10,7 @@ import { QuestionPicker, PickResult } from "@/components/focus/question-picker";
 import { PlansCard, TodayRankCard } from "@/components/focus/rank-card";
 import { useAssignments } from "@/lib/assignments/store";
 import { TimerCard } from "@/components/focus/timer-card";
+import { ReviewSession } from "@/components/prep/review-session";
 import { blocksToTasks, fallbackBlocks, planInput, PlanBlock } from "@/lib/focus/plan";
 import { aiPost } from "@/lib/ai/client";
 import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings } from "@/lib/focus/store";
@@ -55,6 +56,7 @@ export default function FocusPage() {
   const tasks = today.day.tasks;
   const active = realToday.day.tasks.find((t) => t.id === timer.taskId);
   const [picker, setPicker] = React.useState(false);
+  const [review, setReview] = React.useState<{ title: string; q: QEntry[] } | null>(null);
   const [drill, setDrill] = React.useState<QEntry[] | null>(null);
   const [newTodo, setNewTodo] = React.useState("");
   const [newStart, setNewStart] = React.useState("");
@@ -374,6 +376,11 @@ export default function FocusPage() {
                       </button>
                     )}
                     {isActive && <span className="shrink-0 text-[11px] font-semibold text-[var(--color-accent)]">Now</span>}
+                    {t.kind === "questions" && es.length > 0 && !t.done && (
+                      <button onClick={() => setReview({ title: t.title, q: [...es].sort((a, b) => Number(a.item.done) - Number(b.item.done)) })} className="shrink-0 rounded-full bg-app-accent px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        Review
+                      </button>
+                    )}
                   </div>
                   <div className="mt-1 flex justify-end gap-2 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
                     <button onClick={() => setEditing({ id: t.id, title: t.title, start: t.start ?? "", end: t.end ?? "", day: planDate })} aria-label="Edit" className="text-app-ink-muted hover:text-app-ink"><Pencil className="h-3.5 w-3.5" /></button>
@@ -426,6 +433,7 @@ export default function FocusPage() {
 
       <HoursChart days={days} goal={settings.goalMin} />
 
+      {review && <ReviewSession title={review.title} queue={review.q} onClose={() => setReview(null)} />}
       {picker && <QuestionPicker entries={entries} initialSubject={active?.subjectId} onClose={() => setPicker(false)} onPick={onPick} />}
       {drill && (
         <Drill
