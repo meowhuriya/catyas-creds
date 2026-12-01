@@ -14,7 +14,6 @@ import { TopicChecklist, ScorePill } from "@/components/notes/topic-checklist";
 import { useImportQuestions } from "@/lib/notes/use-import";
 import { Drill } from "@/components/prep/drill";
 import { ChapterBadges } from "@/components/rewards/rank-up";
-import { CatJar } from "@/components/rewards/cat-jar";
 import { ExamInsights } from "@/components/prep/exam-insights";
 import { ReviewSession } from "@/components/prep/review-session";
 import { MockExam } from "@/components/prep/mock-exam";
@@ -155,11 +154,7 @@ export default function ExamPrepPage() {
           </div>
         </div>
         <ExamRankLadder pct={plan.overall.pct} />
-        <div className="flex items-center gap-3">
-          <CatJar value={exam.progress ?? plan.overall.pct} auto={plan.overall.pct} label="How ready are you?" onSet={(v) => exams.save({ ...exam, progress: v })} size={64} />
-          <Bar pct={exam.progress ?? plan.overall.pct} className="h-2 flex-1" />
-          <span className="text-sm font-semibold text-app-ink tabular-nums">{exam.progress ?? plan.overall.pct}% ready{exam.progress !== undefined ? " (set by you)" : ""}</span>
-        </div>
+
       </header>
 
       <ExamInsights entries={all} daysLeft={plan.left} allEntries={allEntries} onReview={(title, q) => setReview({ title, q })} />

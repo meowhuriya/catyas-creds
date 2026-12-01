@@ -295,13 +295,13 @@ function PlannerContent() {
   return (
     <div className="space-y-6">
       {/* Page Header (Solid cream panel) */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-[18px] bg-[#FBF6EC] dark:bg-[#221A1C] border border-[#E4D9C0] dark:border-[#3D2D31] shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5 vc-tile">
         <div>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-app-ink">
-            Academic Planner
+          <h1 className="font-display text-[28px] font-semibold tracking-[-0.02em] text-app-ink">
+            Calendar
           </h1>
           <p className="text-xs text-app-ink-muted mt-0.5">
-            Syllabus deadlines, examination schedule, spaced revision sessions, and dedicated study blocks.
+            Your to-dos, exams, deadlines and class timetable by day. Click a day to open it in Focus.
           </p>
         </div>
 
@@ -313,7 +313,7 @@ function PlannerContent() {
               onClick={() => setViewMode("month")}
               className={`rounded px-3 py-1 font-medium transition-colors cursor-pointer ${
                 viewMode === "month"
-                  ? "bg-[#C93A55] text-white font-semibold"
+                  ? "bg-app-accent text-white font-semibold"
                   : "text-app-ink-muted hover:text-app-ink"
               }`}
             >
@@ -324,7 +324,7 @@ function PlannerContent() {
               onClick={() => setViewMode("week")}
               className={`rounded px-3 py-1 font-medium transition-colors cursor-pointer ${
                 viewMode === "week"
-                  ? "bg-[#C93A55] text-white font-semibold"
+                  ? "bg-app-accent text-white font-semibold"
                   : "text-app-ink-muted hover:text-app-ink"
               }`}
             >
@@ -335,7 +335,7 @@ function PlannerContent() {
               onClick={() => setViewMode("timetable")}
               className={`rounded px-3 py-1 font-medium transition-colors cursor-pointer ${
                 viewMode === "timetable"
-                  ? "bg-[#C93A55] text-white font-semibold"
+                  ? "bg-app-accent text-white font-semibold"
                   : "text-app-ink-muted hover:text-app-ink"
               }`}
             >
@@ -502,7 +502,7 @@ function PlannerContent() {
                     <span
                       className={`h-5 w-5 flex items-center justify-center rounded-full text-xs font-sans font-semibold font-bold tabular-nums ${
                         isCurrentDay
-                          ? "bg-[#C93A55] text-white"
+                          ? "bg-app-accent text-white"
                           : isCurrentMonth
                           ? "text-app-ink"
                           : "text-app-ink-muted/60"

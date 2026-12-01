@@ -27,8 +27,10 @@ import { extractQuestionTexts } from "@/lib/notes/use-import";
 import { useVault } from "@/lib/notes/use-vault";
 import { SUBJECTS, getSubject, subjectsFor } from "@/lib/notes/curriculum";
 import { VaultNote, VaultSection } from "@/lib/notes/vault-types";
-import { daysLeft } from "@/lib/notes/study";
-import { useFocusDay } from "@/lib/focus/store";
+import { daysLeft, todayKey } from "@/lib/notes/study";
+import { applySeason, useFocusDay } from "@/lib/focus/store";
+import { ASG_PREFIX, assignmentSteps } from "@/lib/assignments/plan";
+import { QuickCapture } from "@/components/assignments/quick-capture";
 import {
   Assignment,
   AssignmentKind,
@@ -416,11 +418,19 @@ function AssignmentCard({
                 <button key={s} onClick={() => store.setStatus(a.id, s)} className={cn("px-2.5 py-1.5", a.status === s ? "bg-app-accent text-white" : "text-app-ink-muted hover:text-app-ink")}>{s === "ready" ? "Ready" : STATUS_LABEL[s]}</button>
               ))}
             </div>
-            {a.status !== "submitted" && (
-              <Button size="sm" variant="ghost" onClick={() => { focus.addTask({ title: `${subject?.code ?? ""} · ${a.title}`.replace(/^ · /, ""), kind: "custom", subjectId: a.subjectId }); toast.success("Added to today's Focus", a.title); }}>
+            {a.status !== "submitted" && (<>
+              <Button size="sm" onClick={() => {
+                const steps = assignmentSteps(a, todayKey());
+                const ids = applySeason(steps, ASG_PREFIX + a.id, todayKey());
+                const days = new Set(steps.map((x) => x.date)).size;
+                toast.success("Planned", `${ids.length} steps over ${days} day${days === 1 ? "" : "s"} before it's due. They're in Focus and tick themselves when you submit.`);
+              }} title="Splits it into steps and spreads them over the days before the due date">
+                <CalendarDays className="h-4 w-4" /> Plan it
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => { focus.addTask({ title: `${subject?.code ?? ""} · ${a.title}`.replace(/^ · /, ""), kind: "custom", subjectId: a.subjectId, assignmentId: a.id }); toast.success("Added to today's Focus", a.title); }}>
                 <Timer className="h-4 w-4" /> Focus on it today
               </Button>
-            )}
+            </>)}
             <Button size="sm" variant="ghost" onClick={onEdit}><Pencil className="h-4 w-4" /> Edit</Button>
             {confirmDel ? (
               <span className="ml-auto inline-flex items-center gap-2 text-xs">
@@ -456,6 +466,7 @@ export function AssignmentList({ vault, subjectId }: { vault: Vault; subjectId?:
 
   return (
     <div className="space-y-5">
+      {!subjectId && <QuickCapture preferSubjects={Array.from(new Set([...vaultSubjects, ...courses]))} />}
       <div className="flex flex-wrap items-center gap-2">
         {mine.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

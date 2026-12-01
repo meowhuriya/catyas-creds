@@ -39,7 +39,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: null,
     items: [
-      { label: "Home", href: "/", icon: LayoutDashboard },
+      { label: "Today", href: "/", icon: LayoutDashboard },
       { label: "Courses", href: "/notes", icon: NotebookPen },
       { label: "Exams", href: "/prep", icon: Target },
       { label: "Assignments", href: "/assignments", icon: ClipboardList },
@@ -52,8 +52,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Grades", href: "/grades", icon: GraduationCap },
       { label: "Certificates", href: "/certificates", icon: Medal },
       { label: "Research & Lab", href: "/research", icon: FlaskConical },
-      { label: "Smart Recall", href: "/recall", icon: RotateCcw },
-      { label: "Planner", href: "/planner", icon: Calendar },
+      { label: "Calendar", href: "/planner", icon: Calendar },
       { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
     ],
   },

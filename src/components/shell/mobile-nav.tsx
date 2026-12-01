@@ -27,7 +27,7 @@ export function MobileTabBar() {
   const [moreOpen, setMoreOpen] = React.useState(false);
 
   const mainTabs = [
-    { label: "Home", href: "/", icon: LayoutDashboard },
+    { label: "Today", href: "/", icon: LayoutDashboard },
     { label: "Courses", href: "/notes", icon: NotebookPen },
     { label: "Exams", href: "/prep", icon: Target },
     { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
@@ -38,8 +38,7 @@ export function MobileTabBar() {
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },
     { label: "Certificates", href: "/certificates", icon: Award },
     { label: "Research & Lab", href: "/research", icon: FlaskConical },
-    { label: "Smart Recall", href: "/recall", icon: FileText },
-    { label: "Planner", href: "/planner", icon: Calendar },
+    { label: "Calendar", href: "/planner", icon: Calendar },
     { label: "Settings", href: "/settings", icon: Settings },
   ];
 
