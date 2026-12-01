@@ -1,14 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Check, Pause, Play, RotateCcw, Settings2, SkipForward, Target } from "lucide-react";
+import { Check, Hourglass, Pause, Play, RotateCcw, Save, Settings2, SkipForward, Target, Timer as TimerIcon, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScorePill } from "@/components/notes/topic-checklist";
 import { FocusTask, useFocusSettings } from "@/lib/focus/store";
-import { Phase, fmt, useFocusTimer } from "@/lib/focus/timer";
-import { RankImg } from "@/components/focus/rank-card";
+import { Phase, clockText, useFocusTimer } from "@/lib/focus/timer";
+import { RankImg, RankStrip } from "@/components/focus/rank-card";
 import { dayRank } from "@/lib/rewards/day-rank";
-import { useFocusDay } from "@/lib/focus/store";
+import { useFocusDay, useFocusDays } from "@/lib/focus/store";
+import { useToast } from "@/components/ui/toast";
 import { tierById } from "@/lib/rewards/catalog";
 import { QEntry } from "@/lib/notes/questions";
 import { useNoteTopics } from "@/lib/notes/study";
@@ -35,7 +36,19 @@ export function TimerCard({
   const [showSettings, setShowSettings] = React.useState(false);
   const todayDay = useFocusDay().day;
   const rank = dayRank(todayDay, settings.goalMin);
-  const pct = t.totalMs ? 1 - t.leftMs / t.totalMs : 0;
+  const days = useFocusDays();
+  const toast = useToast();
+  const sw = t.mode === "stopwatch";
+  const goal = Math.max(1, settings.goalMin);
+  const liveMin = t.elapsedMs / 60_000;
+  const pct = sw ? Math.min(1, (todayDay.minutes + liveMin) / goal) : t.totalMs ? 1 - t.leftMs / t.totalMs : 0;
+  const secAngle = ((t.elapsedMs / 1000) % 60) * 6; // the second hand: one lap a minute
+  const canSave = t.elapsedMs >= 30_000;
+  const save = (markDone?: boolean) => {
+    const m = t.save();
+    if (markDone && task && !task.done) onMarkDone();
+    toast.success(m >= 1 ? `${m} min saved` : "Saved", `${task ? `On "${task.title}". ` : ""}Counts toward today's ${settings.goalMin}-minute goal.`);
+  };
   const R = 118;
   const C = 2 * Math.PI * R;
   const mastered = taskEntries.filter((e) => e.item.done).length;
@@ -43,15 +56,26 @@ export function TimerCard({
 
   return (
     <section className="vc-tile relative flex flex-col overflow-hidden p-5 sm:p-7">
-      {/* Phase + settings */}
+      {/* Mode + phase + settings */}
       <div className="flex items-center gap-2">
+        <div className="flex gap-1 rounded-full border border-app-border p-1" role="tablist" aria-label="Timer mode">
+          {([["timer", "Pomodoro", TimerIcon], ["stopwatch", "Stopwatch", Hourglass]] as const).map(([m, label, Icon]) => (
+            <button key={m} role="tab" aria-selected={t.mode === m} onClick={() => t.setMode(m)} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors", t.mode === m ? "bg-app-ink text-app-surface" : "text-app-ink-muted hover:text-app-ink")}>
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </button>
+          ))}
+        </div>
+        {sw ? (
+          <p className="min-w-0 flex-1 truncate text-right text-xs text-app-ink-muted">Counts up · no limit · you decide when to save</p>
+        ) : (
         <div className="flex flex-1 gap-1 rounded-full border border-app-border p-1">
           {PHASES.map(([p, label]) => (
-            <button key={p} onClick={() => t.setPhase(p)} className={cn("flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors", t.phase === p ? "bg-app-accent text-white" : "text-app-ink-muted hover:text-app-ink")}>
+            <button key={p} onClick={() => t.setPhase(p)} className={cn("flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium transition-colors", t.phase === p ? "bg-app-accent text-white" : "text-app-ink-muted hover:text-app-ink")}>
               {label}
             </button>
           ))}
         </div>
+        )}
         <button onClick={() => setShowSettings((v) => !v)} aria-label="Timer settings" className={cn("rounded-full border border-app-border p-2 text-app-ink-muted hover:text-app-ink", showSettings && "border-app-accent text-app-ink")}>
           <Settings2 className="h-4 w-4" />
         </button>
@@ -74,16 +98,26 @@ export function TimerCard({
           <circle cx="130" cy="130" r={R} fill="none" stroke="currentColor" strokeWidth="10" className="text-app-surface-muted" />
           <circle cx="130" cy="130" r={R} fill="none" strokeWidth="10" strokeLinecap="round" stroke={isBreak ? "#10B981" : "var(--accent)"}
             strokeDasharray={C} strokeDashoffset={C * (1 - pct)} style={{ transition: "stroke-dashoffset 0.5s linear" }} />
+          {sw && (
+            <g style={{ transform: `rotate(${secAngle}deg)`, transformOrigin: "130px 130px", transition: t.status === "running" ? "transform 0.5s linear" : undefined }}>
+              <circle cx={130 + R} cy="130" r="6" fill="var(--accent)" stroke="white" strokeWidth="2" opacity={t.status === "running" ? 1 : 0.45} />
+            </g>
+          )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span title={rank.tier ? `Today's rank: ${tierById(rank.tier).name}` : "Today isn't ranked yet"} className="-mt-2 mb-1 flex h-[52px] items-center">
-            <RankImg tier={rank.tier} size={76} dim={!rank.tier} className={cn(rank.tier && "drop-shadow-[0_6px_10px_rgba(0,0,0,.25)]")} />
+            <RankImg tier={rank.tier} ghost size={76} className={cn(rank.tier && "drop-shadow-[0_6px_10px_rgba(0,0,0,.25)]")} />
           </span>
-          <span className="font-display text-[48px] font-semibold leading-none tracking-tight text-app-ink tabular-nums">{fmt(t.leftMs)}</span>
+          <span className="font-display text-[48px] font-semibold leading-none tracking-tight text-app-ink tabular-nums">{clockText(t)}</span>
           <span className="mt-2 text-xs font-medium uppercase tracking-[0.16em] text-app-ink-muted">
-            {t.status === "paused" ? "Paused" : isBreak ? (t.phase === "long" ? "Long break" : "Short break") : "Focus"}
+            {t.status === "paused" ? "Paused" : sw ? (t.status === "running" ? "Stopwatch running" : "Stopwatch") : isBreak ? (t.phase === "long" ? "Long break" : "Short break") : "Focus"}
           </span>
-          <div className="mt-3 flex gap-1.5" aria-label={`${t.cycle % settings.longEvery} of ${settings.longEvery} sessions before a long break`}>
+          {sw && (
+            <span className="mt-1 text-[11px] tabular-nums text-app-ink-muted">
+              today {Math.floor(todayDay.minutes + liveMin)} / {settings.goalMin} min
+            </span>
+          )}
+          <div className={cn("mt-3 flex gap-1.5", sw && "hidden")} aria-label={`${t.cycle % settings.longEvery} of ${settings.longEvery} sessions before a long break`}>
             {Array.from({ length: settings.longEvery }, (_, i) => (
               <span key={i} className={cn("h-1.5 w-1.5 rounded-full", i < t.cycle % settings.longEvery ? "bg-app-accent" : "bg-app-surface-muted")} />
             ))}
@@ -93,13 +127,28 @@ export function TimerCard({
 
       {/* Controls */}
       <div className="flex items-center justify-center gap-4">
-        <button onClick={t.reset} aria-label="Reset" className="rounded-full border border-app-border p-3 text-app-ink-muted hover:text-app-ink"><RotateCcw className="h-4 w-4" /></button>
+        <button onClick={sw ? t.discard : t.reset} disabled={sw && t.elapsedMs === 0} aria-label={sw ? "Discard this time" : "Reset"} title={sw ? "Discard (nothing is saved)" : "Reset"} className="rounded-full border border-app-border p-3 text-app-ink-muted hover:text-app-ink disabled:opacity-30">{sw ? <Trash2 className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}</button>
         <button onClick={t.status === "running" ? t.pause : t.start} aria-label={t.status === "running" ? "Pause" : "Start"}
           className="flex h-16 w-16 items-center justify-center rounded-full bg-app-accent text-white shadow-lg transition-transform hover:scale-105 active:scale-95">
           {t.status === "running" ? <Pause className="h-6 w-6" /> : <Play className="ml-0.5 h-6 w-6" />}
         </button>
-        <button onClick={t.skip} aria-label="Skip to next" className="rounded-full border border-app-border p-3 text-app-ink-muted hover:text-app-ink"><SkipForward className="h-4 w-4" /></button>
+        {sw ? (
+          <button onClick={() => save()} disabled={!canSave} aria-label="Save time" title={canSave ? "Save this time" : "Keep going: at least 30 seconds to save"} className="rounded-full border border-app-border p-3 text-app-ink-muted hover:text-app-ink disabled:opacity-30"><Save className="h-4 w-4" /></button>
+        ) : (
+          <button onClick={t.skip} aria-label="Skip to next" className="rounded-full border border-app-border p-3 text-app-ink-muted hover:text-app-ink"><SkipForward className="h-4 w-4" /></button>
+        )}
       </div>
+      {sw && (
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button onClick={() => save()} disabled={!canSave} className="min-w-[140px]"><Save className="h-4 w-4" /> Save {Math.max(1, Math.round(liveMin))} min</Button>
+          {task && !task.done && task.kind !== "questions" && (
+            <Button variant="ghost" onClick={() => save(true)} disabled={!canSave}><Check className="h-4 w-4" /> Save &amp; mark done</Button>
+          )}
+        </div>
+      )}
+
+      {/* Today's wing badges: always visible */}
+      <div className="mt-5"><RankStrip days={days} goalMin={settings.goalMin} compact /></div>
 
       {/* What you're on */}
       <div className="mt-6 border-t border-app-border pt-4">

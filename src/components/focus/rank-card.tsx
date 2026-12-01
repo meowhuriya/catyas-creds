@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 
 const ink = (c: string) => (c === "#CBD5E1" ? "#94A3B8" : c);
 
-export function RankImg({ tier, size = 40, dim, className }: { tier: Tier | null; size?: number; dim?: boolean; className?: string }) {
+export function RankImg({ tier, size = 40, dim, ghost, className }: { tier: Tier | null; size?: number; dim?: boolean; ghost?: boolean; className?: string }) {
+  // ghost: no rank yet, so show the first badge greyed out instead of an empty circle: it is what you are playing for.
+  if (!tier && ghost) return <img src={badgeSrc("iron")} alt="Not ranked yet" title="Not ranked yet" style={{ width: size, height: size * 0.66 }} className={cn("inline-block object-contain opacity-35 grayscale", className)} draggable={false} />;
   if (!tier) return <span style={{ width: size, height: size * 0.66 }} className={cn("inline-block rounded-full border border-dashed border-app-ink-muted/30", className)} />;
   return <img src={badgeSrc(tier)} alt={tierById(tier).name} title={tierById(tier).name} style={{ width: size, height: size * 0.66 }} className={cn("inline-block object-contain", dim && "opacity-30 grayscale", className)} draggable={false} />;
 }
@@ -48,7 +50,7 @@ export function TodayRankCard({
         <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[38%] w-px bg-white/10" />
         <div className="relative flex h-[96px] w-[150px] shrink-0 items-center justify-center">
           <span aria-hidden className="absolute h-20 w-32 rounded-full blur-2xl" style={{ background: `radial-gradient(closest-side, ${color}99, transparent)` }} />
-          <RankImg tier={r.tier} size={140} dim={!r.tier} className="relative drop-shadow-[0_10px_20px_rgba(0,0,0,.5)]" />
+          <RankImg tier={r.tier} ghost size={140} className="relative drop-shadow-[0_10px_20px_rgba(0,0,0,.5)]" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-white/60">Today&apos;s rank</p>
@@ -216,5 +218,47 @@ export function PlansCard({ days, goalMin, onOpenDay, onToast }: { days: Record<
         </div>
       )}
     </section>
+  );
+}
+
+
+/* ---------------- the ladder, always visible ---------------- */
+const STRIP = TIERS.filter((t) => t.id !== "challenger");
+
+/** Today's wing badges in a row: earned ones lit, the rest greyed, so you can always see where you stand. */
+export function RankStrip({ days, goalMin, compact }: { days: Record<string, FocusDay>; goalMin: number; compact?: boolean }) {
+  const day = days[todayKey()];
+  const r = dayRank(day, goalMin);
+  const step = nextStep(day, goalMin);
+  const cur = r.tier ? STRIP.findIndex((t) => t.id === r.tier) : -1;
+  const t = r.tier ? tierById(r.tier) : null;
+  const nextT = step ? tierById(step.tier) : null;
+  const size = compact ? 34 : 40;
+  return (
+    <div className="rounded-2xl bg-[var(--ctl-fill)] px-3 py-2.5">
+      <div className="flex items-end justify-between gap-0.5">
+        {STRIP.map((x, i) => {
+          const on = i <= cur;
+          const here = i === cur;
+          return (
+            <div key={x.id} className={cn("flex flex-1 flex-col items-center gap-0.5 transition-transform", here && "-translate-y-0.5 scale-110")} title={`${x.name}${x.at <= 100 ? ` · ${x.at}% of today's work` : x.id === "grandmaster" ? " · everything done + focus goal" : ""}`}>
+              <RankImg tier={x.id} size={size} className={cn(!on && "opacity-30 grayscale", here && "drop-shadow-[0_4px_10px_rgba(0,0,0,.3)]")} />
+              <span className={cn("h-0.5 w-5 rounded-full", here ? "bg-app-accent" : on ? "bg-app-ink-muted/40" : "bg-transparent")} />
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-1.5 text-center text-[11px] text-app-ink-muted">
+        {!r.rankable ? (
+          <>Add <b className="text-app-ink">{MIN_TASKS - r.total}</b> more to-do{MIN_TASKS - r.total === 1 ? "" : "s"} to get today ranked</>
+        ) : (
+          <>
+            <b style={{ color: t ? ink(t.color) : undefined }} className="text-app-ink">{t ? t.name : "Unranked"}</b> · {r.done}/{r.total} done
+            {nextT && step && step.tier !== "grandmaster" ? <> · <b className="text-app-ink">{step.tasks.length}</b> to-do{step.tasks.length === 1 ? "" : "s"} to {nextT.name}</> : null}
+            {step?.tier === "grandmaster" ? <> · {step.needMin} focus min to Grandmaster</> : null}
+          </>
+        )}
+      </p>
+    </div>
   );
 }
