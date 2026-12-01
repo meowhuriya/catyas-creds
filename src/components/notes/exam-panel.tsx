@@ -15,6 +15,15 @@ import { useDataStore } from "@/lib/repository";
 import { extractQuestionTexts } from "@/lib/notes/use-import";
 import { FilePick } from "@/components/assignments/assignment-list";
 import { getSubject } from "@/lib/notes/curriculum";
+import { parseQuestions } from "@/lib/notes/parse-questions";
+
+/** Questions typed or pasted by hand: numbered, "Unit" headings and (5M) marks are understood; otherwise one per line. */
+function typedQuestions(text: string) {
+  if (!text.trim()) return [];
+  const parsed = parseQuestions(text);
+  if (parsed.length) return parsed;
+  return text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•]|\d{1,3}[.)])\s*/, "").trim()).filter((l) => l.length > 3).map((t) => ({ text: t }));
+}
 
 export function Bar({ pct, className = "" }: { pct: number; className?: string }) {
   return (
@@ -35,6 +44,8 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
   const [busy, setBusy] = React.useState("");
   const [uploadErr, setUploadErr] = React.useState("");
   const [useAi, setUseAi] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
+  const typedItems = React.useMemo(() => typedQuestions(typed), [typed]);
   const [courses, setCourses] = React.useState<string[]>(exam ? examSubjects(exam) : subjectId ? [subjectId] : []);
   const [name, setName] = React.useState(exam?.name ?? "");
   const [date, setDate] = React.useState(exam?.date ?? "");
@@ -84,6 +95,16 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
           // Files dropped here become Q-banks of the course and join this exam.
           const fresh: string[] = [];
           const report: string[] = [];
+          if (typedItems.length) {
+            try {
+              const saved = await vault.saveNote({ courseId: target, section: "qbank", title: `${name.trim()} questions`, body: typed.trim(), links: [], mediaIds: [], files: [], pinned: false });
+              addQuestions(saved.id, typedItems);
+              fresh.push(saved.id);
+            } catch (err) {
+              setUploadErr(err instanceof Error ? err.message : "Could not save the questions");
+              return;
+            }
+          }
           if (files.length) {
             try {
               for (const f of files) {
@@ -145,6 +166,22 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
         </div>
 
         <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-app-ink">Type or paste the questions</label>
+          <textarea
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            rows={6}
+            placeholder={"One per line, or numbered. Marks and units are understood:\nUnit 1\n1. Define entropy. (2M)\n2. Derive the Carnot efficiency. (10M)"}
+            className="w-full resize-y rounded-control border border-app-border bg-app-surface px-3 py-2 text-sm text-app-ink placeholder:text-app-ink-muted/70"
+          />
+          <p className="text-[11px] text-app-ink-muted">
+            {typedItems.length ? <><b className="text-app-ink">{typedItems.length}</b> question{typedItems.length === 1 ? "" : "s"} found. They are saved as a Q-bank of the course and join this exam. Nothing is read by AI.</> : "No upload needed. You can add more later from the exam page."}
+          </p>
+          {!courses.length && typedItems.length > 0 && <p className="text-[11px] text-amber-700">Pick a course above first, so I know where to file them.</p>}
+        </div>
+
+        <details className="space-y-1.5" open={files.length > 0}>
+          <summary className="cursor-pointer text-xs font-medium text-app-ink-muted hover:text-app-ink">Or upload files instead</summary>
           <FilePick label="Add question files to this exam" hint="Drop PDFs, Word, PPT or photos. Each becomes a Q-bank of the course and its questions are read in." files={files} setFiles={setFiles} />
           {files.length > 0 && courses.length > 1 && (
             <label className="flex items-center gap-2 text-xs text-app-ink-muted">
@@ -161,8 +198,8 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
             </label>
           )}
           {!courses.length && files.length > 0 && <p className="text-[11px] text-amber-700">Pick a course above first, so I know where to file them.</p>}
-          {uploadErr && <p className="whitespace-pre-line rounded-control bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">{uploadErr}</p>}
-        </div>
+        </details>
+        {uploadErr && <p className="whitespace-pre-line rounded-control bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">{uploadErr}</p>}
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
@@ -211,7 +248,7 @@ export function ExamForm({ subjectId, notes, exam, onClose }: { subjectId?: stri
           </div>
           <p className="text-[11px] text-app-ink-muted">You can mix: pick banks you already have and add new files. Tap a unit or experiment to leave it out of this exam. Only the ones left on count towards progress and the daily plan.</p>
         </div>
-        <Button type="submit" className="w-full" disabled={!name.trim() || !courses.length || !!busy}>{busy || (files.length ? `Save exam and add ${files.length} file${files.length === 1 ? "" : "s"}` : "Save exam")}</Button>
+        <Button type="submit" className="w-full" disabled={!name.trim() || !courses.length || !!busy}>{busy || (typedItems.length || files.length ? `Save exam and add ${[typedItems.length ? `${typedItems.length} question${typedItems.length === 1 ? "" : "s"}` : "", files.length ? `${files.length} file${files.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ")}` : "Save exam")}</Button>
       </form>
     </div>,
     document.body
