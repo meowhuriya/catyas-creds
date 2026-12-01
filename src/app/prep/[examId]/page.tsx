@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Brain, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, LayoutGrid, ListTodo, MoreHorizontal, Pencil, Plus, Target, Timer, Trash2, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Brain, FileText, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, LayoutGrid, ListTodo, MoreHorizontal, Pencil, Plus, Target, Timer, Trash2, Loader2, Sparkles } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Bar, ExamForm } from "@/components/notes/exam-panel";
@@ -17,6 +17,7 @@ import { ChapterBadges } from "@/components/rewards/rank-up";
 import { CatJar } from "@/components/rewards/cat-jar";
 import { ExamInsights } from "@/components/prep/exam-insights";
 import { ReviewSession } from "@/components/prep/review-session";
+import { MockExam } from "@/components/prep/mock-exam";
 import { repeatCounts } from "@/lib/notes/repeats";
 import { ExamRankLadder } from "@/components/rewards/exam-rank-badge";
 import { getSubject } from "@/lib/notes/curriculum";
@@ -66,6 +67,7 @@ export default function ExamPrepPage() {
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [todo, setTodo] = React.useState("");
   const [review, setReview] = React.useState<{ title: string; q: QEntry[] } | null>(null);
+  const [mock, setMock] = React.useState(false);
   const allEntries = React.useMemo(() => questionEntries(vault.notes, nt.topics), [vault.notes, nt.topics]);
   const repeatsAll = React.useMemo(() => repeatCounts(allEntries), [allEntries]);
 
@@ -139,7 +141,8 @@ export default function ExamPrepPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button onClick={() => testOn(all)} disabled={!all.length}><Target className="h-4 w-4" /> Test me</Button>
+            <Button onClick={() => setMock(true)} disabled={!all.length}><FileText className="h-4 w-4" /> Mock exam</Button>
+            <Button variant="outline" onClick={() => testOn(all)} disabled={!all.length}><Target className="h-4 w-4" /> Test me</Button>
             <div className="relative">
               <Button variant="outline" onClick={() => setMenu((m) => !m)} aria-label="More"><MoreHorizontal className="h-4 w-4" /></Button>
               {menu && (
@@ -162,6 +165,7 @@ export default function ExamPrepPage() {
       <ExamInsights entries={all} daysLeft={plan.left} allEntries={allEntries} onReview={(title, q) => setReview({ title, q })} />
 
       <ExamAiPlan exam={exam} questions={plan.questions} />
+      {mock && <MockExam examId={exam.id} examName={exam.name} entries={all} repeats={repeatsAll} onClose={() => setMock(false)} />}
       {review && <ReviewSession title={`${exam.name} · ${review.title}`} queue={review.q} repeats={repeatsAll} onClose={() => setReview(null)} />}
 
       {confirmDelete && (
