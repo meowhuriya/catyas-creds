@@ -16,6 +16,7 @@ import { aiPost } from "@/lib/ai/client";
 import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings } from "@/lib/focus/store";
 import { DayStrip, ExamCoverage, PlanReview, relDay } from "@/components/focus/planner";
 import { useFocusTimer } from "@/lib/focus/timer";
+import { questionTodos } from "@/lib/focus/question-todos";
 import { getSubject } from "@/lib/notes/curriculum";
 import { QEntry, questionEntries, refKey } from "@/lib/notes/questions";
 import { todayKey, useExams, useNoteTopics } from "@/lib/notes/study";
@@ -233,16 +234,19 @@ export default function FocusPage() {
   };
 
   const onPick = (r: PickResult, focusNow: boolean) => {
-    const s = getSubject(r.subjectId);
-    const id = today.addTask({
-      title: `${s?.code ?? r.subjectId} · ${r.chapter || "Selected questions"}`,
-      kind: "questions",
-      subjectId: r.subjectId,
-      chapter: r.chapter || undefined,
-      refs: r.entries.map((e) => ({ noteId: e.noteId, itemId: e.itemId })),
-    });
-    if (focusNow && isToday) timer.setTask(id);
+    // Every picked question becomes its own to-do, titled with the question itself.
+    const fresh = questionTodos(r.entries, tasks);
+    const ids = fresh.map((t) => today.addTask(t));
+    if (focusNow && isToday && ids[0]) timer.setTask(ids[0]);
+    if (!fresh.length) toast.info("Already on your list", "Those questions are already today's to-dos.");
+    else toast.success(`${fresh.length} question${fresh.length === 1 ? "" : "s"} added`, fresh.length > 1 ? "Each one is its own to-do." : "It's on your list.");
     setPicker(false);
+  };
+  /** Ticking a one-question to-do also marks that question mastered (and back). */
+  const tickTask = (t: FocusTask) => {
+    const es = entriesOf(t);
+    if (t.kind === "questions" && es.length === 1 && es[0].item.done === t.done) nt.toggle(es[0].noteId, es[0].itemId);
+    today.updateTask(t.id, { done: !t.done });
   };
 
   const focusOn = (t: FocusTask) => {
@@ -349,7 +353,7 @@ export default function FocusPage() {
               return (
                 <li key={t.id} className={cn("group/row rounded-control border px-3 py-2.5 transition-colors", isActive ? "border-app-accent bg-[var(--accent-soft)]" : "border-app-border")}>
                   <div className="flex items-start gap-2.5">
-                    <input type="checkbox" checked={t.done} onChange={() => today.updateTask(t.id, { done: !t.done })} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+                    <input type="checkbox" checked={t.done} onChange={() => tickTask(t)} title={t.kind === "questions" && es.length === 1 ? "Mark this question mastered" : undefined} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
                     <div className="min-w-0 flex-1">
                       {t.start && (
                         <span className={cn("mb-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums", isNow ? "bg-app-accent text-white" : isLate ? "bg-amber-500/15 text-amber-700" : "bg-[var(--ctl-fill)] text-app-ink")}>
@@ -363,8 +367,13 @@ export default function FocusPage() {
                       )}
                       {t.assignmentId && <span className="mb-0.5 ml-1 inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">Assignment</span>}
                       <p onDoubleClick={() => setEditing({ id: t.id, title: t.title, start: t.start ?? "", end: t.end ?? "", day: planDate })} title="Double-click to edit" className={cn("text-sm leading-snug", t.done ? "text-app-ink-muted line-through" : "text-app-ink")}>{t.title}</p>
+                      {t.kind === "questions" && es.length > 1 && <QuestionPeek entries={es} onToggle={(e) => nt.toggle(e.noteId, e.itemId)} />}
                       <p className="text-[11px] text-app-ink-muted">
-                        {t.kind === "questions" ? `${m}/${es.length} mastered` : "To-do"}
+                        {t.kind === "questions"
+                          ? es.length === 1
+                            ? [getSubject(es[0].subjectId)?.code, es[0].chapter, es[0].item.marks ? `${es[0].item.marks}M` : "", es[0].item.done ? "mastered ✓" : "question"].filter(Boolean).join(" · ")
+                            : `${m}/${es.length} mastered`
+                          : "To-do"}
                         {t.minutes ? ` · ${t.minutes} min` : ""}
                         {t.pomos ? ` · ${t.pomos} 🍅` : ""}
                         {t.why ? ` · ${t.why}` : ""}
@@ -522,5 +531,28 @@ function HoursChart({ days, goal }: { days: Record<string, { minutes: number; by
         )}
       </div>
     </section>
+  );
+}
+
+
+/** The questions inside a multi-question to-do, right in the list: tick them off without opening anything. */
+function QuestionPeek({ entries, onToggle }: { entries: QEntry[]; onToggle: (e: QEntry) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const sorted = [...entries].sort((a, b) => Number(a.item.done) - Number(b.item.done));
+  const shown = open ? sorted : sorted.slice(0, 3);
+  return (
+    <ul className="mt-1 space-y-0.5 border-l-2 border-app-border pl-2">
+      {shown.map((e) => (
+        <li key={e.key} className="flex items-start gap-1.5">
+          <input type="checkbox" checked={e.item.done} onChange={() => onToggle(e)} title="Mastered" className="mt-[3px] h-3 w-3 shrink-0 accent-[var(--accent)]" />
+          <span className={cn("line-clamp-2 text-xs leading-snug", e.item.done ? "text-app-ink-muted line-through" : "text-app-ink")}>{e.item.text}</span>
+        </li>
+      ))}
+      {sorted.length > 3 && (
+        <li>
+          <button onClick={() => setOpen((v) => !v)} className="text-[11px] font-medium text-[var(--color-accent)]">{open ? "Show less" : `+${sorted.length - 3} more`}</button>
+        </li>
+      )}
+    </ul>
   );
 }

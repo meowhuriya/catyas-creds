@@ -1,5 +1,6 @@
 "use client";
 
+import { questionTodos } from "@/lib/focus/question-todos";
 import * as React from "react";
 import Link from "next/link";
 import { ChapterBadges } from "@/components/rewards/rank-up";
@@ -58,23 +59,9 @@ export function SubjectQuestions({ subjectId, vault }: { subjectId: string; vaul
       toast.info("Nothing left here", "Every question in this chapter is mastered.");
       return;
     }
-    const title = `${subject?.code ?? ""} · ${label}`.replace(/^ · /, "");
-    const existing = focus.day.tasks.find((t) => !t.done && t.title === title);
-    if (existing) {
-      const have = new Set((existing.refs ?? []).map((r) => `${r.noteId}:${r.itemId}`));
-      const add = pick.filter((e) => !have.has(e.key));
-      focus.updateTask(existing.id, { refs: [...(existing.refs ?? []), ...add.map((e) => ({ noteId: e.noteId, itemId: e.itemId }))] });
-      toast.success("Added to today's Focus", add.length ? `${add.length} more in ${label}.` : `Already on today's list.`);
-      return;
-    }
-    focus.addTask({
-      title,
-      kind: "questions",
-      subjectId,
-      chapter,
-      refs: pick.map((e) => ({ noteId: e.noteId, itemId: e.itemId })),
-    });
-    toast.success("Added to today's Focus", `${pick.length} question${pick.length > 1 ? "s" : ""} from ${label}.`);
+    const fresh = questionTodos(pick, focus.day.tasks);
+    fresh.forEach((t) => focus.addTask(t));
+    toast.success("Added to today's Focus", fresh.length ? `${fresh.length} question${fresh.length > 1 ? "s" : ""} from ${label}, each as its own to-do.` : "Already on today's list.");
   };
 
   return (

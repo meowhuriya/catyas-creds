@@ -157,7 +157,7 @@ export function TimerCard({
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-app-ink-muted">Focusing on</p>
-                <p className="truncate font-medium text-app-ink">{task.title}</p>
+                <p className="line-clamp-3 font-medium leading-snug text-app-ink">{task.title}</p>
                 <p className="text-xs text-app-ink-muted">
                   {task.kind === "questions" ? `${mastered}/${taskEntries.length} mastered · ` : ""}
                   {task.minutes} min · {task.pomos} session{task.pomos === 1 ? "" : "s"}
@@ -167,6 +167,13 @@ export function TimerCard({
             </div>
             {task.kind === "questions" ? (
               <>
+                {taskEntries.length === 1 ? (
+                  <label className="flex items-center gap-2 rounded-control bg-[var(--ctl-fill)] px-3 py-2 text-sm text-app-ink">
+                    <input type="checkbox" checked={taskEntries[0].item.done} onChange={() => nt.toggle(taskEntries[0].noteId, taskEntries[0].itemId)} className="h-4 w-4 accent-[var(--accent)]" />
+                    {taskEntries[0].item.done ? "Mastered ✓" : "I know this one: mark mastered"}
+                    {!!taskEntries[0].item.marks && <span className="ml-auto rounded-full border border-app-border px-1.5 text-[10px] text-app-ink-muted">{taskEntries[0].item.marks}M</span>}
+                  </label>
+                ) : (
                 <ul className="max-h-64 space-y-0.5 overflow-y-auto">
                   {taskEntries.map((e) => (
                     <li key={e.key} className="flex items-start gap-2 rounded px-1 py-1 hover:bg-app-surface-muted">
@@ -178,6 +185,7 @@ export function TimerCard({
                   ))}
                   {taskEntries.length === 0 && <li className="text-xs text-app-ink-muted">These questions were removed from the Q-bank.</li>}
                 </ul>
+                )}
                 <Button className="w-full" onClick={() => onTest(taskEntries.filter((e) => !e.item.done))} disabled={mastered === taskEntries.length}>
                   <Target className="h-4 w-4" /> Test me on these
                 </Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { questionTodos } from "@/lib/focus/question-todos";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -119,8 +120,10 @@ export default function ExamPrepPage() {
   const addToFocus = (title: string, es: QEntry[]) => {
     const open = smartOpen(es);
     if (!open.length) return;
-    focus.addTask({ title, kind: "questions", subjectId: open[0].subjectId, refs: open.map((e) => ({ noteId: e.noteId, itemId: e.itemId })) });
-    toast.success("Added to Focus", `${open.length} question${open.length > 1 ? "s" : ""} on today's list.`);
+    void title;
+    const fresh = questionTodos(open, focus.day.tasks);
+    fresh.forEach((t) => focus.addTask(t));
+    toast.success("Added to Focus", fresh.length ? `${fresh.length} question${fresh.length > 1 ? "s" : ""}, each as its own to-do.` : "Already on today's list.");
   };
 
   return (
