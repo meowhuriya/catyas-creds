@@ -51,8 +51,14 @@ export function chapterBadges(all: Badge[], noteId: string, chapter: string): Ba
   return all.filter((b) => b.kind === "chapter" && b.noteId === noteId && (b.chapter ?? "") === chapter).sort((a, b) => tierRank(b.tier) - tierRank(a.tier));
 }
 
-/** Chapter tiers reached at a given percentage mastered. */
-export function chapterTiers(pct: number, total: number): Tier[] {
+/**
+ * Chapter tiers reached at a given percentage mastered. A small chapter can't jump ahead:
+ * 1 question mastered tops out at Iron Spark, 2 at Bronze Vanguard, 3 at Silver Seraph, 4 at Golden Sovereign;
+ * Mythic Master needs at least 5 questions.
+ */
+export function chapterTiers(pct: number, total: number, done = Math.round((pct / 100) * total)): Tier[] {
   if (!total) return [];
-  return TIERS.filter((t) => t.at <= 100 && pct >= t.at).map((t) => t.id);
+  const ladder = TIERS.filter((t) => t.at <= 100);
+  const cap = done >= 5 ? ladder.length : done;
+  return ladder.filter((t, i) => i < cap && pct >= t.at).map((t) => t.id);
 }

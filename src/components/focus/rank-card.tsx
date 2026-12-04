@@ -73,7 +73,7 @@ export function TodayRankCard({
         <div className="flex shrink-0 gap-4 text-center">
           <div>
             <p className="flex items-center justify-center gap-1 font-display text-2xl leading-none"><Flame className="h-4 w-4 text-amber-400" />{streak}</p>
-            <p className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Gold+ streak</p>
+            <p className="mt-1 text-[10px] uppercase tracking-wider text-white/50">Sovereign streak</p>
           </div>
           <div>
             <div className="flex h-6 items-center justify-center"><RankImg tier={best} size={34} /></div>
@@ -89,7 +89,7 @@ export function TodayRankCard({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-app-ink">
                 {step.tier === "grandmaster"
-                  ? `Focus ${step.needMin} more minute${step.needMin === 1 ? "" : "s"} for Grandmaster`
+                  ? `Focus ${step.needMin} more minute${step.needMin === 1 ? "" : "s"} for Grand Archon`
                   : `${step.tasks.length === 1 ? "One to-do" : `${step.tasks.length} to-dos`} away from ${nextT.name}`}
               </p>
               {step.tasks.length > 0 && (
@@ -108,7 +108,7 @@ export function TodayRankCard({
         <div>
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-xs font-semibold text-app-ink">Last 14 days</p>
-            <p className="text-[11px] text-app-ink-muted">{dayBadges.length} ranked day{dayBadges.length === 1 ? "" : "s"} so far · 7 days at Gold+ in a row = Challenger</p>
+            <p className="text-[11px] text-app-ink-muted">{dayBadges.length} ranked day{dayBadges.length === 1 ? "" : "s"} so far · 7 days in a row at Golden Sovereign or higher = Celestial Challenger</p>
           </div>
           <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-14">
             {history.map((k) => {
@@ -134,7 +134,7 @@ export function TodayRankCard({
               </span>
             ))}
           </div>
-          <p className="mt-2">A day is ranked by how much of its planned work you finish (bigger to-dos count more), once it has {MIN_TASKS}+ to-dos. All done plus your daily focus goal = <b>Grandmaster</b>. Seven Gold-or-better days in a row = <b>Challenger</b>. Plans earn ranks too, and finishing a plan with every to-do on time is Grandmaster.</p>
+          <p className="mt-2">A day is ranked by how much of its planned work you finish (bigger to-dos count more), once it has {MIN_TASKS}+ to-dos. All done plus your daily focus goal = <b>Grand Archon</b>. Seven Golden Sovereign-or-better days in a row = <b>Celestial Challenger</b>. Plans earn ranks too, and finishing a plan with every to-do on time is Grand Archon.</p>
         </details>
       </div>
     </section>
@@ -255,7 +255,7 @@ export function RankStrip({ days, goalMin, compact }: { days: Record<string, Foc
           <>
             <b style={{ color: t ? ink(t.color) : undefined }} className="text-app-ink">{t ? t.name : "Unranked"}</b> · {r.done}/{r.total} done
             {nextT && step && step.tier !== "grandmaster" ? <> · <b className="text-app-ink">{step.tasks.length}</b> to-do{step.tasks.length === 1 ? "" : "s"} to {nextT.name}</> : null}
-            {step?.tier === "grandmaster" ? <> · {step.needMin} focus min to Grandmaster</> : null}
+            {step?.tier === "grandmaster" ? <> · {step.needMin} focus min to Grand Archon</> : null}
           </>
         )}
       </p>

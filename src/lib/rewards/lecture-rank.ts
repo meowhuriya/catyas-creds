@@ -80,6 +80,9 @@ const STEPS: { tier: Tier; at: number }[] = [
   { tier: "master", at: 100 },
 ];
 const DIAMOND = 5;
+/** You need this many questions ticked before a rank counts: one tiny question can't make a Mythic Master. */
+export const MIN_FOR_TOP = 5;
+const capOf = (mastered: number) => (mastered >= MIN_FOR_TOP ? STEPS.length - 1 : mastered - 1); // 1 → Iron, 2 → Bronze, 3 → Silver, 4 → Gold
 
 export interface LectureRank {
   tier: Tier | null;
@@ -103,8 +106,8 @@ function baseIndex(pct: number) {
 function tierOf(total: number, mastered: number, done: boolean): Tier | null {
   const pct = total ? Math.round((mastered / total) * 100) : 0;
   if (!total) return done ? "iron" : null;
-  if (pct === 100) return done ? "grandmaster" : "master";
-  let i = baseIndex(pct);
+  if (pct === 100 && mastered >= MIN_FOR_TOP) return done ? "grandmaster" : "master";
+  let i = Math.min(baseIndex(pct), capOf(mastered));
   if (done) i = Math.min(i + 1, DIAMOND);
   return i >= 0 ? STEPS[i].tier : null;
 }
@@ -135,6 +138,7 @@ export function lectureRank(total: number, mastered: number, done: boolean): Lec
         nextTier = nextTier ?? t!;
       }
     }
+    if (!parts.length && total < MIN_FOR_TOP) parts.push(`link more questions: ${tierName("master")} needs at least ${MIN_FOR_TOP} ticked`);
     if (parts.length) next = parts.join(", or ").replace(/^./, (c) => c.toUpperCase());
   }
   return { tier, total, mastered, pct, done, next, nextTier };

@@ -197,7 +197,7 @@ export function ExamAiPlan({ exam, questions }: { exam: Exam; questions: QEntry[
       {added && (
         <div className="flex flex-wrap items-center gap-2 rounded-control bg-[var(--accent-soft)] px-3 py-2 text-sm text-app-ink">
           <Check className="h-4 w-4 text-[var(--color-accent)]" />
-          <span className="flex-1">Added {added.questions} questions across {added.days} days. It&apos;s now a plan in Focus with its own rank: finish every day on time for Grandmaster.</span>
+          <span className="flex-1">Added {added.questions} questions across {added.days} days. It&apos;s now a plan in Focus with its own rank: finish every day on time for Grand Archon.</span>
           <Link href="/focus" className="text-xs font-semibold text-[var(--color-accent)]">Open Focus →</Link>
           <button onClick={() => { removeTasksById(added.ids); setAdded(null); }} className="inline-flex items-center gap-1 text-xs text-app-ink-muted hover:text-app-ink"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         </div>

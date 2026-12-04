@@ -81,25 +81,32 @@ export function LectureCardBadge({ rank }: { rank?: LectureRank }) {
 function useAwardLectureBadges(r: LectureRanks, unit: Module | undefined, subjectId: string, onUp: (b: Badge[]) => void) {
   React.useEffect(() => {
     if (!r.ready || !unit) return;
+    // A lecture's badge always shows where it is NOW: up when you tick, back down when you untick.
     const store = readBadges();
-    const best = new Map<string, number>();
-    for (const b of store.badges) if (b.kind === "lecture" && b.lessonId) best.set(b.lessonId, Math.max(best.get(b.lessonId) ?? -1, tierRank(b.tier)));
+    const cur = new Map<string, number>();
+    for (const b of store.badges) if (b.kind === "lecture" && b.lessonId) cur.set(b.lessonId, Math.max(cur.get(b.lessonId) ?? -1, tierRank(b.tier)));
     const now = new Date().toISOString();
-    const fresh: Badge[] = [];
+    const ups: Badge[] = [];
+    const replace = new Map<string, Badge | null>();
     for (const l of r.unitLessons) {
       const rk = r.ranks.get(l.id);
-      if (!rk?.tier || tierRank(rk.tier) <= (best.get(l.id) ?? -1)) continue;
-      fresh.push({ key: `lec:${l.id}:${rk.tier}`, tier: rk.tier, kind: "lecture", lessonId: l.id, courseId: subjectId, label: cleanSyllabusTitle(l.title), earnedAt: now });
+      const want = rk?.tier ? tierRank(rk.tier) : -1;
+      const have = cur.get(l.id) ?? -1;
+      if (want === have) continue;
+      const b: Badge | null = rk?.tier ? { key: `lec:${l.id}:${rk.tier}`, tier: rk.tier, kind: "lecture", lessonId: l.id, courseId: subjectId, label: cleanSyllabusTitle(l.title), earnedAt: now } : null;
+      replace.set(l.id, b);
+      if (b && want > have) ups.push(b);
     }
     const uKey = `unit:${subjectId}:${unit.unitNumber ?? unit.id}:challenger`;
-    if (r.unitDone && !store.badges.some((b) => b.key === uKey))
-      fresh.push({ key: uKey, tier: "challenger", kind: "unit", courseId: subjectId, label: `Unit ${unit.unitNumber ?? ""}: ${cleanSyllabusTitle(unit.title)}`.trim(), earnedAt: now });
-    if (!fresh.length) return;
-    const ups = new Set(fresh.filter((b) => b.kind === "lecture").map((b) => b.lessonId));
-    // a lecture keeps only its best badge
-    const kept = store.badges.filter((b) => !(b.kind === "lecture" && ups.has(b.lessonId)));
-    writeBadges({ seeded: store.seeded, badges: [...kept, ...fresh] });
-    onUp(fresh.sort((a, b) => tierRank(b.tier) - tierRank(a.tier)).slice(0, 2));
+    const hasUnit = store.badges.some((b) => b.key === uKey);
+    const unitB: Badge = { key: uKey, tier: "challenger", kind: "unit", courseId: subjectId, label: `Unit ${unit.unitNumber ?? ""}: ${cleanSyllabusTitle(unit.title)}`.trim(), earnedAt: now };
+    if (r.unitDone && !hasUnit) ups.push(unitB);
+    const unitChanged = r.unitDone !== hasUnit;
+    if (!replace.size && !unitChanged) return;
+    const kept = store.badges.filter((b) => !(b.kind === "lecture" && b.lessonId && replace.has(b.lessonId)) && b.key !== uKey);
+    const added = Array.from(replace.values()).filter(Boolean) as Badge[];
+    writeBadges({ seeded: store.seeded, badges: [...kept, ...added, ...(r.unitDone ? [unitB] : [])] });
+    if (ups.length) onUp(ups.sort((a, b) => tierRank(b.tier) - tierRank(a.tier)).slice(0, 2));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r, unit, subjectId]);
 }
@@ -185,7 +192,7 @@ export function LectureQuestions({ r, unit, subjectId, courseId }: { r: LectureR
         <div className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ background: r.unitDone ? `${ch.color}22` : "var(--ctl-fill)" }}>
           <RankImg tier="challenger" size={46} className={cn(!r.unitDone && "opacity-30 grayscale")} />
           <p className="text-xs text-app-ink-muted">
-            {r.unitDone ? <><b style={{ color: ink(ch.color) }}>Challenger</b>: the whole unit is done.</> : <><b className="text-app-ink">{r.gmCount}/{lessons.length}</b> lectures at Grandmaster. All of them (and every question here) = <b className="text-app-ink">Challenger</b> for the unit.</>}
+            {r.unitDone ? <><b style={{ color: ink(ch.color) }}>{ch.name}</b>: the whole unit is done.</> : <><b className="text-app-ink">{r.gmCount}/{lessons.length}</b> lectures at {tierById("grandmaster").name}. All of them (and every question here) = <b className="text-app-ink">{ch.name}</b> for the unit.</>}
           </p>
         </div>
       )}
@@ -274,7 +281,7 @@ export function LectureQuestions({ r, unit, subjectId, courseId }: { r: LectureR
             </span>
           ))}
         </div>
-        <p className="mt-2">Tick a lecture&apos;s questions to climb: Iron at the first one, then Bronze 20%, Silver 35%, Gold 50%, Platinum 65%, Diamond 80%, Master at all of them. Marking the lecture done gives one more rank (and with every question ticked, Grandmaster). Every lecture of the unit at Grandmaster = Challenger.</p>
+        <p className="mt-2">Tick a lecture&apos;s questions to climb: Iron Spark at the first one, then Bronze Vanguard 20%, Silver Seraph 35%, Golden Sovereign 50%, Platinum Phantom 65%, Diamond Eclipse 80%, Mythic Master at all of them. Small lectures can&apos;t jump ahead: 1 ticked question tops out at Iron Spark, 2 at Bronze Vanguard, 3 at Silver Seraph, 4 at Golden Sovereign, and Mythic Master needs at least 5. Marking the lecture done gives one more rank (and with every question ticked, Grand Archon). Every lecture of the unit at Grand Archon = Celestial Challenger. Untick a question and the badge drops back: it always shows where you are now.</p>
       </details>
 
       {queue.length > 0 && <RankUpOverlay key={queue[0].key} badge={queue[0]} more={queue.length - 1} onClose={() => setQueue((q) => q.slice(1))} />}

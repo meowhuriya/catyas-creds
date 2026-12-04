@@ -38,7 +38,7 @@ export function RankUpOverlay({ badge, more, onClose }: { badge: Badge; more: nu
       : badge.kind === "plan"
         ? badge.tier === "grandmaster" ? "Plan finished on time" : badge.tier === "master" ? "Plan complete" : "Plan rank up"
         : badge.kind === "week"
-          ? "Gold week"
+          ? "Sovereign week"
           : badge.kind === "exam" ? (badge.tier === "challenger" ? "Exam ready" : "Exam rank up") : badge.kind === "qbank" ? "Q-bank conquered" : badge.tier === "grandmaster" ? "Chapter tested & mastered" : badge.tier === "master" ? "Chapter complete" : "Chapter rank up";
   const course = badge.courseId ? getSubject(badge.courseId)?.title : undefined;
   return createPortal(
@@ -58,7 +58,7 @@ export function RankUpOverlay({ badge, more, onClose }: { badge: Badge; more: nu
         <img src={badgeSrc(badge.tier)} alt="" className="vc-rank-badge relative w-[300px] drop-shadow-[0_20px_40px_rgba(0,0,0,.6)]" draggable={false} />
       </div>
 
-      <h2 className="vc-rise font-display text-[56px] font-bold uppercase leading-none tracking-[0.12em] md:text-[72px]" style={{ color: t.color, textShadow: `0 0 30px ${t.color}88`, animationDelay: "1s" }}>
+      <h2 className="vc-rise px-6 text-center font-display text-[40px] font-bold uppercase leading-[1.05] tracking-[0.1em] md:text-[60px]" style={{ color: t.color, textShadow: `0 0 30px ${t.color}88`, animationDelay: "1s" }}>
         {t.name}
       </h2>
       <span aria-hidden className="vc-bar mt-4 h-[3px] w-64 rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${t.color}, transparent)` }} />
@@ -86,7 +86,9 @@ export function BadgeWatcher() {
     const have = new Set(store.badges.map((b) => b.key));
     const now = new Date().toISOString();
     const fresh: Badge[] = [];
+    const valid = new Set<string>(); // every badge your progress earns right now
     const add = (b: Omit<Badge, "earnedAt">) => {
+      valid.add(b.key);
       if (!have.has(b.key)) {
         have.add(b.key);
         fresh.push({ ...b, earnedAt: now });
@@ -109,9 +111,9 @@ export function BadgeWatcher() {
       }
       groups.forEach((g, ch) => {
         const base = { kind: "chapter" as const, noteId: n.id, chapter: ch, courseId: n.courseId, label: ch || n.title };
-        for (const tier of chapterTiers(Math.round((g.done / g.total) * 100), g.total)) add({ ...base, key: `ch:${n.id}:${ch}:${tier}`, tier });
+        for (const tier of chapterTiers(Math.round((g.done / g.total) * 100), g.total, g.done)) add({ ...base, key: `ch:${n.id}:${ch}:${tier}`, tier });
         // Done the hard way: every question tested, averaging 8/10 or more.
-        if (g.done === g.total && g.tested === g.total && g.scoreSum / g.total >= 8) add({ ...base, key: `ch:${n.id}:${ch}:grandmaster`, tier: "grandmaster" });
+        if (g.total >= 5 && g.done === g.total && g.tested === g.total && g.scoreSum / g.total >= 8) add({ ...base, key: `ch:${n.id}:${ch}:grandmaster`, tier: "grandmaster" });
       });
       if (n.section === "qbank" && items.length >= 5 && items.every((i) => i.done))
         add({ key: `qb:${n.id}:challenger`, tier: "challenger", kind: "qbank", noteId: n.id, courseId: n.courseId, label: n.title });
@@ -152,12 +154,15 @@ export function BadgeWatcher() {
     const run = goldStreak(days, today, goal);
     if (run >= 7) {
       const start = addDays(today, -(run - 1));
-      add({ key: `week:${start}:${Math.floor(run / 7)}`, tier: "challenger", kind: "week", date: today, label: `${run} days in a row at Gold or better` });
+      add({ key: `week:${start}:${Math.floor(run / 7)}`, tier: "challenger", kind: "week", date: today, label: `${run} days in a row at Golden Sovereign or better` });
     }
 
-    if (!fresh.length && store.seeded) return;
+    // Chapter / Q-bank badges show where you are now: untick questions and they drop back.
+    const liveNotes = new Set(notes.map((n) => n.id));
+    const stale = new Set(store.badges.filter((b) => (b.kind === "chapter" || b.kind === "qbank") && b.noteId && liveNotes.has(b.noteId) && !valid.has(b.key)).map((b) => b.key));
+    if (!fresh.length && !stale.size && store.seeded) return;
     // drop the lower badge a day / plan had before (keeps the list small)
-    const merged = [...store.badges, ...fresh];
+    const merged = [...store.badges.filter((b) => !stale.has(b.key)), ...fresh];
     const top = new Map<string, number>();
     for (const b of merged) if (b.kind === "day" || b.kind === "plan") {
       const sc = b.kind === "day" ? `day:${b.date}` : `plan:${b.planId}`;
@@ -203,7 +208,7 @@ export function BadgeStrip({ badges, size = 34, className }: { badges: Badge[]; 
 export function ChapterBadges({ noteIds, chapter }: { noteIds: string[]; chapter: string }) {
   const all = useBadges();
   const mine = all.filter((b) => b.kind === "chapter" && noteIds.includes(b.noteId ?? "") && (b.chapter ?? "") === chapter).sort((a, b) => tierRank(b.tier) - tierRank(a.tier));
-  if (!mine.length) return <p className="text-xs text-app-ink-muted">No badges yet: master 10% of this chapter for Iron.</p>;
+  if (!mine.length) return <p className="text-xs text-app-ink-muted">No badges yet: master 10% of this chapter for Iron Spark.</p>;
   return <BadgeStrip badges={mine} />;
 }
 

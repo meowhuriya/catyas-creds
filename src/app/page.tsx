@@ -120,7 +120,7 @@ export default function HomePage() {
             {!rank.rankable
               ? `Plan ${Math.max(1, 3 - rank.total)} more to-do${3 - rank.total === 1 ? "" : "s"} to get ranked`
               : step
-                ? step.tier === "grandmaster" ? `${step.needMin} more focus minutes for Grandmaster` : `${step.tasks.length} to-do${step.tasks.length === 1 ? "" : "s"} from ${tierById(step.tier).name}`
+                ? step.tier === "grandmaster" ? `${step.needMin} more focus minutes for Grand Archon` : `${step.tasks.length} to-do${step.tasks.length === 1 ? "" : "s"} from ${tierById(step.tier).name}`
                 : `${Object.keys(allDays).length ? "Top rank today" : ""}`}
           </p>
         </Link>

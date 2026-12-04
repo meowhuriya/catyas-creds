@@ -128,15 +128,15 @@ export function randomFood(minutes = 25): FoodArt {
 /* ---------------- rank badges ---------------- */
 export type Tier = "iron" | "bronze" | "silver" | "gold" | "platinum" | "diamond" | "master" | "grandmaster" | "challenger";
 export const TIERS: { id: Tier; name: string; at: number; color: string }[] = [
-  { id: "iron", name: "Iron", at: 10, color: "#9CA3AF" },
-  { id: "bronze", name: "Bronze", at: 25, color: "#C08457" },
-  { id: "silver", name: "Silver", at: 40, color: "#CBD5E1" },
-  { id: "gold", name: "Gold", at: 55, color: "#F2C14E" },
-  { id: "platinum", name: "Platinum", at: 70, color: "#3CC9B4" },
-  { id: "diamond", name: "Diamond", at: 85, color: "#6D8BFF" },
-  { id: "master", name: "Master", at: 100, color: "#B565F5" },
-  { id: "grandmaster", name: "Grandmaster", at: 101, color: "#F0524F" },
-  { id: "challenger", name: "Challenger", at: 102, color: "#F5D76E" },
+  { id: "iron", name: "Iron Spark", at: 10, color: "#9CA3AF" },
+  { id: "bronze", name: "Bronze Vanguard", at: 25, color: "#C08457" },
+  { id: "silver", name: "Silver Seraph", at: 40, color: "#CBD5E1" },
+  { id: "gold", name: "Golden Sovereign", at: 55, color: "#F2C14E" },
+  { id: "platinum", name: "Platinum Phantom", at: 70, color: "#3CC9B4" },
+  { id: "diamond", name: "Diamond Eclipse", at: 85, color: "#6D8BFF" },
+  { id: "master", name: "Mythic Master", at: 100, color: "#B565F5" },
+  { id: "grandmaster", name: "Grand Archon", at: 101, color: "#F0524F" },
+  { id: "challenger", name: "Celestial Challenger", at: 102, color: "#F5D76E" },
 ];
 export const tierById = (id: Tier) => TIERS.find((t) => t.id === id)!;
 export const badgeSrc = (id: Tier) => `/rewards/badges/${id}.webp`;
