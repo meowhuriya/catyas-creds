@@ -273,7 +273,7 @@ export function ExamCard({ exam, allNotes, showSubject = false }: { exam: Exam; 
           </p>
         </div>
         <span className="flex shrink-0 items-center gap-2">
-          <ExamRankChip pct={plan.overall.pct} size={44} showNext={false} />
+          <ExamRankChip pct={plan.overall.pct} done={plan.overall.done} size={44} showNext={false} />
           <span className="font-display text-2xl text-app-ink">{plan.overall.pct}%</span>
           <button
             type="button"

@@ -20,11 +20,13 @@ export interface ExamRank {
   nextAt: number | null;
 }
 
-export function stepAt(pct: number): number {
+/** done = questions/to-dos ticked: a tiny exam can't jump ahead (1 → Iron Spark, 2 → Bronze Vanguard … 5+ → no limit). */
+export function stepAt(pct: number, done?: number): number {
   let s = -1;
   STEP_AT.forEach((at, i) => {
     if (pct >= at) s = i;
   });
+  if (done !== undefined && done < 5) s = Math.min(s, done - 1);
   return s;
 }
 
@@ -38,7 +40,10 @@ export const examRank = (pct: number) => rankOfStep(stepAt(pct));
 
 /** Same readiness the exam card shows: mastered questions + done exam to-dos. */
 export function examReadiness(exam: Exam, allNotes: VaultNote[], allTopics: Record<string, StudyItem[]>): number {
+  return examProgress(exam, allNotes, allTopics).pct;
+}
+export function examProgress(exam: Exam, allNotes: VaultNote[], allTopics: Record<string, StudyItem[]>) {
   const topics = scopedTopics(exam, allTopics);
   const notes = exam.noteIds.map((id) => allNotes.find((n) => n.id === id)).filter(Boolean) as VaultNote[];
-  return sumProgress([sumProgress(notes.map((n) => progressOf(topics[n.id]))), progressOf(exam.todos)]).pct;
+  return sumProgress([sumProgress(notes.map((n) => progressOf(topics[n.id]))), progressOf(exam.todos)]);
 }

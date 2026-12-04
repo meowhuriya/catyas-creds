@@ -16,8 +16,8 @@ export function ExamRankBadge({ step, size = 48, className, title }: { step: num
 }
 
 /** Badge + name (+ what's next), for exam cards and Today. */
-export function ExamRankChip({ pct, size = 44, showNext = true }: { pct: number; size?: number; showNext?: boolean }) {
-  const step = stepAt(pct);
+export function ExamRankChip({ pct, done, size = 44, showNext = true }: { pct: number; done?: number; size?: number; showNext?: boolean }) {
+  const step = stepAt(pct, done);
   const r = rankOfStep(step);
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -31,8 +31,8 @@ export function ExamRankChip({ pct, size = 44, showNext = true }: { pct: number;
 }
 
 /** The ladder for one exam: your rank, what's next, and every tier in a row. */
-export function ExamRankLadder({ pct }: { pct: number }) {
-  const step = stepAt(pct);
+export function ExamRankLadder({ pct, done }: { pct: number; done?: number }) {
+  const step = stepAt(pct, done);
   const r = rankOfStep(step);
   const next = r.nextAt === null ? null : rankOfStep(step + 1);
   const color = r.tier?.color ?? "#D1D5DB";

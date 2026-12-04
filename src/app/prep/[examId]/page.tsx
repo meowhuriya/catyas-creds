@@ -156,7 +156,7 @@ export default function ExamPrepPage() {
             </div>
           </div>
         </div>
-        <ExamRankLadder pct={plan.overall.pct} />
+        <ExamRankLadder pct={plan.overall.pct} done={plan.overall.done} />
 
       </header>
 

@@ -9,7 +9,7 @@ import { QEntry, questionEntries, refKey } from "@/lib/notes/questions";
 import { reviewQueue, isRecallDue } from "@/lib/notes/recall";
 import { repeatCounts } from "@/lib/notes/repeats";
 import { byTime, fmtRange, useFocusDay } from "@/lib/focus/store";
-import { examReadiness } from "@/lib/rewards/exam-rank";
+import { examProgress } from "@/lib/rewards/exam-rank";
 import { daysLeft, scopedTopics, useExams, useNoteTopics } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 import { VaultNote } from "@/lib/notes/vault-types";
@@ -43,7 +43,8 @@ export function TodayPanel() {
 
   const tasks = byTime(today.day.tasks);
   const open = tasks.filter((t) => !t.done);
-  const pct = next ? examReadiness(next, notes, nt.topics) : 0;
+  const prog = next ? examProgress(next, notes, nt.topics) : { pct: 0, done: 0 };
+  const pct = prog.pct;
   const nextLeft = next ? daysLeft(next.date) : null;
   const nextEntries = next ? entries.filter((e) => next.noteIds.includes(e.noteId)) : [];
   const nextOpen = nextEntries.filter((e) => !e.item.done).length;
@@ -112,7 +113,7 @@ export function TodayPanel() {
               <p className="truncate text-[11px] text-app-ink-muted">{nextOpen ? `${nextOpen} to learn · ~${perDay}/day for Celestial Challenger` : "All mastered: keep reviewing"}</p>
               {upcoming[1] && <p className="truncate text-[11px] text-app-ink-muted">Then {upcoming[1].name} in {daysLeft(upcoming[1].date)} days</p>}
             </div>
-            <ExamRankChip pct={pct} size={40} showNext={false} />
+            <ExamRankChip pct={pct} done={prog.done} size={40} showNext={false} />
           </Link>
         )}
       </div>

@@ -12,7 +12,7 @@ import { SoundEngine } from "@/lib/sound-engine";
 import { readSettings, useFocusDays, addDays } from "@/lib/focus/store";
 import { dayRank, goldStreak, planSummaries } from "@/lib/rewards/day-rank";
 import { readKey, todayKey, writeKey } from "@/lib/notes/study";
-import { examReadiness, rankOfStep, stepAt } from "@/lib/rewards/exam-rank";
+import { examProgress, rankOfStep, stepAt } from "@/lib/rewards/exam-rank";
 import { cn } from "@/lib/utils";
 
 /* ---------------- the rank-up screen ---------------- */
@@ -134,8 +134,16 @@ export function BadgeWatcher() {
       const sc = b.kind === "day" ? `day:${b.date}` : `plan:${b.planId}`;
       bestOf.set(sc, Math.max(bestOf.get(sc) ?? -1, tierRank(b.tier)));
     }
+    const quiet: Badge[] = [];
     const addBest = (scope: string, b: Omit<Badge, "earnedAt">) => {
-      if (tierRank(b.tier) <= (bestOf.get(scope) ?? -1)) return;
+      valid.add(b.key);
+      if (have.has(b.key)) return;
+      if (tierRank(b.tier) <= (bestOf.get(scope) ?? -1)) {
+        // went down: keep the lower badge, no celebration
+        have.add(b.key);
+        quiet.push({ ...b, earnedAt: now });
+        return;
+      }
       bestOf.set(scope, tierRank(b.tier));
       add(b);
     };
@@ -159,10 +167,24 @@ export function BadgeWatcher() {
 
     // Chapter / Q-bank badges show where you are now: untick questions and they drop back.
     const liveNotes = new Set(notes.map((n) => n.id));
-    const stale = new Set(store.badges.filter((b) => (b.kind === "chapter" || b.kind === "qbank") && b.noteId && liveNotes.has(b.noteId) && !valid.has(b.key)).map((b) => b.key));
-    if (!fresh.length && !stale.size && store.seeded) return;
+    const liveExams = new Set(exams.map((e) => e.id));
+    const liveDays = new Set([addDays(today, -1), today]);
+    const livePlans = new Set(planSummaries(days, today).map((p) => p.id));
+    const stale = new Set(
+      store.badges
+        .filter((b) => !valid.has(b.key))
+        .filter(
+          (b) =>
+            ((b.kind === "chapter" || b.kind === "qbank") && b.noteId && liveNotes.has(b.noteId)) ||
+            (b.kind === "exam" && b.key.startsWith("ex:") && b.examId && liveExams.has(b.examId)) ||
+            (b.kind === "day" && b.date && liveDays.has(b.date)) ||
+            (b.kind === "plan" && b.planId && livePlans.has(b.planId))
+        )
+        .map((b) => b.key)
+    );
+    if (!fresh.length && !quiet.length && !stale.size && store.seeded) return;
     // drop the lower badge a day / plan had before (keeps the list small)
-    const merged = [...store.badges.filter((b) => !stale.has(b.key)), ...fresh];
+    const merged = [...store.badges.filter((b) => !stale.has(b.key)), ...quiet, ...fresh];
     const top = new Map<string, number>();
     for (const b of merged) if (b.kind === "day" || b.kind === "plan") {
       const sc = b.kind === "day" ? `day:${b.date}` : `plan:${b.planId}`;
@@ -245,16 +267,19 @@ export function ExamRankWatcher() {
     const best = { ...store.best };
     const ups: Badge[] = [];
     for (const ex of exams) {
-      const step = stepAt(examReadiness(ex, notes, topics));
-      if (step > (best[ex.id] ?? -1)) {
-        best[ex.id] = step;
+      const pr = examProgress(ex, notes, topics);
+      const step = stepAt(pr.pct, pr.done);
+      const before = best[ex.id] ?? -1;
+      best[ex.id] = step; // tracks where you are now, so dropping and climbing back shows the screen again
+      if (step > before) {
         const r = rankOfStep(step);
         // Challenger (100%) already gets its own screen from the badge watcher
         if (r.tier && r.tier.id !== "challenger")
           ups.push({ key: `exr:${ex.id}:${r.tier.id}`, tier: r.tier.id, kind: "exam", examId: ex.id, courseId: examSubjects(ex)[0], label: ex.name, earnedAt: new Date().toISOString() });
       }
     }
-    if (!ups.length && store.seeded) return;
+    const changed = exams.some((ex) => best[ex.id] !== store.best[ex.id]);
+    if (!changed && store.seeded) return;
     writeKey(EXAM_RANKS_KEY, { seeded: true, best });
     if (store.seeded) setQueue((q) => [...q, ...ups.sort((a, b) => tierRank(b.tier) - tierRank(a.tier)).slice(0, 2)]);
   }, [topics, notes, exams, ready]);
