@@ -28,6 +28,8 @@ interface UnitVideoGalleryProps {
   topics: Topic[];
   onOpenAddVideos: () => void;
   onDeleteVideo?: (lessonId: string) => Promise<void> | void;
+  /** Rank badge drawn on each lecture's thumbnail. */
+  lectureBadge?: (lessonId: string) => React.ReactNode;
   className?: string;
 }
 
@@ -41,6 +43,7 @@ export function UnitVideoGallery({
   topics,
   onOpenAddVideos,
   onDeleteVideo,
+  lectureBadge,
   className = "",
 }: UnitVideoGalleryProps) {
   const { dataStore, refreshData } = useDataStore();
@@ -49,50 +52,7 @@ export function UnitVideoGallery({
   const [editingLessonForTopics, setEditingLessonForTopics] = React.useState<Lesson | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
 
-  // Filter lessons belonging to this unit with resilient ID & unitNumber matching
-  const unitVideos = React.useMemo(() => {
-    const uId = (unit.id || "").toLowerCase();
-    const uNum = unit.unitNumber;
-
-    return videos
-      .filter((v) => {
-        const vUnit = (v.unitId || "").toLowerCase();
-        const vMod = (v.moduleId || "").toLowerCase();
-
-        // 1. Exact match on unitId or moduleId
-        if (vUnit === uId || vMod === uId) return true;
-
-        // 2. Unit number match (e.g. 5, "5", "unit-5", "u5", "-u5")
-        if (uNum !== undefined && uNum !== null) {
-          const numStr = String(uNum);
-          if (
-            vUnit === numStr ||
-            vMod === numStr ||
-            vUnit === `unit-${numStr}` ||
-            vMod === `unit-${numStr}` ||
-            vUnit.endsWith(`-u${numStr}`) ||
-            vMod.endsWith(`-u${numStr}`) ||
-            vUnit.includes(`-u${numStr}-`) ||
-            vMod.includes(`-u${numStr}-`)
-          ) {
-            return true;
-          }
-        }
-
-        // 3. Fallback: check if any linked topic belongs to this unit
-        if (v.linkedTopicIds && v.linkedTopicIds.length > 0 && topics.length > 0) {
-          const unitTopicIds = new Set(
-            topics.filter((t) => (t.unitId || "").toLowerCase() === uId).map((t) => t.id)
-          );
-          if (v.linkedTopicIds.some((tId) => unitTopicIds.has(tId))) {
-            return true;
-          }
-        }
-
-        return false;
-      })
-      .sort((a, b) => a.order - b.order);
-  }, [videos, unit.id, unit.unitNumber, topics]);
+  const unitVideos = React.useMemo(() => lessonsOfUnit(videos, unit, topics), [videos, unit, topics]);
 
   // Unit topics
   const unitTopics = React.useMemo(() => {
@@ -343,6 +303,8 @@ export function UnitVideoGallery({
                     </div>
                   </div>
 
+                  {lectureBadge && <div className="absolute right-1.5 top-1.5">{lectureBadge(video.id)}</div>}
+
                   {/* Duration Badge */}
                   <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-[4px] bg-black/80 font-sans text-xs font-semibold text-white tabular-nums">
                     {duration}
@@ -494,4 +456,49 @@ export function UnitVideoGallery({
       />
     </div>
   );
+}
+
+/** Lectures that belong to one unit (by unit id, unit number, or a linked topic of that unit). */
+export function lessonsOfUnit(videos: Lesson[], unit: Module, topics: Topic[]): Lesson[] {
+    const uId = (unit.id || "").toLowerCase();
+    const uNum = unit.unitNumber;
+
+    return videos
+      .filter((v) => {
+        const vUnit = (v.unitId || "").toLowerCase();
+        const vMod = (v.moduleId || "").toLowerCase();
+
+        // 1. Exact match on unitId or moduleId
+        if (vUnit === uId || vMod === uId) return true;
+
+        // 2. Unit number match (e.g. 5, "5", "unit-5", "u5", "-u5")
+        if (uNum !== undefined && uNum !== null) {
+          const numStr = String(uNum);
+          if (
+            vUnit === numStr ||
+            vMod === numStr ||
+            vUnit === `unit-${numStr}` ||
+            vMod === `unit-${numStr}` ||
+            vUnit.endsWith(`-u${numStr}`) ||
+            vMod.endsWith(`-u${numStr}`) ||
+            vUnit.includes(`-u${numStr}-`) ||
+            vMod.includes(`-u${numStr}-`)
+          ) {
+            return true;
+          }
+        }
+
+        // 3. Fallback: check if any linked topic belongs to this unit
+        if (v.linkedTopicIds && v.linkedTopicIds.length > 0 && topics.length > 0) {
+          const unitTopicIds = new Set(
+            topics.filter((t) => (t.unitId || "").toLowerCase() === uId).map((t) => t.id)
+          );
+          if (v.linkedTopicIds.some((tId) => unitTopicIds.has(tId))) {
+            return true;
+          }
+        }
+
+        return false;
+      })
+      .sort((a, b) => a.order - b.order);
 }

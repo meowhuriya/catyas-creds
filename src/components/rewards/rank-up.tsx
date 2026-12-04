@@ -29,7 +29,11 @@ export function RankUpOverlay({ badge, more, onClose }: { badge: Badge; more: nu
     };
   }, [badge.key, onClose]);
   const what =
-    badge.kind === "day"
+    badge.kind === "lecture"
+      ? badge.tier === "grandmaster" ? "Lecture conquered" : badge.tier === "master" ? "Every question ticked" : "Lecture rank up"
+      : badge.kind === "unit"
+        ? "Unit complete"
+        : badge.kind === "day"
       ? badge.tier === "grandmaster" ? "Perfect day" : badge.tier === "master" ? "Every to-do done" : "Day rank up"
       : badge.kind === "plan"
         ? badge.tier === "grandmaster" ? "Plan finished on time" : badge.tier === "master" ? "Plan complete" : "Plan rank up"

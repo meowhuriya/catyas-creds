@@ -12,7 +12,8 @@ import { TIERS, Tier } from "@/lib/rewards/catalog";
 export interface Badge {
   key: string; // unique: what it was earned for + tier
   tier: Tier;
-  kind: "chapter" | "exam" | "qbank" | "day" | "plan" | "week";
+  kind: "chapter" | "exam" | "qbank" | "day" | "plan" | "week" | "lecture" | "unit";
+  lessonId?: string;
   date?: string; // day badges: the day (yyyy-mm-dd)
   planId?: string;
   noteId?: string;

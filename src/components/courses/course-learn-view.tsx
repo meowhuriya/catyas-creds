@@ -40,11 +40,12 @@ import { AiQuizDraftModal } from "@/components/assessments/ai-quiz-draft-modal";
 import { WhatIfCalculator } from "@/components/grades/what-if-calculator";
 import { calculateCourseGrades } from "@/lib/grading/grading-engine";
 import { TOKENS, CourseTagKey } from "@/styles/tokens";
-import { formatSecondsToTime, cleanSyllabusTitle, getYoutubeSearchUrl } from "@/lib/utils";
+import { formatSecondsToTime, cleanSyllabusTitle, getYoutubeSearchUrl, cn } from "@/lib/utils";
 import { AlgorithmicCover } from "@/components/dashboard/algorithmic-cover";
 import { UnitJourney } from "@/components/courses/unit-journey";
 import { TopicChecklist } from "@/components/courses/topic-checklist";
 import { UnitVideoGallery } from "@/components/courses/unit-video-gallery";
+import { LectureCardBadge, LectureQuestions, useLectureRanks } from "@/components/courses/lecture-questions";
 import { ResetSyllabusDialog } from "@/components/courses/reset-syllabus-dialog";
 import { TidyTopicsDialog } from "@/components/courses/tidy-topics-dialog";
 import { QuickCheckModal } from "@/components/courses/quick-check-modal";
@@ -299,6 +300,14 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
       examDate: courseExamDate.date,
     });
   }, [topics, courseExamDate]);
+
+  // Questions per lecture + lecture rank badges (hooks must run before the early returns)
+  const qSubjectId = (course?.code || courseId.replace(/^course-/, "")).toUpperCase();
+  const qUnit = modules.find((m) => m.id === activeUnitId) || modules[0];
+  const lectureRanks = useLectureRanks({ lessons, unit: qUnit, topics, progressList, subjectId: qSubjectId });
+  const [leftView, setLeftView] = React.useState<"questions" | "topics">("questions");
+  const unitQs = [...lectureRanks.unitLessons.flatMap((l) => lectureRanks.byLesson.get(l.id) ?? []), ...lectureRanks.loose];
+  const unitQsDone = unitQs.filter((e) => e.item.done).length;
 
   if (loading) {
     return (
@@ -857,7 +866,9 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
 
                       <ProgressRing
                         percentage={
-                          activeUnitTopics.length > 0
+                          leftView === "questions"
+                            ? unitQs.length ? Math.round((unitQsDone / unitQs.length) * 100) : 0
+                            : activeUnitTopics.length > 0
                             ? Math.round(
                                 (activeUnitTopics.filter((t) => t.isDone).length /
                                   activeUnitTopics.length) *
@@ -871,7 +882,9 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
                         showText={false}
                       />
                       <span className="text-sm font-semibold text-[#14161F] dark:text-[#F6EBD3] tabular-nums">
-                        {activeUnitTopics.filter((t) => t.isDone).length}/{activeUnitTopics.length} topics done
+                        {leftView === "questions"
+                          ? `${unitQsDone}/${unitQs.length} questions mastered`
+                          : `${activeUnitTopics.filter((t) => t.isDone).length}/${activeUnitTopics.length} topics done`}
                       </span>
                     </div>
                   </div>
@@ -897,7 +910,17 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
               {/* Layout columns: minmax(0, 1.5fr) and minmax(360px, 1fr), stack below 1100px */}
               <div className="grid grid-cols-1 min-[1100px]:grid-cols-[minmax(0,1.5fr)_minmax(360px,1fr)] gap-6 items-start">
                 {/* Left Column: Topic Checklist */}
-                <div>
+                <div className="space-y-3">
+                  <div className="flex w-fit gap-1 rounded-full border border-app-border p-1 text-xs">
+                    {(["questions", "topics"] as const).map((v) => (
+                      <button key={v} type="button" onClick={() => setLeftView(v)} className={cn("rounded-full px-3 py-1 font-medium capitalize transition-colors", leftView === v ? "bg-app-ink text-app-surface" : "text-app-ink-muted hover:text-app-ink")}>
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+                  {leftView === "questions" ? (
+                    <LectureQuestions r={lectureRanks} unit={activeUnit || modules[0]} subjectId={qSubjectId} courseId={course.id} />
+                  ) : (
                   <TopicChecklist
                     course={course}
                     unit={activeUnit || modules[0]}
@@ -911,6 +934,7 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
                     onStartMasteryLoop={(topic) => setMasteryLoopTopic(topic)}
                     onOpenTopicAi={(topic) => setAiChatTopic(topic)}
                   />
+                  )}
                 </div>
 
                 {/* Right Column: Sticky Lecture Panel */}
@@ -923,6 +947,7 @@ export function CourseLearnView({ courseId: courseIdProp, embedded = false }: { 
                     topics={topics}
                     onOpenAddVideos={() => setAddLessonsOpen(true)}
                     onDeleteVideo={handleDeleteLesson}
+                    lectureBadge={(id) => <LectureCardBadge rank={lectureRanks.ranks.get(id)} />}
                   />
                 </div>
               </div>
