@@ -315,7 +315,7 @@ export default function FocusPage() {
           </div>
           {tasks.length > 0 && <Bar pct={tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0} className="mt-3" />}
           <p className="mt-2 text-[11px] text-app-ink-muted">
-            {planMsg || "Plan my day spreads your un-mastered questions across all subjects, putting closer exams and weak questions first. With AI switched on it also explains the split."}
+            {planMsg || "Plan my day only plans for your upcoming exams (their un-mastered questions, closer exams and weak ones first) plus your unfinished assignments. With AI switched on it also explains the split."}
           </p>
 
           {isToday && missedShown.length > 0 && (
