@@ -19,7 +19,7 @@ import { useFocusTimer } from "@/lib/focus/timer";
 import { questionTodos } from "@/lib/focus/question-todos";
 import { getSubject } from "@/lib/notes/curriculum";
 import { QEntry, questionEntries, refKey } from "@/lib/notes/questions";
-import { todayKey, useExams, useNoteTopics } from "@/lib/notes/study";
+import { daysLeft, scopedTopics, todayKey, useExams, useNoteTopics } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 import { cn } from "@/lib/utils";
 
@@ -182,12 +182,33 @@ export default function FocusPage() {
   const planDay = async () => {
     setPlanning(true);
     setPlanMsg("");
-    const budget = Math.max(30, readSettings().goalMin - (isToday ? today.day.minutes : 0));
-    const open = entries.filter((e) => !plannedKeys.has(e.key));
-    const input = planInput(open, exams);
-    if (!input.length && !assignments.some((a) => a.status !== "submitted" && a.due && a.due <= addDays(planDate, 3))) {
+    // Only what matters right now: questions of your upcoming exams + unfinished assignments.
+    const upcoming = exams.filter((x) => (daysLeft(x.date) ?? 0) >= 0);
+    const examKeys = new Set<string>();
+    for (const ex of upcoming) {
+      const sc = scopedTopics(ex, nt.topics);
+      for (const id of ex.noteIds) for (const it of sc[id] ?? []) examKeys.add(`${id}:${it.id}`);
+    }
+    const onList = new Set(
+      Object.entries(days)
+        .filter(([k]) => k >= todayKey())
+        .flatMap(([k, d]) => d.tasks.filter((t) => t.assignmentId && !t.done && !(k === planDate && t.auto && !t.minutes)).map((t) => t.assignmentId!))
+    );
+    const pending = assignments
+      .filter((a) => a.status !== "submitted" && !onList.has(a.id) && (!a.due || a.due <= addDays(planDate, 14)))
+      .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"))
+      .slice(0, 4);
+    const ASG_MIN = 40;
+    const budget = Math.max(30, readSettings().goalMin - (isToday ? today.day.minutes : 0) - pending.length * ASG_MIN);
+    const open = entries.filter((e) => examKeys.has(e.key) && !plannedKeys.has(e.key));
+    const input = planInput(open, upcoming);
+    if (!input.length && !pending.length) {
       setPlanning(false);
-      setPlanMsg("Nothing left to plan: import questions into your Q-banks first, or everything is mastered.");
+      setPlanMsg(
+        upcoming.length
+          ? "Nothing left to plan: every question of your upcoming exams is mastered or already planned, and no assignments are pending."
+          : "No upcoming exams yet. Add one in Exams (with its questions) and I'll plan your days for it."
+      );
       return;
     }
     // The AI splits the time when it can; otherwise this device does it (closer exams and weak questions first).
@@ -195,7 +216,12 @@ export default function FocusPage() {
     let message = "";
     let aiNote = "";
     if (input.length) try {
-      const r = await aiPost<{ blocks?: PlanBlock[]; message?: string }>("/api/ai/plan", { subjects: input, budgetMin: budget });
+      const r = await aiPost<{ blocks?: PlanBlock[]; message?: string }>("/api/ai/plan", {
+        subjects: input,
+        budgetMin: budget,
+        exams: upcoming.map((x) => ({ name: x.name, daysLeft: daysLeft(x.date) })),
+        assignments: pending.map((a) => ({ title: a.title, subject: getSubject(a.subjectId)?.code ?? "", daysLeft: a.due ? daysLeft(a.due) : null })),
+      });
       if (r.blocks?.length) {
         blocks = r.blocks;
         message = r.message ?? "";
@@ -203,33 +229,27 @@ export default function FocusPage() {
     } catch (e) {
       aiNote = e instanceof Error ? e.message : "";
     }
-    if (!blocks.length) {
+    if (input.length && !blocks.length) {
       blocks = fallbackBlocks(input, budget);
       if (aiNote && !/sign in|key is missing|isn't switched on/i.test(aiNote)) message = `Planned on this device (${aiNote})`;
     }
     const fresh = blocksToTasks(blocks, open, plannedKeys);
-    // Assignments due in the next 3 days (or overdue) that aren't on any list yet get a slot too.
-    const onList = new Set(
-      Object.entries(days)
-        .filter(([k]) => k >= todayKey())
-        .flatMap(([k, d]) => d.tasks.filter((t) => t.assignmentId && !t.done && !(k === planDate && t.auto && !t.minutes)).map((t) => t.assignmentId!))
+    const asg = pending.map((a) =>
+      makeTask({
+        title: `${getSubject(a.subjectId)?.code ?? ""} · ${a.title}`.replace(/^ · /, ""),
+        kind: "custom",
+        subjectId: a.subjectId,
+        assignmentId: a.id,
+        auto: true,
+        why: !a.due ? "Assignment, no due date" : a.due < planDate ? "Assignment overdue" : a.due === planDate ? "Assignment due today" : `Assignment due ${relDay(a.due)}`,
+      })
     );
-    const soon = assignments
-      .filter((a) => a.status !== "submitted" && a.due && a.due <= addDays(planDate, 3) && !onList.has(a.id))
-      .sort((a, b) => a.due.localeCompare(b.due))
-      .slice(0, 3)
-      .map((a) =>
-        makeTask({
-          title: `${getSubject(a.subjectId)?.code ?? ""} · ${a.title}`.replace(/^ · /, ""),
-          kind: "custom",
-          subjectId: a.subjectId,
-          assignmentId: a.id,
-          auto: true,
-          why: a.due < planDate ? "Assignment overdue" : a.due === planDate ? "Assignment due today" : `Assignment due ${relDay(a.due)}`,
-        })
-      );
-    today.replaceAuto([...soon, ...fresh]);
-    setPlanMsg((message || `Planned ${fresh.length} question block${fresh.length === 1 ? "" : "s"} for about ${budget} minutes.`) + (soon.length ? ` Plus ${soon.length} assignment${soon.length === 1 ? "" : "s"} due soon.` : ""));
+    today.replaceAuto([...asg, ...fresh]);
+    const qCount = fresh.reduce((n, t) => n + (t.refs?.length ?? 0), 0);
+    setPlanMsg(
+      (message || (fresh.length ? `Planned ${qCount} exam question${qCount === 1 ? "" : "s"} for about ${budget} minutes.` : "No exam questions left to plan.")) +
+        (asg.length ? ` Plus ${asg.length} unfinished assignment${asg.length === 1 ? "" : "s"}.` : "")
+    );
     setPlanning(false);
   };
 

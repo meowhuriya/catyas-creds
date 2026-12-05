@@ -16,12 +16,17 @@ export async function POST(req: NextRequest) {
     const budget = Math.max(20, Math.min(720, Number(body.budgetMin) || 120));
     if (!subjects.length) return NextResponse.json({ error: "No open questions to plan." }, { status: 400 });
 
-    const system = `You are a calm, practical study coach for a first-year B.Tech student. You answer with JSON only.`;
+    const exams = (Array.isArray(body.exams) ? body.exams : []).slice(0, 10) as { name?: string; daysLeft?: number | null }[];
+    const assignments = (Array.isArray(body.assignments) ? body.assignments : []).slice(0, 6) as { title?: string; subject?: string; daysLeft?: number | null }[];
+    const system = `You are a calm, practical study coach for a first-year B.Tech student preparing for her upcoming exams. You answer with JSON only.`;
     const user = `She has about ${budget} minutes of study time for this day. What is still not mastered, per subject and chapter
 (open = questions not mastered yet, weak = scored low before, untried = never attempted, due = questions she already knows that are due for spaced recall today, avgMin = minutes per question, daysLeft = days to that subject's next exam or null):
 ${JSON.stringify(subjects)}
 
-Plan this one day. Split the minutes across subjects and chapters:
+Her upcoming exams: ${JSON.stringify(exams)}
+Her unfinished assignments (they already have their own time slots today, do NOT turn them into blocks, but you may mention the most urgent one in the message): ${JSON.stringify(assignments)}
+
+Plan this one day ONLY for those upcoming exams: every subject above belongs to one of them, nothing else. Split the minutes across subjects and chapters:
 - Closer exams and more weak questions get more time, but never ignore a subject whose exam is very close.
 - Prefer finishing weak and untried questions in a chapter over spreading thin; 2 to 6 blocks in total.
 - count * avgMin over all blocks should add up to roughly ${budget} minutes. Never exceed "open" for a chapter.

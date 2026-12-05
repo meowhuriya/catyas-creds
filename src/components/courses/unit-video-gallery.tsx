@@ -19,6 +19,7 @@ import { formatSecondsToTime, cleanSyllabusTitle, getYoutubeSearchUrl } from "@/
 import { YouTubeThumbnail } from "@/components/courses/youtube-thumbnail";
 import { LinkTopicsModal } from "@/components/courses/link-topics-modal";
 import { useDataStore } from "@/lib/repository";
+import { useLectureStore } from "@/lib/rewards/lecture-rank";
 
 interface UnitVideoGalleryProps {
   course: Course;
@@ -47,6 +48,8 @@ export function UnitVideoGallery({
   className = "",
 }: UnitVideoGalleryProps) {
   const { dataStore, refreshData } = useDataStore();
+  const lec = useLectureStore();
+  const doneByHand = lec.done;
 
   const [activeFilter, setActiveFilter] = React.useState<FilterStatus>("all");
   const [editingLessonForTopics, setEditingLessonForTopics] = React.useState<Lesson | null>(null);
@@ -64,14 +67,14 @@ export function UnitVideoGallery({
     return unitVideos.filter((video) => {
       const prog = progressList.find((p) => p.lessonId === video.id || p.videoId === video.id);
       const percent = prog ? Math.round(prog.percentWatched) : 0;
-      const isCompleted = prog?.isCompleted || percent >= 90;
+      const isCompleted = prog?.isCompleted || percent >= 90 || !!doneByHand[video.id];
 
       if (activeFilter === "not_started") return percent === 0;
       if (activeFilter === "in_progress") return percent > 0 && !isCompleted;
       if (activeFilter === "completed") return isCompleted;
       return true;
     });
-  }, [unitVideos, progressList, activeFilter]);
+  }, [unitVideos, progressList, activeFilter, doneByHand]);
 
   // Counts for filter pills
   const counts = React.useMemo(() => {
@@ -82,7 +85,7 @@ export function UnitVideoGallery({
     for (const v of unitVideos) {
       const prog = progressList.find((p) => p.lessonId === v.id || p.videoId === v.id);
       const percent = prog ? Math.round(prog.percentWatched) : 0;
-      const isDone = prog?.isCompleted || percent >= 90;
+      const isDone = prog?.isCompleted || percent >= 90 || !!doneByHand[v.id];
 
       if (isDone) completed++;
       else if (percent > 0) inProgress++;
@@ -90,7 +93,7 @@ export function UnitVideoGallery({
     }
 
     return { all: unitVideos.length, notStarted, inProgress, completed };
-  }, [unitVideos, progressList]);
+  }, [unitVideos, progressList, doneByHand]);
 
   // Reorder up / down
   const handleMoveOrder = async (lessonId: string, direction: "up" | "down") => {
@@ -270,7 +273,7 @@ export function UnitVideoGallery({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {filteredVideos.map((video, idx) => {
             const prog = progressList.find((p) => p.lessonId === video.id || p.videoId === video.id);
-            const isCompleted = prog?.isCompleted || (prog && prog.percentWatched >= 90);
+            const isCompleted = prog?.isCompleted || (prog && prog.percentWatched >= 90) || !!doneByHand[video.id];
             const percent = prog ? Math.round(prog.percentWatched) : 0;
             const duration = video.durationSeconds
               ? formatSecondsToTime(video.durationSeconds)
@@ -382,6 +385,14 @@ export function UnitVideoGallery({
                         <span>Open Player</span>
                         <span>→</span>
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => lec.setDone(video.id, !doneByHand[video.id])}
+                        title={doneByHand[video.id] ? "Undo: mark as not done" : "Mark this lecture done"}
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${doneByHand[video.id] ? "bg-[#5E7B5B]/15 text-[#5E7B5B]" : "border border-[var(--color-border)] text-[#4B5160] hover:text-[#14161F]"}`}
+                      >
+                        {doneByHand[video.id] ? "Done ✓" : "Mark done"}
+                      </button>
                       {percent > 0 && !isCompleted && (
                         <span className="text-xs tabular-nums text-[#4B5160]">
                           ({percent}%)

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLectureStore } from "@/lib/rewards/lecture-rank";
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -68,6 +69,9 @@ export default function VideoPlayerPage() {
   const [timestamps, setTimestamps] = React.useState<NoteTimestamp[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [isFocusMode, setIsFocusMode] = React.useState(false);
+  /** Only true when YouTube itself refuses to play this video here (creator turned embedding off). */
+  const [blocked, setBlocked] = React.useState(false);
+  const lec = useLectureStore();
 
   // Manual duration modal
   const [showDurationModal, setShowDurationModal] = React.useState(false);
@@ -245,12 +249,16 @@ export default function VideoPlayerPage() {
 
   // Initialize YouTube IFrame Player API
   React.useEffect(() => {
-    if (!lesson || !lesson.canEmbed) return;
+    // Wait until the page (and the player box) is on screen: the lesson arrives a moment before it.
+    if (!lesson || loading || blocked) return;
 
     let isMounted = true;
+    let tries = 0;
 
     const initPlayer = () => {
+      if (!isMounted) return;
       if (!window.YT || !window.YT.Player || !document.getElementById("youtube-player-mount")) {
+        if (tries++ < 40) window.setTimeout(initPlayer, 150); // keep trying for ~6s
         return;
       }
 
@@ -278,6 +286,10 @@ export default function VideoPlayerPage() {
             }
           },
           onStateChange: handlePlayerStateChange,
+          onError: (e: any) => {
+            // 101 / 150: the creator doesn't allow playing it outside YouTube
+            if (isMounted && (e?.data === 101 || e?.data === 150)) setBlocked(true);
+          },
         },
       });
     };
@@ -285,13 +297,13 @@ export default function VideoPlayerPage() {
     if (window.YT && window.YT.Player) {
       initPlayer();
     } else {
-      const tag = document.createElement("script");
-      tag.src = "https://www.youtube.com/iframe_api";
-      const firstScriptTag = document.getElementsByTagName("script")[0];
-      if (firstScriptTag && firstScriptTag.parentNode) {
-        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
       }
       window.onYouTubeIframeAPIReady = initPlayer;
+      initPlayer(); // also polls, in case the API was already loading
     }
 
     return () => {
@@ -305,7 +317,7 @@ export default function VideoPlayerPage() {
         } catch {}
       }
     };
-  }, [lesson?.id, lesson?.canEmbed]);
+  }, [lesson?.id, loading, blocked]);
 
   /**
    * Watch Tracking Algorithm (Strict brief compliance):
@@ -524,7 +536,8 @@ export default function VideoPlayerPage() {
   const currentUnit = modules.find((m) => m.id === currentUnitId);
   const linkedTopics = topics.filter((t) => lesson.linkedTopicIds?.includes(t.id));
   const percentWatched = Math.round(progress?.percentWatched || 0);
-  const isCompleted = progress?.isCompleted || percentWatched >= 90;
+  const manualDone = !!lec.done[lesson.id];
+  const isCompleted = progress?.isCompleted || percentWatched >= 90 || manualDone;
 
   return (
     <div
@@ -699,8 +712,8 @@ export default function VideoPlayerPage() {
                 : "relative aspect-video w-full overflow-hidden rounded-[10px] border border-[var(--color-border)] bg-black shadow-sm"
             }
           >
-            {lesson.canEmbed ? (
-              <div id="youtube-player-mount" className="h-full w-full" />
+            {!blocked ? (
+              <div className="h-full w-full [&_iframe]:h-full [&_iframe]:w-full"><div id="youtube-player-mount" className="h-full w-full" /></div>
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center bg-[var(--color-surface)] text-[var(--color-ink)]">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 mb-3">
@@ -815,10 +828,18 @@ export default function VideoPlayerPage() {
                     <span className="hidden sm:inline ml-1 text-xs">Delete</span>
                   </Button>
 
+                  <button
+                    type="button"
+                    onClick={() => lec.setDone(lesson.id, !manualDone)}
+                    title={manualDone ? "Undo: mark as not done" : "Mark this lecture done (watched in class, on YouTube, anywhere)"}
+                    className={manualDone ? "rounded-full border border-[#1F7A4D]/30 px-2.5 py-1 text-xs font-semibold text-[#1F7A4D] hover:bg-[#1F7A4D]/10" : "rounded-full bg-[var(--color-accent)] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"}
+                  >
+                    {manualDone ? "Undo done" : "Mark lecture done"}
+                  </button>
                   {isCompleted ? (
                     <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1F7A4D]/15 text-[#1F7A4D] text-xs font-bold border border-[#1F7A4D]/30">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Completed (90%+)</span>
+                      <span>{manualDone && !(progress?.isCompleted || percentWatched >= 90) ? "Done" : "Completed (90%+)"}</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--color-surface-muted)] text-[var(--color-ink)] text-xs font-semibold border border-[var(--color-border)]">
