@@ -19,6 +19,7 @@ import {
   FlaskConical,
   ClipboardCheck,
   NotebookPen,
+  Moon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export function MobileTabBar() {
   ];
 
   const moreItems = [
+    { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },
     { label: "Certificates", href: "/certificates", icon: Award },
     { label: "Research & Lab", href: "/research", icon: FlaskConical },

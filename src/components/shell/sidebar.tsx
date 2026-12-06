@@ -23,6 +23,7 @@ import {
   ClipboardList,
   NotebookPen,
   Medal,
+  Moon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
@@ -44,6 +45,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Exams", href: "/prep", icon: Target },
       { label: "Assignments", href: "/assignments", icon: ClipboardList },
       { label: "Focus", href: "/focus", icon: Timer },
+      { label: "Namaz & Quran", href: "/deen", icon: Moon },
     ],
   },
   {
