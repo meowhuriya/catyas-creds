@@ -49,6 +49,7 @@ export const SYNCED_KEYS = [
   "vc_mock_pattern_v1",
   "vc_lectures_v1",
   "vc_deen_v1",
+  "vc_marks_v1",
 ] as const;
 
 /**
@@ -69,6 +70,7 @@ export const USER_PRIVATE_KEYS = new Set<string>([
   "vc_mocks_v1",
   "vc_lectures_v1",
   "vc_deen_v1",
+  "vc_marks_v1",
 ]);
 
 export const SYNC_OWNER_KEY = "valeria_cloud_sync_owner_uid";
