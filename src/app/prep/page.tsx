@@ -6,6 +6,7 @@ import { ChevronDown, FileQuestion, Plus, Target, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExamCard, ExamForm } from "@/components/notes/exam-panel";
 import { SeasonPlanner } from "@/components/prep/season-planner";
+import { FinalsPlanCard } from "@/components/prep/finals-plan-card";
 import { daysLeft, useExams } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 
@@ -29,6 +30,8 @@ export default function ExamPrepHub() {
           <Plus className="h-4 w-4" /> New exam
         </Button>
       </header>
+
+      <FinalsPlanCard />
 
       {upcoming.length === 0 && (
         <section className="grid gap-3 sm:grid-cols-3">
