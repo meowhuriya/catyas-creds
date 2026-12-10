@@ -87,7 +87,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   // Route protection in Real Mode
   React.useEffect(() => {
     if (!authLoading && isRealMode) {
-      const isPublicRoute = pathname === "/login" || pathname?.startsWith("/verify");
+      const isPublicRoute = pathname === "/login" || pathname?.startsWith("/verify") || pathname === "/class";
       if (!firebaseUser && !isPublicRoute) {
         router.push("/login");
       }
@@ -111,8 +111,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Public verification route bypasses auth checks and app shell
-  if (pathname?.startsWith("/verify")) {
+  // Public verification route and the class board bypass auth checks and the app shell
+  if (pathname?.startsWith("/verify") || pathname === "/class") {
     return <>{children}</>;
   }
 
