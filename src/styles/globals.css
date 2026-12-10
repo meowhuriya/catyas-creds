@@ -3091,7 +3091,11 @@ html[data-theme="pearl"] body::after,
 html[data-theme="pearl"] body::before { display: none !important; }
 
 /* Page titles: editorial serif. Everything else stays Inter Tight / Inter. */
-html[data-theme] h1 {
+html[data-theme] h1,
+html[data-theme] h1.font-heading,
+html[data-theme] h1.font-serif,
+html[data-theme] h1.font-display,
+html[data-theme] h1[class] {
   font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif !important;
   font-weight: 400 !important;
   letter-spacing: -0.012em !important;
