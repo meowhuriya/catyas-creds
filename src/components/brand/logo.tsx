@@ -1,10 +1,10 @@
 import React from "react";
+import { Ladybug } from "@/components/brand/ladybug";
 
 export function LogoMark({ size = 32, className = "" }: { size?: number; className?: string }) {
   return (
     <div style={{ width: size, height: size }} className={`vc-logo relative shrink-0 ${className}`} aria-label="Valeria's Creds">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/butterfly-real-180.png" alt="Valeria's Creds butterfly" width={size} height={size} className="h-full w-full select-none object-contain" draggable={false} />
+      <Ladybug size={size} title="Valeria's Creds" className="h-full w-full" />
     </div>
   );
 }
@@ -24,17 +24,15 @@ export function Wordmark({
   return (
     <div className={`flex flex-col leading-none ${className}`}>
       <span
-        className={`font-display font-semibold tracking-[-0.02em] text-[var(--color-ink)] ${
-          isSmall ? "text-[15px]" : isLarge ? "text-2xl" : "text-lg"
-        }`}
+        className={`tracking-[-0.01em] text-[var(--color-ink)] ${isSmall ? "text-[19px]" : isLarge ? "text-[30px]" : "text-[23px]"}`}
+        style={{ fontFamily: '"Instrument Serif", Georgia, serif', lineHeight: 1 }}
       >
-        Valeria's Creds
+        Valeria&apos;s <span style={{ fontStyle: "italic", color: "var(--accent)" }}>Creds</span>
       </span>
       {showTagline && (
         <span
-          className={`font-sans font-medium text-[var(--ink-faint)] ${
-            isSmall ? "text-[11px] mt-0.5" : isLarge ? "text-[13px] mt-1" : "text-[12px] mt-0.5"
-          }`}
+          className={`font-sans font-semibold uppercase tracking-[0.18em] ${isSmall ? "text-[9px] mt-1" : isLarge ? "text-[11px] mt-1.5" : "text-[10px] mt-1"}`}
+          style={{ color: "var(--gold, #B98A2E)" }}
         >
           Learning portal
         </span>

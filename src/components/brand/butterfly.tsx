@@ -1,30 +1,11 @@
-import * as React from "react";
+"use client";
 
-/** Crystal glass butterfly (brand mark). `flap` adds a gentle float. */
-export function Butterfly({
-  size = 64,
-  className = "",
-  flap = false,
-}: {
-  size?: number;
-  className?: string;
-  glow?: boolean;
-  flap?: boolean;
-  slow?: boolean;
-}) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/brand/butterfly-real-512.png"
-      alt=""
-      aria-hidden
-      width={size}
-      height={size}
-      draggable={false}
-      className={`select-none object-contain ${flap ? "vc-float" : ""} ${className}`}
-      style={{ width: size, height: size }}
-    />
-  );
+import * as React from "react";
+import { Ladybug, ladybugSvg } from "@/components/brand/ladybug";
+
+/** The brand mark (now the Valeria's Creds ladybug). Kept under the old name so older screens keep working. */
+export function Butterfly({ size = 64, className = "", flap = false }: { size?: number; className?: string; glow?: boolean; flap?: boolean; slow?: boolean }) {
+  return <Ladybug size={size} float={flap} className={className} />;
 }
 
 /** Small accent dot. */
@@ -32,7 +13,7 @@ export function Diamond({ className = "" }: { className?: string }) {
   return <span aria-hidden className={`inline-block h-1.5 w-1.5 rounded-full bg-[var(--color-eyebrow)] ${className}`} />;
 }
 
-/** Kept for compatibility with the (now removed) click effects layer. */
+/** Markup of the mark for non-React places (click effects). */
 export function butterflySvg(_color: string, size: number) {
-  return `<img src="/brand/butterfly-real-512.png" width="${size}" height="${size}" alt="" />`;
+  return ladybugSvg(size, `fx${Math.random().toString(36).slice(2, 8)}`);
 }

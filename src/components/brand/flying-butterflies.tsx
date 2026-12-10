@@ -17,7 +17,7 @@ export function FlyingButterflies() {
         <span key={i} className={`vc-fly vc-fly-${f.path} absolute`} style={{ top: f.top, left: f.left, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/butterfly-real-180.png"
+            src="/brand/ladybug-180.png"
             alt=""
             draggable={false}
             className="vc-flap h-full w-full select-none object-contain opacity-90 drop-shadow-[0_4px_8px_rgba(20,17,31,0.25)]"

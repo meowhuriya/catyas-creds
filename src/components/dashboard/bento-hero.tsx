@@ -1,5 +1,6 @@
 "use client";
 
+import { Ladybug } from "@/components/brand/ladybug";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, Play } from "lucide-react";
@@ -103,14 +104,7 @@ export function BentoHero({
 
         <div className="relative mx-auto hidden h-[290px] w-[290px] items-center justify-center md:flex">
           <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/butterfly-real-512.png"
-            alt=""
-            aria-hidden
-            draggable={false}
-            className="pro-butterfly relative mx-auto h-[250px] w-[250px] select-none drop-shadow-[0_16px_24px_rgba(20,17,31,0.22)]"
-          />
+          <Ladybug size={230} float className="relative mx-auto drop-shadow-[0_18px_26px_rgba(17,17,20,0.25)]" />
         </div>
       </div>
     </section>

@@ -3043,3 +3043,210 @@ body button.rounded-control.border { border-radius: 999px; }
 @keyframes vcOrbRise { 0% { transform: translateY(40px) scale(.6); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
 .vc-orb-rise { animation: vcOrbRise 1.1s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .vc-orb-float, .vc-orb-flap-l, .vc-orb-flap-r, .vc-orb-pop, .vc-orb-rise { animation: none; } }
+
+/* =========================================================================
+   SCARLET — the Valeria's Creds look (Dec 2026). Supersedes every layer above.
+   Professional: warm paper, ink type, one ladybug-red accent, a touch of gold.
+   Editorial serif page titles, crisp white cards, no colour fog.
+   ========================================================================= */
+:root {
+  --gold: #B98A2E;
+  --gold-soft: rgba(185, 138, 46, 0.14);
+  --paper: #F6F4EF;
+  --accent: #C8102E;
+  --accent-rgb: 200 16 46;
+  --accent-2: #E5384E;
+  --accent-3: #B98A2E;
+  --accent-light: #F3A3AE;
+  --accent-soft: rgb(200 16 46 / 0.08);
+}
+html[data-theme="pearl"] {
+  --color-bg: #F6F4EF;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1EEE7;
+  --color-border: #E6E1D7;
+  --color-border-secondary: #D8D2C5;
+  --color-ink: #16151A;
+  --color-ink-muted: #67646E;
+  --color-secondary: #3D3B44;
+  --color-success: #2E7D57;
+  --color-warning: #B7791F;
+  --color-danger: #C8102E;
+  --color-info: #2F6690;
+  --ink-faint: #9B97A0;
+  --wash: rgba(22, 21, 26, 0.035);
+  --hair: #E6E1D7;
+  --hair-strong: #CFC8B8;
+  --orb-a: rgb(var(--accent-rgb) / 0.10);
+  --orb-b: rgba(185, 138, 46, 0.08);
+  --banner-ink: #16151A;
+  --banner-muted: #67646E;
+  --banner-line: #E6E1D7;
+}
+html[data-theme="pearl"] body {
+  background: #F6F4EF !important;
+  color: #16151A !important;
+}
+html[data-theme="pearl"] body::after,
+html[data-theme="pearl"] body::before { display: none !important; }
+
+/* Page titles: editorial serif. Everything else stays Inter Tight / Inter. */
+html[data-theme] h1 {
+  font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.012em !important;
+  text-transform: none !important;
+  line-height: 1.08 !important;
+}
+html[data-theme] h1 { font-size-adjust: 0.5; }
+html[data-theme="pearl"] .eyebrow-label { color: var(--gold) !important; letter-spacing: 0.14em !important; font-weight: 600 !important; text-transform: uppercase; }
+
+/* Cards: white, warm hairline, soft lift */
+html[data-theme="pearl"] .bg-app-surface,
+html[data-theme="pearl"] .academic-card,
+html[data-theme="pearl"] .rounded-card,
+html[data-theme="pearl"] [class*="bg-[#FBF6EC]"],
+html[data-theme="pearl"] .bg-white,
+html[data-theme="pearl"] .vc-tile {
+  background-color: #FFFFFF !important;
+  border-color: #E6E1D7 !important;
+  box-shadow: 0 1px 1px rgba(22, 21, 26, 0.03), 0 6px 18px -12px rgba(22, 21, 26, 0.14) !important;
+}
+html[data-theme="pearl"] .vc-tile { background: #FFFFFF !important; border: 1px solid #E6E1D7 !important; border-radius: 14px !important; }
+html[data-theme="pearl"] .vc-tile:hover {
+  border-color: #D8D2C5 !important;
+  box-shadow: 0 1px 1px rgba(22, 21, 26, 0.03), 0 14px 30px -18px rgba(22, 21, 26, 0.22) !important;
+}
+html[data-theme] .vc-tile::after { background: none !important; }
+html[data-theme="pearl"] .bg-app-surface-muted { background-color: #F1EEE7 !important; }
+html[data-theme="pearl"] .pro-hero {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E1D7 !important;
+  box-shadow: 0 1px 1px rgba(22, 21, 26, 0.03), 0 24px 50px -36px rgba(22, 21, 26, 0.3) !important;
+}
+html[data-theme="pearl"] .pro-icon-tile { background: linear-gradient(145deg, #FFFFFF, #F6F1E6) !important; }
+
+/* Chrome */
+html[data-theme="pearl"] header.vc-topbar {
+  background-color: rgba(246, 244, 239, 0.86) !important;
+  border: 1px solid #E6E1D7 !important;
+}
+html[data-theme="pearl"] input,
+html[data-theme="pearl"] select,
+html[data-theme="pearl"] textarea { border-color: #DCD6CA !important; color: #16151A !important; }
+html[data-theme="pearl"] aside nav a[data-active="true"],
+html[data-theme="pearl"] aside nav a.is-active {
+  background: #FFFFFF !important;
+  box-shadow: inset 2px 0 0 var(--accent), 0 1px 2px rgba(22, 21, 26, 0.06), inset 0 0 0 1px #E6E1D7 !important;
+  color: #16151A !important;
+}
+html[data-theme="pearl"] aside nav a:not([data-active="true"]) { color: #67646E !important; }
+
+/* One solid red: no gradients on buttons or accent fills */
+html[data-theme] .vc-btn-primary,
+html[data-theme] .btn-primary,
+html[data-theme] [class*="bg-[#C93A55]"],
+html[data-theme] [class*="bg-[#D9485F]"],
+html[data-theme] .bg-app-accent {
+  background-image: none !important;
+  background-color: var(--accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 16px -10px rgb(var(--accent-rgb) / 0.7) !important;
+}
+html[data-theme] .vc-btn-primary:hover,
+html[data-theme] .btn-primary:hover { filter: brightness(0.94); }
+.pro-name-gradient,
+html[data-theme="clove"] .pro-name-gradient {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: var(--accent) !important;
+  -webkit-text-fill-color: var(--accent) !important;
+  font-style: italic;
+}
+html[data-theme] .vc-iri-text {
+  background: none !important;
+  color: var(--accent) !important;
+  -webkit-text-fill-color: var(--accent) !important;
+}
+html[data-theme] .vc-iri-line { background: linear-gradient(90deg, transparent, var(--gold), transparent) !important; opacity: .5 !important; }
+::selection { background: rgb(var(--accent-rgb) / 0.18); }
+
+/* The ladybug floats gently */
+.vc-bug-float { animation: vcBugFloat 6.5s ease-in-out infinite; transform-origin: 50% 70%; }
+@keyframes vcBugFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .vc-bug-float { animation: none !important; } }
+
+/* ---------- Dark: ink ---------- */
+html[data-theme="clove"],
+html.dark[data-theme="clove"],
+html[data-theme="clove"][data-accent],
+html.dark[data-theme="clove"][data-accent] {
+  --color-bg: #0F0E11;
+  --color-surface: #17161A;
+  --color-surface-muted: #1E1D22;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-secondary: rgba(255, 255, 255, 0.14);
+  --color-ink: #F4F2EE;
+  --color-ink-muted: #A09CA6;
+  --color-secondary: #D4D0D8;
+  --color-accent: var(--accent-2);
+  --color-accent-hover: var(--accent);
+  --color-crimson: var(--accent-2);
+  --color-eyebrow: #D9B36A;
+  --color-success: #4CC08A;
+  --color-warning: #E0A448;
+  --color-danger: #F05A6B;
+  --color-info: #6FA8D6;
+  --ink-faint: rgba(255, 255, 255, 0.34);
+  --hair: rgba(255, 255, 255, 0.09);
+  --hair-strong: rgba(255, 255, 255, 0.2);
+  --orb-a: rgb(var(--accent-rgb) / 0.16);
+  --orb-b: rgba(185, 138, 46, 0.08);
+  --gold: #D9B36A;
+}
+html.dark[data-theme="clove"] body,
+html[data-theme="clove"] body {
+  background: #0F0E11 !important;
+  color: #F4F2EE !important;
+}
+html.dark[data-theme="clove"] body::before,
+html[data-theme="clove"] body::before,
+html.dark[data-theme="clove"] body::after,
+html[data-theme="clove"] body::after { display: none !important; }
+html[data-theme="clove"] h2,
+html[data-theme="clove"] h3,
+html[data-theme="clove"] h4,
+html[data-theme="clove"] .font-heading,
+html[data-theme="clove"] .font-serif {
+  font-family: var(--font-display), "Inter Tight", system-ui, sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: -0.015em !important;
+}
+html[data-theme="clove"] .bg-app-surface,
+html[data-theme="clove"] .academic-card,
+html[data-theme="clove"] .rounded-card,
+html[data-theme="clove"] [class*="bg-[#FBF6EC]"],
+html[data-theme="clove"] .bg-white,
+html[data-theme="clove"] .vc-tile {
+  background-color: #17161A !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -30px rgba(0, 0, 0, 0.8) !important;
+}
+html[data-theme="clove"] .vc-tile { background: #17161A !important; border: 1px solid rgba(255, 255, 255, 0.08) !important; border-radius: 14px !important; clip-path: none !important; }
+html[data-theme="clove"] .vc-tile:hover { border-color: rgba(255, 255, 255, 0.14) !important; }
+html[data-theme="clove"] [role="dialog"] { background-color: #17161A !important; border-color: rgba(255, 255, 255, 0.1) !important; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.9) !important; }
+html[data-theme="clove"] aside nav a[data-active="true"],
+html[data-theme="clove"] .vc-nav[data-active="true"] {
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: inset 2px 0 0 var(--accent-2) !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="clove"] .eyebrow-label { color: #D9B36A !important; }
+html[data-theme="clove"] [class*="text-[#C93A55]"],
+html[data-theme="clove"] [class*="text-[#A82E46]"],
+html[data-theme="clove"] [class*="text-[#D9485F]"],
+html[data-theme="clove"] [class*="text-[#F48FA0]"] { color: var(--accent-2) !important; }
+html[data-theme="clove"] .pro-hero { background: #17161A !important; border: 1px solid rgba(255, 255, 255, 0.08) !important; }

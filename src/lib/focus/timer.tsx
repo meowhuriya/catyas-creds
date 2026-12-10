@@ -79,7 +79,7 @@ function chime(kind: "bloom" | "nudge" = "bloom") {
 function notify(title: string, body: string) {
   try {
     if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
-      new Notification(title, { body, icon: "/brand/butterfly-real-180.png" });
+      new Notification(title, { body, icon: "/brand/ladybug-180.png" });
     }
   } catch {}
 }

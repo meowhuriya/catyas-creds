@@ -171,7 +171,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Butterfly Logo */}
+        {/* Ladybug logo */}
         <div className="flex justify-center">
           <LogoMark size={76} />
         </div>
