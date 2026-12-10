@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallNudge, PwaSetup } from "@/components/shell/pwa";
 import { FocusTimerProvider } from "@/lib/focus/timer";
 import { MiniTimer } from "@/components/focus/mini-timer";
 import * as React from "react";
@@ -186,6 +187,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
+          <InstallNudge />
+
           <div key={pathname} className="fade-up space-y-4">
             {children}
           </div>
@@ -203,6 +206,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
       <TiltFx />
       <MiniTimer />
+      <PwaSetup />
 
       {/* Mobile Bottom Tab Bar */}
       <MobileTabBar />

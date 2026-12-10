@@ -1,11 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@/styles/globals.css";
 import { DataStoreProvider } from "@/lib/repository";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider } from "@/lib/theme/theme-context";
 import { AppShell } from "@/components/shell/app-shell";
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F4EF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F0E11" },
+  ],
+};
+
 export const metadata: Metadata = {
+  applicationName: "Valeria's Creds",
+  appleWebApp: { capable: true, title: "Valeria's Creds", statusBarStyle: "default" },
   title: "Valeria's Creds — Academic Learning Portal",
   authors: [{ name: "Sayeeda Huriya Fatima" }],
   creator: "Sayeeda Huriya Fatima",

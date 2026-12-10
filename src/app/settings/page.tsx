@@ -1,5 +1,6 @@
 "use client";
 import { StudyBackup } from "@/components/shell/study-backup";
+import { InstallAppCard } from "@/components/shell/pwa";
 
 import * as React from "react";
 import { useDataStore } from "@/lib/repository";
@@ -1105,6 +1106,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      <InstallAppCard />
       <StudyBackup />
 
       {/* 6. Data Backup, Restore & Reset */}
