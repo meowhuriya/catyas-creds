@@ -95,7 +95,7 @@ export default function HomePage() {
           </div>
           <div className="relative mx-auto hidden h-[180px] w-[180px] items-center justify-center md:flex">
             <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
-            <FlowerMark variant="bloom" size={150} className="vc-bloom-sway relative mx-auto drop-shadow-[0_14px_22px_rgba(194,24,91,0.18)]" />
+            <FlowerMark variant="bloom" size={150} className="vc-bloom-sway relative mx-auto drop-shadow-[0_10px_18px_rgba(194,24,91,0.12)]" />
           </div>
         </div>
       </section>

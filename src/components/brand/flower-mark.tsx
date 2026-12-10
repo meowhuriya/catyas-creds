@@ -1,32 +1,34 @@
 "use client";
 
 /**
- * The Valeria's Creds mark: a sakura blossom. Original design, (c) 2026 Sayeeda Huriya Fatima.
- * "tile"  = pink sakura on a dark tile (logo, app icon, favicon)
- * "bloom" = pink sakura with a rose heart (large, on light backgrounds)
+ * The Valeria's Creds mark: a little red ladybug resting on a sakura blossom. Flat and minimal.
+ * Original design, (c) 2026 Sayeeda Huriya Fatima.
  */
 import * as React from "react";
 
-const PETAL = "M0 -4.5 C -9.5 -8.5 -11.5 -20.5 -5.2 -26.5 L 0 -22.2 L 5.2 -26.5 C 11.5 -20.5 9.5 -8.5 0 -4.5 Z";
-const ANGLES = [0, 72, 144, 216, 288];
-
-function sakura(petal: string, vein: string, heart: string, stamen: string): string {
-  const petals = ANGLES.map((a) => `<g transform="rotate(${a})"><path d="${PETAL}" fill="${petal}"/><path d="M0 -7 L 0 -15" stroke="${vein}" stroke-width="1.1" stroke-linecap="round"/></g>`).join("");
-  const stamens = ANGLES.map((a) => `<circle cx="${(Math.sin((a * Math.PI) / 180) * 7.2).toFixed(2)}" cy="${(-Math.cos((a * Math.PI) / 180) * 7.2).toFixed(2)}" r="1.15" fill="${stamen}"/>`).join("");
-  return `${petals}<circle r="4.6" fill="${heart}"/>${stamens}`;
+const PETAL = "M0 -3.6 C -9.6 -7.6 -12 -19.6 -5.4 -26 L 0 -21.8 L 5.4 -26 C 12 -19.6 9.6 -7.6 0 -3.6 Z";
+const A5 = [0, 72, 144, 216, 288];
+/** Inner SVG (viewBox 0 0 64 64): a ladybug resting on a sakura, flat and minimal. */
+export function markInner(_id = "vc"): string {
+  return `
+<g transform="translate(29 35)">
+  ${A5.map((a) => `<path d="${PETAL}" transform="rotate(${a})" fill="#F6B4C8"/>`).join("")}
+  <circle r="4.2" fill="#E0567F"/>
+</g>
+<g transform="translate(46 18) rotate(30)">
+  <path d="M-4.2 -6.6 A4.2 3.6 0 0 1 4.2 -6.6 Z" fill="#1A1418"/>
+  <circle r="8" fill="#D7263D"/>
+  <path d="M0 -8 V8" stroke="#1A1418" stroke-width="1.3"/>
+  <g fill="#1A1418"><circle cx="-3.9" cy="-2.2" r="1.6"/><circle cx="3.9" cy="-2.2" r="1.6"/><circle cx="-3.7" cy="3.6" r="1.4"/><circle cx="3.7" cy="3.6" r="1.4"/></g>
+</g>`;
 }
+export const markSvg = (s: number, id = "vc"): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${s}" height="${s}">${markInner(id)}</svg>`;
+
 
 export type MarkVariant = "tile" | "bloom";
+export const flowerSvg = (size: number, _variant: MarkVariant = "tile"): string => markSvg(size);
 
-export function flowerInner(variant: MarkVariant = "tile"): string {
-  if (variant === "bloom") return `<g transform="translate(32 33.5) scale(1.08)">${sakura("#F4A3BE", "#E57A9E", "#C2185B", "#C2185B")}</g>`;
-  return `<rect x="2" y="2" width="60" height="60" rx="15" fill="#1A1418"/><g transform="translate(32 33.2) scale(.86)">${sakura("#F7B3C8", "#E07A9E", "#FFE3EC", "#FFE3EC")}</g>`;
-}
-
-export const flowerSvg = (size: number, variant: MarkVariant = "tile"): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${flowerInner(variant)}</svg>`;
-
-export function FlowerMark({ size = 32, variant = "tile", className = "", title }: { size?: number; variant?: MarkVariant; className?: string; title?: string }) {
+export function FlowerMark({ size = 32, className = "", title }: { size?: number; variant?: MarkVariant; className?: string; title?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -35,8 +37,8 @@ export function FlowerMark({ size = 32, variant = "tile", className = "", title 
       role={title ? "img" : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
-      className={`shrink-0 select-none ${className}`}
-      dangerouslySetInnerHTML={{ __html: flowerInner(variant) }}
+      className={`shrink-0 select-none overflow-visible ${className}`}
+      dangerouslySetInnerHTML={{ __html: markInner() }}
     />
   );
 }
