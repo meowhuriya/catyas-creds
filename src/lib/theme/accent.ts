@@ -3,7 +3,7 @@
 export type ThemeMode = "light" | "dark";
 
 export const ACCENTS: { id: string; label: string; hex: string }[] = [
-  { id: "ladybug", label: "Ladybug red", hex: "#C8102E" },
+  { id: "sakura", label: "Sakura rose", hex: "#D23F72" },
   { id: "violet", label: "Violet", hex: "#7C3AED" },
   { id: "rose", label: "Rose", hex: "#E11D48" },
   { id: "pink", label: "Pink", hex: "#DB2777" },
@@ -14,9 +14,9 @@ export const ACCENTS: { id: string; label: string; hex: string }[] = [
   { id: "graphite", label: "Graphite", hex: "#475569" },
 ];
 
-export const DEFAULT_ACCENT = "#C8102E";
-/** The old default: anyone still on it moves to the new ladybug red. */
-export const OLD_DEFAULT_ACCENT = "#7C3AED";
+export const DEFAULT_ACCENT = "#D23F72";
+/** Earlier defaults: anyone still on one moves to sakura rose. */
+export const OLD_DEFAULT_ACCENTS = ["#7C3AED", "#C8102E"];
 export const MODE_KEY = "vc_mode";
 export const ACCENT_KEY = "vc_accent";
 export const ACCENT_VARS_KEY = "vc_accent_vars";

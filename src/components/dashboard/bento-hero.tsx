@@ -1,6 +1,6 @@
 "use client";
 
-import { Ladybug } from "@/components/brand/ladybug";
+import { FlowerMark } from "@/components/brand/flower-mark";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, Play } from "lucide-react";
@@ -104,7 +104,7 @@ export function BentoHero({
 
         <div className="relative mx-auto hidden h-[290px] w-[290px] items-center justify-center md:flex">
           <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
-          <Ladybug size={230} float className="relative mx-auto drop-shadow-[0_18px_26px_rgba(17,17,20,0.25)]" />
+          <FlowerMark variant="bloom" size={220} className="vc-bloom-sway relative mx-auto drop-shadow-[0_14px_22px_rgba(194,24,91,0.18)]" />
         </div>
       </div>
     </section>

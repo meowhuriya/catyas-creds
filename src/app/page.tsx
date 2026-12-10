@@ -1,6 +1,6 @@
 "use client";
 
-import { Ladybug } from "@/components/brand/ladybug";
+import { FlowerMark } from "@/components/brand/flower-mark";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ClipboardList, NotebookPen, Plus, Target, Timer, Trophy } from "lucide-react";
@@ -95,7 +95,7 @@ export default function HomePage() {
           </div>
           <div className="relative mx-auto hidden h-[180px] w-[180px] items-center justify-center md:flex">
             <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
-            <Ladybug size={150} float className="relative mx-auto drop-shadow-[0_18px_26px_rgba(17,17,20,0.25)]" />
+            <FlowerMark variant="bloom" size={150} className="vc-bloom-sway relative mx-auto drop-shadow-[0_14px_22px_rgba(194,24,91,0.18)]" />
           </div>
         </div>
       </section>

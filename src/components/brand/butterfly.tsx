@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Ladybug, ladybugSvg } from "@/components/brand/ladybug";
+import { FlowerMark, flowerSvg } from "@/components/brand/flower-mark";
 
-/** The brand mark (now the Valeria's Creds ladybug). Kept under the old name so older screens keep working. */
-export function Butterfly({ size = 64, className = "", flap = false }: { size?: number; className?: string; glow?: boolean; flap?: boolean; slow?: boolean }) {
-  return <Ladybug size={size} float={flap} className={className} />;
+/** The brand mark (now the Valeria's Creds sakura). Kept under the old name so older screens keep working. */
+export function Butterfly({ size = 64, className = "" }: { size?: number; className?: string; glow?: boolean; flap?: boolean; slow?: boolean }) {
+  return <FlowerMark variant="bloom" size={size} className={className} />;
 }
 
 /** Small accent dot. */
@@ -15,5 +15,5 @@ export function Diamond({ className = "" }: { className?: string }) {
 
 /** Markup of the mark for non-React places (click effects). */
 export function butterflySvg(_color: string, size: number) {
-  return ladybugSvg(size, `fx${Math.random().toString(36).slice(2, 8)}`);
+  return flowerSvg(size, "bloom");
 }

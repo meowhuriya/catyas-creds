@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { onCloudSyncUpdate } from "@/lib/cloud-sync/synced-storage";
-import { ACCENT_KEY, DEFAULT_ACCENT, OLD_DEFAULT_ACCENT, MODE_KEY, ThemeMode, applyAppearance, isHex } from "./accent";
+import { ACCENT_KEY, DEFAULT_ACCENT, OLD_DEFAULT_ACCENTS, MODE_KEY, ThemeMode, applyAppearance, isHex } from "./accent";
 
 // Kept for older imports. "pearl" = light, "clove" = dark; the rest map to dark.
 export type AppTheme = "pearl" | "clove" | "strawberry" | "obsidian" | "harvard" | "heritage";
@@ -33,7 +33,7 @@ function readSaved(): { mode: ThemeMode; accent: string } {
   try {
     const m = localStorage.getItem(MODE_KEY);
     const a = localStorage.getItem(ACCENT_KEY);
-    return { mode: m === "dark" ? "dark" : "light", accent: isHex(a) && a.toUpperCase() !== OLD_DEFAULT_ACCENT ? a : DEFAULT_ACCENT };
+    return { mode: m === "dark" ? "dark" : "light", accent: isHex(a) && !OLD_DEFAULT_ACCENTS.includes(a.toUpperCase()) ? a : DEFAULT_ACCENT };
   } catch {
     return { mode: "light", accent: DEFAULT_ACCENT };
   }

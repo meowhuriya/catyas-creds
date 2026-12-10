@@ -1,10 +1,10 @@
 import React from "react";
-import { Ladybug } from "@/components/brand/ladybug";
+import { FlowerMark } from "@/components/brand/flower-mark";
 
 export function LogoMark({ size = 32, className = "" }: { size?: number; className?: string }) {
   return (
     <div style={{ width: size, height: size }} className={`vc-logo relative shrink-0 ${className}`} aria-label="Valeria's Creds">
-      <Ladybug size={size} title="Valeria's Creds" className="h-full w-full" />
+      <FlowerMark size={size} title="Valeria's Creds" className="h-full w-full" />
     </div>
   );
 }
@@ -24,15 +24,13 @@ export function Wordmark({
   return (
     <div className={`flex flex-col leading-none ${className}`}>
       <span
-        className={`tracking-[-0.01em] text-[var(--color-ink)] ${isSmall ? "text-[19px]" : isLarge ? "text-[30px]" : "text-[23px]"}`}
-        style={{ fontFamily: '"Instrument Serif", Georgia, serif', lineHeight: 1 }}
+        className={`font-display font-semibold tracking-[-0.02em] text-[var(--color-ink)] ${isSmall ? "text-[15px]" : isLarge ? "text-2xl" : "text-lg"}`}
       >
-        Valeria&apos;s <span style={{ fontStyle: "italic", color: "var(--accent)" }}>Creds</span>
+        Valeria&apos;s Creds
       </span>
       {showTagline && (
         <span
-          className={`font-sans font-semibold uppercase tracking-[0.18em] ${isSmall ? "text-[9px] mt-1" : isLarge ? "text-[11px] mt-1.5" : "text-[10px] mt-1"}`}
-          style={{ color: "var(--gold, #B98A2E)" }}
+          className={`font-sans font-medium text-[var(--color-ink-muted)] ${isSmall ? "text-[11px] mt-0.5" : isLarge ? "text-[13px] mt-1" : "text-[12px] mt-0.5"}`}
         >
           Learning portal
         </span>
