@@ -1,5 +1,7 @@
 # Valeria’s Creds — University-Grade Academic Learning Portal
 
+> **© 2026 Sayeeda Huriya Fatima. All rights reserved.** Valeria's Creds is an original work created and owned by Sayeeda Huriya Fatima. This is proprietary software: no part of it may be copied, reproduced, redistributed or used to create derivative works without her prior written permission. See [LICENSE](./LICENSE).
+
 > **LEARNING PORTAL**  
 > An autonomous, collegiate-grade learning portal for one student. Students curate YouTube video lectures into credit-bearing academic courses, verify real watched seconds, master syllabus competencies, complete graded classwork under strict rubrics, track SGPA & CGPA, and issue verifiable academic transcripts.
 

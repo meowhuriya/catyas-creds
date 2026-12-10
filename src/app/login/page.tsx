@@ -243,6 +243,10 @@ export default function LoginPage() {
           <ShieldCheck className="h-3.5 w-3.5 text-[#5E7B5B]" />
           <span>Curricular records encrypted and isolated to your Google account</span>
         </div>
+        <p className="text-[10px] leading-snug text-[#4B5160] dark:text-[#CFC8BB]">
+          © 2026 Sayeeda Huriya Fatima. All rights reserved. Valeria&apos;s Creds is an original work created and owned by Sayeeda Huriya Fatima.{" "}
+          <a href="/legal" className="underline underline-offset-2">Ownership &amp; terms</a>
+        </p>
       </div>
     </div>
   );

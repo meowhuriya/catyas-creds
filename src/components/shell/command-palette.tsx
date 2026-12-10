@@ -16,7 +16,6 @@ import {
   Moon,
   Sun,
   Search,
-  FlaskConical,
   ClipboardCheck,
   Target,
 } from "lucide-react";
@@ -106,13 +105,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               >
                 <ClipboardCheck className="h-4 w-4 text-app-ink-muted" />
                 <span>Assignments</span>
-              </Command.Item>
-              <Command.Item
-                onSelect={() => runCommand(() => router.push("/research"))}
-                className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-control text-app-ink cursor-pointer hover:bg-app-surface-muted aria-selected:bg-app-surface-muted"
-              >
-                <FlaskConical className="h-4 w-4 text-app-ink-muted" />
-                <span>Research & Lab</span>
               </Command.Item>
               <Command.Item
                 onSelect={() => runCommand(() => router.push("/certificates"))}

@@ -87,7 +87,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   // Route protection in Real Mode
   React.useEffect(() => {
     if (!authLoading && isRealMode) {
-      const isPublicRoute = pathname === "/login" || pathname?.startsWith("/verify") || pathname === "/class";
+      const isPublicRoute = pathname === "/login" || pathname?.startsWith("/verify") || pathname === "/class" || pathname === "/legal";
       if (!firebaseUser && !isPublicRoute) {
         router.push("/login");
       }
@@ -185,8 +185,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           <footer className="mt-16 flex flex-col sm:flex-row items-center justify-between gap-2 px-1 text-[11px] text-app-ink-muted no-print">
-            <span className="font-sans uppercase tracking-[0.14em]">Valeria&apos;s Creds</span>
+            <span className="font-sans tracking-[0.04em]"><span className="uppercase tracking-[0.14em]">Valeria&apos;s Creds</span> · © 2026 Sayeeda Huriya Fatima · All rights reserved</span>
             <span className="flex items-center gap-3">
+              <a href="/legal" className="hover:text-app-ink">Ownership &amp; terms</a>
               <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="hover:text-app-ink">YouTube Terms</a>
               <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="hover:text-app-ink">Google Privacy</a>
             </span>

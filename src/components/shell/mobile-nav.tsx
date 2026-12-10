@@ -16,7 +16,6 @@ import {
   Award,
   Settings,
   X,
-  FlaskConical,
   ClipboardCheck,
   NotebookPen,
   Moon,
@@ -41,7 +40,6 @@ export function MobileTabBar() {
     { label: "Class board", href: "/class", icon: Megaphone },
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },
     { label: "Certificates", href: "/certificates", icon: Award },
-    { label: "Research & Lab", href: "/research", icon: FlaskConical },
     { label: "Calendar", href: "/planner", icon: Calendar },
     { label: "Settings", href: "/settings", icon: Settings },
   ];

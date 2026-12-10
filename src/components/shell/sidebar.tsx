@@ -18,7 +18,6 @@ import {
   RotateCcw,
   ChevronLeft,
   ChevronRight,
-  FlaskConical,
   ClipboardCheck,
   ClipboardList,
   NotebookPen,
@@ -28,6 +27,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
+import { OwnerNote } from "@/components/brand/ownership";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -46,6 +46,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Exams", href: "/prep", icon: Target },
       { label: "Assignments", href: "/assignments", icon: ClipboardList },
       { label: "Focus", href: "/focus", icon: Timer },
+      { label: "Grades & GPA", href: "/grades", icon: GraduationCap },
       { label: "Namaz & Quran", href: "/deen", icon: Moon },
       { label: "Class board", href: "/class", icon: Megaphone },
     ],
@@ -53,9 +54,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "More",
     items: [
-      { label: "Grades", href: "/grades", icon: GraduationCap },
       { label: "Certificates", href: "/certificates", icon: Medal },
-      { label: "Research & Lab", href: "/research", icon: FlaskConical },
       { label: "Calendar", href: "/planner", icon: Calendar },
       { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
     ],
@@ -141,6 +140,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
             <div className="shrink-0 p-3 space-y-1">
         {renderItem(SETTINGS)}
+        {!collapsed && <OwnerNote />}
         {collapsed && (
           <button
             onClick={onToggle}

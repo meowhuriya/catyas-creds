@@ -7,6 +7,9 @@ import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
   title: "Valeria's Creds — Academic Learning Portal",
+  authors: [{ name: "Sayeeda Huriya Fatima" }],
+  creator: "Sayeeda Huriya Fatima",
+  publisher: "Sayeeda Huriya Fatima",
   description:
     "A university-grade learning portal where students organize YouTube lectures into credit-bearing coursework, complete rigorous assessments, and earn verifiable credentials.",
   icons: {

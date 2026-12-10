@@ -10,6 +10,7 @@ import { BoardConfig, ClassPost, PostKind, PostLink, claimBoard, findLinks, remo
 import { findDate, findSubject } from "@/lib/assignments/capture";
 import { SUBJECTS, getSubject, subjectColor } from "@/lib/notes/curriculum";
 import { cn } from "@/lib/utils";
+import { OwnershipFooter } from "@/components/brand/ownership";
 
 const KINDS: { id: PostKind; label: string; plural: string; icon: React.ElementType; color: string }[] = [
   { id: "announcement", label: "Announcement", plural: "Announcements", icon: Megaphone, color: "#A78BFA" },
@@ -203,7 +204,8 @@ export default function ClassBoardPage() {
           </div>
         )}
 
-        <p className="pb-6 text-center text-[11px] text-app-ink-muted">Made with Valeria&apos;s Creds · anyone with this link can read; only approved classmates can post.</p>
+        <p className="text-center text-[11px] text-app-ink-muted">Anyone with this link can read; only approved classmates can post.</p>
+        <OwnershipFooter />
       </div>
     </div>
   );
