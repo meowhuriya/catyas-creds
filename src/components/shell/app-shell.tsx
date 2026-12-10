@@ -67,7 +67,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     }
 
     const notified = localStorage.getItem("valerias_creds_syllabus_notified");
-    if (!notified) {
+    // Visitors of the public pages (class board, terms) don't need the app's setup notices.
+    const publicPage = window.location.pathname === "/class" || window.location.pathname === "/legal";
+    if (!notified && !publicPage) {
       const validation = validateSeedTotals();
       if (validation.isValid) {
         info(
@@ -114,6 +116,10 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   // Public verification route and the class board bypass auth checks and the app shell
   if (pathname?.startsWith("/verify") || pathname === "/class") {
     return <>{children}</>;
+  }
+  // Ownership & terms: readable by anyone; signed-out visitors get it without the app around it
+  if (pathname === "/legal" && !firebaseUser) {
+    return <div className="mx-auto max-w-3xl px-4 py-8">{children}</div>;
   }
 
   // If in Real Mode and authenticating, show solid loading screen
