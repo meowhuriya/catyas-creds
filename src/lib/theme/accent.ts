@@ -17,9 +17,9 @@ export const ACCENTS: { id: string; label: string; hex: string }[] = [
 export const DEFAULT_ACCENT = "#D23F72";
 /** Earlier defaults: anyone still on one moves to sakura rose. */
 export const OLD_DEFAULT_ACCENTS = ["#7C3AED", "#C8102E"];
-export const MODE_KEY = "vc_mode";
-export const ACCENT_KEY = "vc_accent";
-export const ACCENT_VARS_KEY = "vc_accent_vars";
+export const MODE_KEY = "vc_mode_v2";
+export const ACCENT_KEY = "vc_accent_v2";
+export const ACCENT_VARS_KEY = "vc_accent_vars_v2";
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");

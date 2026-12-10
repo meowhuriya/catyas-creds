@@ -57,11 +57,11 @@ export default function RootLayout({
               (function() {
                 var d = document.documentElement;
                 try {
-                  var m = localStorage.getItem("vc_mode") === "dark" ? "dark" : "light";
+                  var m = localStorage.getItem("vc_mode_v2") === "dark" ? "dark" : "light";
                   d.setAttribute("data-theme", m === "dark" ? "clove" : "pearl");
                   if (m === "dark") d.classList.add("dark"); else d.classList.remove("dark");
-                  var a = (localStorage.getItem("vc_accent") || "").toUpperCase();
-                  var v = JSON.parse(localStorage.getItem("vc_accent_vars") || "null");
+                  var a = (localStorage.getItem("vc_accent_v2") || "").toUpperCase();
+                  var v = JSON.parse(localStorage.getItem("vc_accent_vars_v2") || "null");
                   if (v && a && a !== "#7C3AED" && a !== "#C8102E") for (var k in v) d.style.setProperty(k, v[k]);
                 } catch (e) {
                   d.setAttribute("data-theme", "pearl");

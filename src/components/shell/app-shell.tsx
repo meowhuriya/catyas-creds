@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfileGate } from "@/components/shell/profile-gate";
 import { InstallNudge, PwaSetup } from "@/components/shell/pwa";
 import { FocusTimerProvider } from "@/lib/focus/timer";
 import { MiniTimer } from "@/components/focus/mini-timer";
@@ -207,6 +208,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       <TiltFx />
       <MiniTimer />
       <PwaSetup />
+      <ProfileGate />
 
       {/* Mobile Bottom Tab Bar */}
       <MobileTabBar />

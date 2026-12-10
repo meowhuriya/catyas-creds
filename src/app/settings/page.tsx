@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { useTheme, AppTheme } from "@/lib/theme/theme-context";
 import { AppearancePanel } from "@/components/shell/appearance-control";
+import { ProfileCard } from "@/components/shell/profile-card";
 import { useSound } from "@/lib/sound-engine";
 import {
   AppearanceSettings,
@@ -365,251 +366,13 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* 1. Appearance & Background Customization */}
-      <div className="academic-card p-5 space-y-6 text-sm">
-        <div className="flex items-center justify-between border-b border-[#E5D5C5] pb-3">
-          <div className="flex items-center gap-2">
-            <Palette className="h-4 w-4 text-[#C93A55]" />
-            <h2 className="font-serif text-base font-bold text-[#14161F] dark:text-[#F6EBD3]">
-              Appearance & Background Theme
-            </h2>
-          </div>
-          <span className="eyebrow-label text-[#A82E46]">
-            Full Gingham
-          </span>
+      {/* 1. Your profile */}
+      <div className="academic-card p-5 space-y-4 text-sm">
+        <div className="border-b border-app-border pb-3">
+          <h2 className="text-base font-semibold text-app-ink">Your profile</h2>
+          <p className="text-xs text-app-ink-muted">Your name and hall ticket number. Only you can see these.</p>
         </div>
-
-        <div className="space-y-5">
-          {/* Background Type */}
-          <div>
-            <label className="font-semibold text-[#14161F] dark:text-[#F6EBD3] block mb-2">
-              Background
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { id: "gingham", label: "Gingham", desc: "Seamless red check tile on cream" },
-                { id: "plain", label: "Plain paper", desc: "Warm clean solid cream #FAF7F2" },
-                { id: "custom", label: "My own image", desc: "Local wallpaper with dim & blur" },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => updateAppearance({ bgType: opt.id as BackgroundType })}
-                  className={`flex flex-col items-start p-3.5 rounded-[10px] border text-left transition-all ${
-                    appearance.bgType === opt.id
-                      ? "border-[#C93A55] bg-[#C93A55]/5 ring-1 ring-[#C93A55]"
-                      : "border-[#E5D5C5] bg-white dark:bg-[#1E1416] hover:bg-[#FAF7F2]"
-                  }`}
-                >
-                  <span className="font-semibold text-sm text-[#14161F] dark:text-[#F6EBD3]">
-                    {opt.label}
-                  </span>
-                  <span className="text-xs text-[#4B5160] dark:text-[#CFC8BB] mt-0.5">
-                    {opt.desc}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Check Size & Pattern Strength (when Gingham is selected) */}
-          {appearance.bgType === "gingham" && (
-            <div className="space-y-4 pt-1 border-t border-[#E5D5C5]/70">
-              {/* Check Size */}
-              <div>
-                <label className="font-semibold text-[#14161F] dark:text-[#F6EBD3] block mb-1">
-                  Check Size
-                </label>
-                <span className="text-xs text-[#4B5160] dark:text-[#CFC8BB] block mb-2">
-                  Scale of the red gingham tile grid
-                </span>
-                <div className="grid grid-cols-3 gap-3 max-w-md">
-                  {[
-                    { id: "small", label: "Small (0.35)", scale: "0.35" },
-                    { id: "medium", label: "Medium (0.60)", scale: "0.60" },
-                    { id: "large", label: "Large (1.00)", scale: "1.00" },
-                  ].map((sz) => (
-                    <button
-                      key={sz.id}
-                      type="button"
-                      onClick={() => updateAppearance({ checkSize: sz.id as CheckSize })}
-                      className={`py-2 px-3 rounded-[8px] border text-center transition-all ${
-                        (appearance.checkSize || "medium") === sz.id
-                          ? "border-[#C93A55] bg-[#C93A55]/10 text-[#C93A55] dark:text-[#F48FA0] font-semibold"
-                          : "border-[#E5D5C5] dark:border-[#3D2D31] bg-white dark:bg-[#1E1416] text-[#4B5160] dark:text-[#D1C7B7] hover:text-[#14161F] dark:hover:text-[#F6EBD3]"
-                      }`}
-                    >
-                      <span className="text-xs font-semibold">{sz.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Strength */}
-              <div>
-                <label className="font-semibold text-[#14161F] dark:text-[#F6EBD3] block mb-1">
-                  Strength
-                </label>
-                <span className="text-xs text-[#4B5160] dark:text-[#CFC8BB] block mb-2">
-                  Pattern visibility veil (Bold shows the check directly)
-                </span>
-                <div className="grid grid-cols-3 gap-3 max-w-md">
-                  {[
-                    { id: "bold", label: "Bold (veil 0)", veil: "0" },
-                    { id: "medium", label: "Medium (veil 0.3)", veil: "0.3" },
-                    { id: "soft", label: "Soft (veil 0.55)", veil: "0.55" },
-                  ].map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => updateAppearance({ patternStrength: st.id as PatternStrength })}
-                      className={`py-2 px-3 rounded-[8px] border text-center transition-all ${
-                        appearance.patternStrength === st.id
-                          ? "border-[#C93A55] bg-[#C93A55]/10 text-[#C93A55] dark:text-[#F48FA0] font-semibold"
-                          : "border-[#E5D5C5] dark:border-[#3D2D31] bg-white dark:bg-[#1E1416] text-[#4B5160] dark:text-[#D1C7B7] hover:text-[#14161F] dark:hover:text-[#F6EBD3]"
-                      }`}
-                    >
-                      <span className="text-xs font-semibold">{st.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* My Own Image Controls */}
-          {appearance.bgType === "custom" && (
-            <div className="p-4 rounded-[10px] border border-[#E5D5C5] bg-[#FAF7F2]/50 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="font-semibold text-[#14161F] dark:text-[#F6EBD3] block">
-                    Device-Only Wallpaper Image
-                  </span>
-                  <span className="text-xs text-[#4B5160] dark:text-[#CFC8BB]">
-                    Downscaled to max 1920px. Stored only on this browser (IndexedDB).
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={wallpaperInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleCustomWallpaperUpload}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => wallpaperInputRef.current?.click()}
-                    className="btn-primary text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
-                  >
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    <span>Choose image</span>
-                  </button>
-                  {customWallpaperUrl && (
-                    <button
-                      type="button"
-                      onClick={handleResetWallpaper}
-                      className="btn-secondary text-xs py-1.5 px-3"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Dim & Blur Sliders */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#E5D5C5]/60">
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-[#14161F] dark:text-[#F6EBD3]">Dark Dim Overlay</span>
-                    <span className="font-semibold text-[#A82E46] dark:text-[#F48FA0] tabular-nums">{appearance.customDim}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={80}
-                    value={appearance.customDim}
-                    onChange={(e) => updateAppearance({ customDim: Number(e.target.value) })}
-                    className="w-full accent-[#C93A55]"
-                  />
-                  <p className="text-[11px] text-[#4B5160] dark:text-[#D1C7B7]">Darkens the background so page text and cards stay WCAG AA legible.</p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-[#14161F] dark:text-[#F6EBD3]">Background Blur</span>
-                    <span className="font-semibold text-[#A82E46] dark:text-[#F48FA0] tabular-nums">{appearance.customBlur}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={20}
-                    value={appearance.customBlur}
-                    onChange={(e) => updateAppearance({ customBlur: Number(e.target.value) })}
-                    className="w-full accent-[#C93A55]"
-                  />
-                  <p className="text-[11px] text-[#4B5160] dark:text-[#D1C7B7]">Softens sharp wallpaper details behind content gaps.</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Accent Color Palette */}
-          <div>
-            <label className="font-semibold text-[#14161F] dark:text-[#F6EBD3] block mb-2">
-              Accent Color
-            </label>
-            <div className="flex flex-wrap gap-2.5">
-              {[
-                { id: "crimson", label: "Strawberry", color: "#C93A55" },
-                { id: "tomato", label: "Tomato", color: "#D9485F" },
-                { id: "mustard", label: "Mustard", color: "#D9A441" },
-                { id: "sage", label: "Sage", color: "#5E7B5B" },
-                { id: "plum", label: "Plum", color: "#7A3F6E" },
-              ].map((acc) => (
-                <button
-                  key={acc.id}
-                  type="button"
-                  onClick={() => updateAppearance({ accentColor: acc.id as AccentColor })}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] border text-xs font-semibold transition-all ${
-                    appearance.accentColor === acc.id
-                      ? "border-[#14161F] dark:border-[#F6EBD3] bg-[#14161F] dark:bg-[#F6EBD3] text-white dark:text-[#14161F] shadow-xs"
-                      : "border-[#E5D5C5] dark:border-[#3D2D31] bg-white dark:bg-[#1E1416] text-[#14161F] dark:text-[#F6EBD3] hover:bg-[#FAF7F2] dark:hover:bg-[#251A1D]"
-                  }`}
-                >
-                  <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: acc.color }} />
-                  <span>{acc.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Text Size */}
-          <div>
-            <label className="font-semibold text-[#14161F] dark:text-[#F6EBD3] block mb-2">
-              Text Size
-            </label>
-            <div className="grid grid-cols-2 gap-3 max-w-xs">
-              {[
-                { id: "normal", label: "Normal (16px base)" },
-                { id: "large", label: "Large (17px base)" },
-              ].map((ts) => (
-                <button
-                  key={ts.id}
-                  type="button"
-                  onClick={() => updateAppearance({ textSize: ts.id as TextSize })}
-                  className={`py-2 px-3 rounded-[8px] border text-center transition-all ${
-                    appearance.textSize === ts.id
-                      ? "border-[#C93A55] bg-[#C93A55]/10 text-[#C93A55] dark:text-[#F48FA0] font-semibold"
-                      : "border-[#E5D5C5] dark:border-[#3D2D31] bg-white dark:bg-[#1E1416] text-[#4B5160] dark:text-[#D1C7B7] hover:text-[#14161F] dark:hover:text-[#F6EBD3]"
-                  }`}
-                >
-                  <span className="text-xs font-semibold">{ts.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <div className="max-w-sm"><ProfileCard /></div>
       </div>
 
       {/* 2. Procedural Sound & Acoustic Preferences */}
@@ -999,6 +762,17 @@ export default function SettingsPage() {
           <div className="space-y-2 pt-2">
             <label className="block text-sm font-semibold text-[var(--color-ink)]">Appearance</label>
             <AppearancePanel className="max-w-sm" />
+            <div className="max-w-sm pt-2">
+              <p className="mb-2 text-[12px] font-medium text-[var(--color-ink-muted)]">Text size</p>
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--hair)] bg-[var(--wash)] p-1">
+                {([["normal", "Normal"], ["large", "Large"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" onClick={() => updateAppearance({ textSize: id as TextSize })}
+                    className={`h-9 rounded-lg text-[13px] font-medium transition ${appearance.textSize === id ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm" : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Smart Recall Engine Spacing Intervals */}

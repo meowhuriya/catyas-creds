@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayName } from "@/lib/profile/store";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -107,7 +108,7 @@ export function TopBar({ onOpenCommand }: TopBarProps) {
     router.push("/login");
   };
 
-  const displayName = firebaseUser?.displayName || currentUser?.displayName || "Student";
+  const displayName = useDisplayName("Student");
   const email = firebaseUser?.email || currentUser?.email || "";
   const photoURL = firebaseUser?.photoURL || currentUser?.photoURL;
   const initial = displayName.charAt(0).toUpperCase() || "S";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayName } from "@/lib/profile/store";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -54,6 +55,7 @@ function Rich({ text }: { text: string }) {
 
 export default function ClassBoardPage() {
   const { firebaseUser, signInWithGoogle } = useDataStore();
+  const myName = useDisplayName("");
   const { posts, error } = useClassPosts();
   const cfg = useBoardConfig();
   const email = firebaseUser?.email?.toLowerCase() ?? "";
@@ -151,7 +153,7 @@ export default function ClassBoardPage() {
           <Composer
             key={editing === "new" ? "new" : editing.id}
             post={editing === "new" ? undefined : editing}
-            author={{ uid: firebaseUser.uid, email, name: firebaseUser.displayName || email.split("@")[0] }}
+            author={{ uid: firebaseUser.uid, email, name: myName || email.split("@")[0] }}
             onDone={() => setEditing(null)}
           />
         )}

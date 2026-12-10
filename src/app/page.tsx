@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayName } from "@/lib/profile/store";
 import { FlowerMark } from "@/components/brand/flower-mark";
 import * as React from "react";
 import Link from "next/link";
@@ -30,7 +31,10 @@ function greeting() {
 export default function HomePage() {
   const { notes, ready } = useVault();
   const { currentUser, firebaseUser } = useDataStore();
-  const firstName = (currentUser?.displayName || firebaseUser?.displayName || "Huriya").split(" ")[0];
+  const fullName = useDisplayName("there");
+  const firstName = fullName.split(" ")[0];
+  void currentUser;
+  void firebaseUser;
   const [hello, setHello] = React.useState("Welcome back");
   React.useEffect(() => setHello(greeting()), []);
   const { exams } = useExams();
