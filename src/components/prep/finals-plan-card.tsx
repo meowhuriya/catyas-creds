@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarHeart, Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { FINALS, FinalsImportResult, clearFinalsTodos, finalsCounts, finalsDay, finalsLoaded, importFinalsPlan } from "@/lib/focus/finals-plan";
+import { FINALS, FinalsImportResult, clearFinalsTodos, finalsCounts, finalsDay, finalsLoaded, finalsOutdated, importFinalsPlan } from "@/lib/focus/finals-plan";
 import { daysLeft, todayKey, useExams } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 
@@ -20,6 +20,7 @@ export function FinalsPlanCard() {
   const [busy, setBusy] = React.useState(false);
   const [last, setLast] = React.useState<FinalsImportResult | null>(null);
   const loaded = finalsLoaded(exams);
+  const outdated = finalsOutdated(exams);
   const counts = React.useMemo(() => finalsCounts(), []);
   const lastExam = FINALS.subjects.map((s) => s.exam).sort().at(-1)!;
   const today = finalsDay(todayKey());
@@ -31,7 +32,7 @@ export function FinalsPlanCard() {
     try {
       const r = await importFinalsPlan(saveNote, notes);
       setLast(r);
-      toast.success("Finals plan loaded", `${r.todos} to-dos across ${r.days} days. Open Focus to start today's list.`);
+      toast.success(outdated ? "Plan updated to the timed version" : "Finals plan loaded", `${r.todos} timed to-dos across ${r.days} days. Open Focus to start today's list.`);
     } catch (e) {
       toast.error("Couldn't load the plan", e instanceof Error ? e.message : "Try again");
     } finally {
@@ -49,7 +50,7 @@ export function FinalsPlanCard() {
           <div>
             <h2 className="font-display text-lg font-semibold text-app-ink">{FINALS.name}</h2>
             <p className="text-sm text-app-ink-muted">
-              {FINALS.questions.length} questions, each on its own study day, from {nice(FINALS.days[0].date)} to {nice(lastExam)}.
+              {FINALS.questions.length} questions, each with its own day and time slot, plus lab prep and revision blocks, from {nice(FINALS.days[0].date)} to {nice(lastExam)}.
             </p>
           </div>
         </div>
@@ -61,7 +62,7 @@ export function FinalsPlanCard() {
           )}
           <Button size="sm" onClick={load} disabled={!ready || busy}>
             {loaded ? <RefreshCw className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-            {busy ? "Loading…" : loaded ? "Reload plan" : "Load into Valeria"}
+            {busy ? "Loading…" : outdated ? "Update to timed plan" : loaded ? "Reload plan" : "Load into Valeria"}
           </Button>
         </div>
       </div>
@@ -76,7 +77,7 @@ export function FinalsPlanCard() {
               <div key={s.code} className="rounded-2xl bg-[var(--ctl-fill)] px-3 py-2.5">
                 <p className="text-sm font-semibold text-app-ink">{SHORT[s.code] ?? s.name}</p>
                 <p className="text-xs text-app-ink-muted">{nice(s.exam)}{left !== null && left >= 0 ? ` · ${left === 0 ? "today" : `${left}d`}` : ""}</p>
-                <p className="mt-1 text-xs text-app-ink-muted">{c?.short ?? 0} short · {c?.long ?? 0} long</p>
+                <p className="mt-1 text-xs text-app-ink-muted">{s.planned ? `${c?.short ?? 0} short · ${c?.long ?? 0} long` : "You plan this one"}</p>
               </div>
             );
           })}
@@ -100,9 +101,14 @@ export function FinalsPlanCard() {
           {last.examsLinked ? `, ${last.examsLinked} linked to exams you already had` : ""} · {last.todos} to-dos on {last.days} days.
         </p>
       )}
+      {outdated && !last && (
+        <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs text-app-ink">
+          Your plan is an older version. Press <b>Update to timed plan</b> for the new college timetable (EDC 28 Dec, PPS 2 Jan, English 5 Jan), the new EDC bank and exact time slots. Ticked questions keep their progress.
+        </p>
+      )}
       {!loaded && (
         <p className="text-xs text-app-ink-muted">
-          Adds a Finals Q-bank to each subject, the 5 exams, and every day&apos;s questions to Focus. Safe to press again: ticked questions keep their progress.
+          Adds a Finals Q-bank to each subject (questions sorted into Units 1–5, so they show up under each unit), the 5 exams, and every question at its planned time in Focus and the Planner. Safe to press again: ticked questions keep their progress.
         </p>
       )}
     </section>
