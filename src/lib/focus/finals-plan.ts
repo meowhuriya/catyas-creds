@@ -13,6 +13,8 @@ import { Exam, StudyItem, readKey, writeKey } from "@/lib/notes/study";
 import { FocusDay, FocusTask, addDays, makeTask } from "@/lib/focus/store";
 import { SaveNoteInput } from "@/lib/notes/use-vault";
 import { VaultNote } from "@/lib/notes/vault-types";
+import { tokens } from "@/lib/notes/repeats";
+import { LECTURES_KEY, LectureStore, unitOfChapter } from "@/lib/rewards/lecture-rank";
 
 /** [id, subject code, unit no., unit name, question no., "s" short / "l" long, study date, question, on the mid paper, start "HH:MM", end "HH:MM", planned minutes, why it is faster] */
 export type FinalsQuestion = [string, string, number, string, string, "s" | "l", string, string, string, string, string, number, string];
@@ -60,6 +62,12 @@ export interface FinalsImportResult {
   examsLinked: number;
   todos: number;
   days: number;
+  /** clean-up of doubles */
+  doublesMerged: number;
+  todosRemoved: number;
+  examsMerged: number;
+  /** Q-bank notes left empty by the merge (no text, files or images of yours), safe to remove */
+  emptyNotes: string[];
 }
 
 export function finalsCounts() {
@@ -87,7 +95,7 @@ export function finalsLoaded(exams: Exam[]): boolean {
 }
 
 export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<VaultNote>, notes: VaultNote[]): Promise<FinalsImportResult> {
-  const res: FinalsImportResult = { notesCreated: 0, questionsAdded: 0, questionsKept: 0, examsCreated: 0, examsLinked: 0, todos: 0, days: 0 };
+  const res: FinalsImportResult = { notesCreated: 0, questionsAdded: 0, questionsKept: 0, examsCreated: 0, examsLinked: 0, todos: 0, days: 0, doublesMerged: 0, todosRemoved: 0, examsMerged: 0, emptyNotes: [] };
   const subject = new Map(FINALS.subjects.map((s) => [s.code, s]));
 
   // 1) one Q-bank note per subject
@@ -132,6 +140,11 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
   }
   writeKey(TOPICS_KEY, topics);
 
+  // 2b) clean doubles: the same question already in another Q-bank of this course moves into the plan's copy
+  //     (progress kept), so every question appears once under its unit.
+  const moved = mergeDoubles(topics, notes, res);
+  writeKey(TOPICS_KEY, topics);
+
   // 3) one exam per subject (reuses an exam you already made for the same subject and date)
   let exams = [...readKey<Exam[]>(EXAMS_KEY, [])];
   for (const s of FINALS.subjects) {
@@ -151,6 +164,19 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
       res.examsCreated++;
     }
   }
+  // one upcoming final per subject: fold other upcoming exams of the same subject into the plan's exam
+  const from = FINALS.days[0].date;
+  for (const s of FINALS.subjects) {
+    const keep = exams.find((e) => e.id === finalsExamId(s.code) || (e.subjectId === s.code && e.date === s.exam));
+    if (!keep) continue;
+    const extra = exams.filter((e) => e !== keep && (e.subjectIds?.length ? e.subjectIds : [e.subjectId]).length === 1 && e.subjectId === s.code && (e.date || "9") >= from);
+    if (!extra.length) continue;
+    const noteIds = Array.from(new Set([...keep.noteIds, ...extra.flatMap((e) => e.noteIds)]));
+    const todos = [...(keep.todos ?? []), ...extra.flatMap((e) => e.todos ?? [])];
+    exams = exams.filter((e) => !extra.includes(e)).map((e) => (e === keep ? { ...e, noteIds, todos } : e));
+    res.examsMerged += extra.length;
+  }
+  if (res.emptyNotes.length) exams = exams.map((e) => ({ ...e, noteIds: e.noteIds.filter((id) => !res.emptyNotes.includes(id)) }));
   writeKey(EXAMS_KEY, exams);
 
   // 4) Focus to-dos on every study day
@@ -164,6 +190,33 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
         (t.refs ?? []).forEach((r) => doneRefs.add(`${r.noteId}:${r.itemId}`));
         doneTitles.add(t.title);
       }
+  // your own to-dos that pointed at a doubled question now point at the plan's copy;
+  // unticked ones the plan already covers (same questions) are removed so nothing shows twice
+  for (const k of Object.keys(all)) {
+    const d = all[k];
+    let changed = false;
+    const tasks: FocusTask[] = [];
+    for (const t of d.tasks) {
+      if (isPlan(t) || !t.refs?.length || !t.refs.some((r) => moved.has(`${r.noteId}:${r.itemId}`))) { tasks.push(t); continue; }
+      changed = true;
+      const seen = new Set<string>();
+      const refs = t.refs.map((r) => {
+        const m = moved.get(`${r.noteId}:${r.itemId}`);
+        return m ? { noteId: m.split(":")[0], itemId: m.split(":")[1] } : r;
+      }).filter((r) => !seen.has(`${r.noteId}:${r.itemId}`) && seen.add(`${r.noteId}:${r.itemId}`));
+      const allPlan = refs.every((r) => r.noteId.startsWith(`note_${FINALS_PLAN_ID}_`));
+      if (!t.done && allPlan && t.kind === "questions") { res.todosRemoved++; continue; }
+      tasks.push({ ...t, refs });
+    }
+    if (changed) all[k] = { ...d, tasks };
+  }
+  // lecture links follow the merged questions too
+  if (moved.size) {
+    const lec = readKey<LectureStore>(LECTURES_KEY, { links: {}, done: {} });
+    const links: Record<string, string[]> = {};
+    for (const [id, ks] of Object.entries(lec.links ?? {})) links[id] = Array.from(new Set(ks.map((k) => moved.get(k) ?? k)));
+    writeKey(LECTURES_KEY, { links, done: lec.done ?? {} });
+  }
   // drop unticked plan to-dos everywhere (incl. ones carried over), then rebuild
   for (const k of Object.keys(all)) {
     const d = all[k];
@@ -242,4 +295,71 @@ export function clearFinalsTodos(): number {
 /** The plan's day for a date (title, tip), if there is one. */
 export function finalsDay(date: string): FinalsDay | undefined {
   return FINALS.days.find((d) => d.date === date);
+}
+
+/* ---------------- doubles ---------------- */
+const MERGE_SECTIONS = new Set(["qbank", "exam"]);
+
+function similar(plan: string[], other: string[]): boolean {
+  if (plan.length < 2 || other.length < 2) return false;
+  const so = new Set(other);
+  let inter = 0;
+  for (const w of plan) if (so.has(w)) inter++;
+  const cover = inter / plan.length; // how much of the plan's question is in the other text
+  const jac = inter / (plan.length + other.length - inter);
+  return (cover >= 0.8 && jac >= 0.3) || jac >= 0.6;
+}
+
+function better(a: StudyItem, b: StudyItem): StudyItem {
+  // keep the copy you worked on more, and never lose a tick
+  const main = (b.attempts ?? 0) > (a.attempts ?? 0) ? b : a;
+  return {
+    ...main,
+    id: a.id,
+    text: a.text,
+    chapter: a.chapter,
+    marks: a.marks,
+    done: a.done || b.done,
+    weak: a.done || b.done ? false : a.weak || b.weak,
+    masteredAt: a.masteredAt ?? b.masteredAt,
+    misses: [...(a.misses ?? []), ...(b.misses ?? [])].slice(-8),
+  };
+}
+
+/** Moves questions that duplicate a plan question (same course, other Q-bank/exam notes) into the plan's copy. Returns old key → plan key. */
+function mergeDoubles(topics: Record<string, StudyItem[]>, notes: VaultNote[], res: FinalsImportResult): Map<string, string> {
+  const moved = new Map<string, string>();
+  for (const s of FINALS.subjects.filter((x) => x.planned)) {
+    const nid = finalsNoteId(s.code);
+    const plan = topics[nid] ?? [];
+    const planTok = plan.map((i) => tokens(i.text.replace(/^[A-Za-z]+\s?\d+\s·\s/, "")));
+    for (const n of notes) {
+      if (n.id === nid || n.courseId !== s.code || !MERGE_SECTIONS.has(n.section)) continue;
+      const items = topics[n.id];
+      if (!items?.length) continue;
+      const keep: StudyItem[] = [];
+      for (const it of items) {
+        const tk = tokens(it.text);
+        const u = unitOfChapter(it.chapter);
+        let hit = -1;
+        for (let i = 0; i < plan.length; i++) {
+          if (u !== undefined && unitOfChapter(plan[i].chapter) !== u) continue;
+          if (similar(planTok[i], tk)) { hit = i; break; }
+        }
+        if (hit < 0) { keep.push(it); continue; }
+        plan[hit] = better(plan[hit], it);
+        moved.set(`${n.id}:${it.id}`, `${nid}:${plan[hit].id}`);
+        res.doublesMerged++;
+      }
+      topics[n.id] = keep;
+      if (!keep.length && keep.length < items.length && !n.body?.trim() && !n.files?.length && !n.mediaIds?.length && !n.links?.length) {
+        delete topics[n.id];
+        res.emptyNotes.push(n.id);
+      }
+    }
+    // the plan's own list: one copy per question
+    const seen = new Set<string>();
+    topics[nid] = plan.filter((i) => !seen.has(i.id) && !!seen.add(i.id));
+  }
+  return moved;
 }

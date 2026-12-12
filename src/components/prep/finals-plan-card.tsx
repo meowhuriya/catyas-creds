@@ -14,7 +14,7 @@ const nice = (k: string) => new Date(k + "T00:00:00").toLocaleDateString(undefin
 
 /** One-press loader for the Finals Plan 2026–27: exams, Q-banks and every day's to-dos. */
 export function FinalsPlanCard() {
-  const { notes, ready, saveNote } = useVault();
+  const { notes, ready, saveNote, removeNote } = useVault();
   const { exams } = useExams();
   const toast = useToast();
   const [busy, setBusy] = React.useState(false);
@@ -31,8 +31,9 @@ export function FinalsPlanCard() {
     setBusy(true);
     try {
       const r = await importFinalsPlan(saveNote, notes);
+      for (const id of r.emptyNotes) await removeNote(id);
       setLast(r);
-      toast.success(outdated ? "Plan updated to the timed version" : "Finals plan loaded", `${r.todos} timed to-dos across ${r.days} days. Open Focus to start today's list.`);
+      toast.success(outdated ? "Plan updated to the timed version" : "Finals plan loaded", `${r.todos} timed to-dos across ${r.days} days${r.doublesMerged + r.todosRemoved + r.examsMerged ? `; cleaned ${r.doublesMerged + r.todosRemoved + r.examsMerged} doubles` : ""}. Open Focus to start today's list.`);
     } catch (e) {
       toast.error("Couldn't load the plan", e instanceof Error ? e.message : "Try again");
     } finally {
@@ -99,6 +100,7 @@ export function FinalsPlanCard() {
         <p className="text-xs text-app-ink-muted">
           {last.questionsAdded} questions added{last.questionsKept ? `, ${last.questionsKept} kept with your progress` : ""} · {last.examsCreated} exams made
           {last.examsLinked ? `, ${last.examsLinked} linked to exams you already had` : ""} · {last.todos} to-dos on {last.days} days.
+          {last.doublesMerged || last.todosRemoved || last.examsMerged ? ` Cleaned up: ${last.doublesMerged} doubled questions merged (ticks kept), ${last.todosRemoved} repeated to-dos removed, ${last.examsMerged} extra exams merged.` : " No doubles found."}
         </p>
       )}
       {outdated && !last && (
