@@ -109,10 +109,10 @@ export default function ClassBoardPage() {
     <div className="min-h-screen bg-app-bg">
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
         {/* header */}
-        <header className="relative overflow-hidden rounded-3xl px-5 py-6 text-white sm:px-7" style={{ background: "radial-gradient(ellipse at 12% 0%, #5A1A36 0%, #22161C 46%, #121013 100%)" }}>
+        <header className="relative overflow-hidden rounded-3xl px-5 py-6 text-white sm:px-7" style={{ background: "radial-gradient(ellipse at 10% 0%, #2A2A30 0%, #16161A 50%, #0E0E10 100%)" }}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-[#F7B3C8]"><FlowerMark variant="bloom" size={22} /> Shadan Women&apos;s College · Notes &amp; announcements</p>
+              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/60"><FlowerMark size={22} /> Shadan Women&apos;s College · Notes &amp; announcements</p>
               <h1 className="mt-1 font-display text-[30px] font-semibold leading-tight sm:text-[36px]">{cfg?.name || "CSE-B Class Board"}</h1>
               <p className="mt-1 text-sm text-white/70">
                 {list.length} post{list.length === 1 ? "" : "s"}
@@ -126,7 +126,7 @@ export default function ClassBoardPage() {
                 <button onClick={() => signInWithGoogle().catch(() => {})} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20" title="Only people allowed to post need to sign in"><LogIn className="h-3.5 w-3.5" /> Sign in to post</button>
               )}
               {canPost && (
-                <button onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#8C1D4A] hover:bg-white/90"><Plus className="h-3.5 w-3.5" /> New post</button>
+                <button onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#141416] hover:bg-white/90"><Plus className="h-3.5 w-3.5" /> New post</button>
               )}
             </div>
           </div>

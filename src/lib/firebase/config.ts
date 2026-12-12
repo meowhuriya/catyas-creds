@@ -4,8 +4,6 @@ import {
   initializeFirestore,
   getFirestore,
   Firestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   memoryLocalCache,
 } from "firebase/firestore";
 
@@ -34,10 +32,10 @@ if (typeof window !== "undefined" && isFirebaseConfigured) {
     app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     auth = getAuth(app);
     try {
+      // Memory cache only: the app keeps its own data in local storage, and Firestore's IndexedDB
+      // cache can get stuck on phones ("IndexedDbTransactionError ... upgradeneeded"), blocking saves.
       db = initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        localCache: memoryLocalCache(),
         experimentalAutoDetectLongPolling: true,
       });
     } catch {

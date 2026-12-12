@@ -2,12 +2,15 @@
 
 import * as React from "react";
 import { onCloudSyncUpdate } from "@/lib/cloud-sync/synced-storage";
-import { ACCENT_KEY, DEFAULT_ACCENT, OLD_DEFAULT_ACCENTS, MODE_KEY, ThemeMode, applyAppearance, isHex } from "./accent";
+import { DEFAULT_THEME, THEMES, THEME_KEY, ThemeId, ThemeMode, applyTheme, themeById } from "./accent";
 
-// Kept for older imports. "pearl" = light, "clove" = dark; the rest map to dark.
+// Kept for older imports. "pearl" = light, "clove" = dark.
 export type AppTheme = "pearl" | "clove" | "strawberry" | "obsidian" | "harvard" | "heritage";
 
 interface ThemeContextType {
+  /** The whole look (Ivory, Midnight, …). */
+  themeId: ThemeId;
+  setThemeId: (id: ThemeId) => void;
   theme: AppTheme;
   setTheme: (theme: AppTheme) => void;
   cycleTheme: () => void;
@@ -19,80 +22,82 @@ interface ThemeContextType {
 }
 
 const ThemeContext = React.createContext<ThemeContextType>({
+  themeId: DEFAULT_THEME,
+  setThemeId: () => {},
   theme: "pearl",
   setTheme: () => {},
   cycleTheme: () => {},
   mode: "light",
   setMode: () => {},
   toggleMode: () => {},
-  accent: DEFAULT_ACCENT,
+  accent: themeById(DEFAULT_THEME).accent,
   setAccent: () => {},
 });
 
-function readSaved(): { mode: ThemeMode; accent: string } {
+const LAST_LIGHT = "vc_theme_last_light";
+const LAST_DARK = "vc_theme_last_dark";
+
+function readSaved(): ThemeId {
   try {
-    const m = localStorage.getItem(MODE_KEY);
-    const a = localStorage.getItem(ACCENT_KEY);
-    return { mode: m === "dark" ? "dark" : "light", accent: isHex(a) && !OLD_DEFAULT_ACCENTS.includes(a.toUpperCase()) ? a : DEFAULT_ACCENT };
+    return themeById(localStorage.getItem(THEME_KEY)).id;
   } catch {
-    return { mode: "light", accent: DEFAULT_ACCENT };
+    return DEFAULT_THEME;
   }
 }
 
+/** Cross-fades the whole page between themes where the browser supports it. */
+function smoothly(fn: () => void) {
+  const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (d.startViewTransition && !reduce) d.startViewTransition(fn);
+  else fn();
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = React.useState<ThemeMode>("light");
-  const [accent, setAccentState] = React.useState<string>(DEFAULT_ACCENT);
+  const [themeId, setId] = React.useState<ThemeId>(DEFAULT_THEME);
 
   React.useEffect(() => {
-    const saved = readSaved();
-    setModeState(saved.mode);
-    setAccentState(saved.accent);
-    applyAppearance(saved.mode, saved.accent);
-    const resync = () => {
-      const s = readSaved();
-      setModeState(s.mode);
-      setAccentState(s.accent);
-      applyAppearance(s.mode, s.accent);
-    };
-    const off1 = onCloudSyncUpdate(MODE_KEY, resync);
-    const off2 = onCloudSyncUpdate(ACCENT_KEY, resync);
-    return () => {
-      off1?.();
-      off2?.();
-    };
+    const id = readSaved();
+    setId(id);
+    applyTheme(id);
+    return onCloudSyncUpdate(THEME_KEY, () => {
+      const n = readSaved();
+      setId(n);
+      applyTheme(n);
+    });
   }, []);
 
+  const setThemeId = React.useCallback((id: ThemeId) => {
+    const t = themeById(id);
+    try {
+      localStorage.setItem(THEME_KEY, t.id);
+      localStorage.setItem(t.mode === "dark" ? LAST_DARK : LAST_LIGHT, t.id);
+    } catch {}
+    smoothly(() => {
+      setId(t.id);
+      applyTheme(t.id);
+    });
+  }, []);
+
+  const t = themeById(themeId);
   const setMode = React.useCallback(
     (m: ThemeMode) => {
-      setModeState(m);
+      if (themeById(themeId).mode === m) return;
+      let next: ThemeId = m === "dark" ? "midnight" : "ivory";
       try {
-        localStorage.setItem(MODE_KEY, m);
+        const last = localStorage.getItem(m === "dark" ? LAST_DARK : LAST_LIGHT);
+        if (last && THEMES.some((x) => x.id === last && x.mode === m)) next = last as ThemeId;
       } catch {}
-      applyAppearance(m, accent);
+      setThemeId(next);
     },
-    [accent]
+    [themeId, setThemeId]
   );
-
-  const setAccent = React.useCallback(
-    (hex: string) => {
-      if (!isHex(hex)) return;
-      setAccentState(hex);
-      try {
-        localStorage.setItem(ACCENT_KEY, hex);
-      } catch {}
-      applyAppearance(mode, hex);
-    },
-    [mode]
-  );
-
-  const toggleMode = React.useCallback(() => setMode(mode === "dark" ? "light" : "dark"), [mode, setMode]);
-  const theme: AppTheme = mode === "dark" ? "clove" : "pearl";
-  const setTheme = React.useCallback((t: AppTheme) => setMode(t === "pearl" ? "light" : "dark"), [setMode]);
+  const toggleMode = React.useCallback(() => setMode(t.mode === "dark" ? "light" : "dark"), [t.mode, setMode]);
+  const theme: AppTheme = t.mode === "dark" ? "clove" : "pearl";
+  const setTheme = React.useCallback((x: AppTheme) => setMode(x === "pearl" ? "light" : "dark"), [setMode]);
 
   return (
-    <ThemeContext.Provider
-      value={{ theme, setTheme, cycleTheme: toggleMode, mode, setMode, toggleMode, accent, setAccent }}
-    >
+    <ThemeContext.Provider value={{ themeId, setThemeId, theme, setTheme, cycleTheme: toggleMode, mode: t.mode, setMode, toggleMode, accent: t.accent, setAccent: () => {} }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -104,5 +109,5 @@ export function useTheme() {
 
 /** Compatibility helper for older callers. */
 export function applyThemeToDOM(theme: AppTheme) {
-  applyAppearance(theme === "pearl" ? "light" : "dark", readSaved().accent);
+  applyTheme(theme === "pearl" ? "ivory" : "midnight");
 }

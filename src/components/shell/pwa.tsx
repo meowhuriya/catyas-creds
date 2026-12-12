@@ -70,7 +70,7 @@ export function InstallAppCard() {
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-app-ink">Install Valeria&apos;s Creds</h3>
           <p className="text-sm text-app-ink-muted">
-            {s.standalone ? "You're using the installed app. ✓" : "Put it on your home screen or dock: opens full-screen like a real app, with the sakura icon, and pages you've opened work offline."}
+            {s.standalone ? "You're using the installed app. ✓" : "Put it on your home screen or dock: opens full-screen like a real app, with the ladybug icon, and pages you've opened work offline."}
           </p>
         </div>
       </div>

@@ -4,82 +4,48 @@ import * as React from "react";
 import { Check, Moon, Palette, Sun } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useTheme } from "@/lib/theme/theme-context";
-import { ACCENTS } from "@/lib/theme/accent";
+import { THEMES } from "@/lib/theme/accent";
 import { cn } from "@/lib/utils";
 
-/** Light/dark switch + accent colour picker. */
+/** Theme picker: each theme is a whole look (surfaces, text and accent together). */
 export function AppearancePanel({ className }: { className?: string }) {
-  const { mode, setMode, accent, setAccent } = useTheme();
-  const isPreset = ACCENTS.some((a) => a.hex.toLowerCase() === accent.toLowerCase());
-
+  const { themeId, setThemeId } = useTheme();
   return (
-    <div className={cn("space-y-4", className)}>
-      <div>
-        <p className="mb-2 text-[12px] font-medium text-[var(--color-ink-muted)]">Mode</p>
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--hair)] bg-[var(--wash)] p-1">
-          {(["light", "dark"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              aria-pressed={mode === m}
-              className={cn(
-                "flex h-9 items-center justify-center gap-2 rounded-lg text-[13px] font-medium transition",
-                mode === m
-                  ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm"
-                  : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
-              )}
-            >
-              {m === "light" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              {m === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <p className="mb-2 text-[12px] font-medium text-[var(--color-ink-muted)]">Accent colour</p>
-        <div className="grid grid-cols-4 gap-2">
-          {ACCENTS.map((a) => {
-            const active = a.hex.toLowerCase() === accent.toLowerCase();
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => setAccent(a.hex)}
-                title={a.label}
-                aria-label={`${a.label} accent`}
-                aria-pressed={active}
-                className={cn(
-                  "group flex flex-col items-center gap-1.5 rounded-xl p-2 transition hover:bg-[var(--wash)]",
-                  active && "bg-[var(--wash)]"
-                )}
-              >
-                <span
-                  className="grid h-8 w-8 place-items-center rounded-full ring-offset-2 ring-offset-[var(--color-surface)] transition"
-                  style={{ background: `linear-gradient(145deg, ${a.hex}cc, ${a.hex})`, boxShadow: active ? `0 0 0 2px ${a.hex}` : undefined }}
-                >
-                  {active && <Check className="h-4 w-4 text-white" />}
+    <div className={cn("grid grid-cols-2 gap-2", className)}>
+      {THEMES.map((t) => {
+        const [bg, card, acc, ink] = t.swatch;
+        const active = t.id === themeId;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setThemeId(t.id)}
+            aria-pressed={active}
+            className={cn(
+              "vc-press group overflow-hidden rounded-xl border text-left transition-all duration-300",
+              active ? "border-[var(--color-ink)] shadow-[0_0_0_1px_var(--color-ink)]" : "border-[var(--hair)] hover:border-[var(--hair-strong)]"
+            )}
+          >
+            <span className="block p-2" style={{ background: bg }}>
+              <span className="block rounded-md p-1.5" style={{ background: card, boxShadow: "0 1px 2px rgba(0,0,0,.08)" }}>
+                <span className="block h-1.5 w-10 rounded-full" style={{ background: ink, opacity: 0.85 }} />
+                <span className="mt-1 block h-1.5 w-6 rounded-full" style={{ background: ink, opacity: 0.3 }} />
+                <span className="mt-1.5 flex items-center gap-1">
+                  <span className="block h-2.5 w-8 rounded-full" style={{ background: acc }} />
+                  <span className="block h-2.5 w-2.5 rounded-full" style={{ background: acc, opacity: 0.35 }} />
                 </span>
-                <span className="text-[11px] text-[var(--color-ink-muted)]">{a.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <label className="mt-3 flex cursor-pointer items-center justify-between rounded-xl border border-[var(--hair)] px-3 py-2 text-[13px] text-[var(--color-ink)] hover:bg-[var(--wash)]">
-          <span className="flex items-center gap-2">
-            <span className="h-5 w-5 rounded-full border border-[var(--hair)]" style={{ background: accent }} />
-            Custom colour {!isPreset && <span className="text-[var(--color-ink-muted)]">{accent.toUpperCase()}</span>}
-          </span>
-          <input
-            type="color"
-            value={accent}
-            onChange={(e) => setAccent(e.target.value)}
-            className="h-7 w-9 cursor-pointer rounded-md border-0 bg-transparent p-0"
-            aria-label="Pick a custom accent colour"
-          />
-        </label>
-      </div>
+              </span>
+            </span>
+            <span className="flex items-center justify-between gap-1 px-2.5 py-1.5">
+              <span className="min-w-0">
+                <span className="block text-[12.5px] font-semibold text-[var(--color-ink)]">{t.label}</span>
+                <span className="block truncate text-[10.5px] text-[var(--color-ink-muted)]">{t.blurb}</span>
+              </span>
+              {active && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--color-ink)]" />}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -101,15 +67,15 @@ export function AppearanceControl() {
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="Appearance and accent colour"
-            title="Appearance"
+            aria-label="Choose a theme"
+            title="Theme"
             className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--color-ink-muted)] transition hover:bg-[var(--wash)] hover:text-[var(--color-ink)]"
           >
             <Palette className="h-[18px] w-[18px]" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[300px] p-4">
-          <p className="mb-3 font-display text-[15px] font-semibold text-[var(--color-ink)]">Appearance</p>
+          <p className="mb-3 font-display text-[15px] font-semibold text-[var(--color-ink)]">Theme</p>
           <AppearancePanel />
         </PopoverContent>
       </Popover>

@@ -7,8 +7,8 @@ import { AppShell } from "@/components/shell/app-shell";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF8F9" },
-    { media: "(prefers-color-scheme: dark)", color: "#121013" },
+    { media: "(prefers-color-scheme: light)", color: "#F7F7F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B0D" },
   ],
 };
 
@@ -40,6 +40,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="pearl"
+      data-variant="ivory"
       className="antialiased"
       suppressHydrationWarning
     >
@@ -57,14 +58,16 @@ export default function RootLayout({
               (function() {
                 var d = document.documentElement;
                 try {
-                  var m = localStorage.getItem("vc_mode_v2") === "dark" ? "dark" : "light";
-                  d.setAttribute("data-theme", m === "dark" ? "clove" : "pearl");
-                  if (m === "dark") d.classList.add("dark"); else d.classList.remove("dark");
-                  var a = (localStorage.getItem("vc_accent_v2") || "").toUpperCase();
-                  var v = JSON.parse(localStorage.getItem("vc_accent_vars_v2") || "null");
-                  if (v && a && a !== "#7C3AED" && a !== "#C8102E") for (var k in v) d.style.setProperty(k, v[k]);
+                  var t = localStorage.getItem("vc_theme_v1") || "ivory";
+                  var dark = t === "midnight" || t === "graphite";
+                  d.setAttribute("data-theme", dark ? "clove" : "pearl");
+                  d.setAttribute("data-variant", t);
+                  if (dark) d.classList.add("dark"); else d.classList.remove("dark");
+                  var v = localStorage.getItem("vc_theme_v1") ? JSON.parse(localStorage.getItem("vc_accent_vars_v2") || "null") : null;
+                  if (v) for (var k in v) d.style.setProperty(k, v[k]);
                 } catch (e) {
                   d.setAttribute("data-theme", "pearl");
+                  d.setAttribute("data-variant", "ivory");
                 }
               })();
             `,

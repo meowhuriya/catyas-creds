@@ -72,6 +72,27 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const [moreOpen, setMoreOpen] = React.useState(false);
   const showMore = moreOpen || inMore;
 
+  // A single highlight pill glides to the active page instead of jumping.
+  const navRef = React.useRef<HTMLElement>(null);
+  const [pill, setPill] = React.useState<{ y: number; x: number; w: number; h: number } | null>(null);
+  React.useLayoutEffect(() => {
+    const place = () => {
+      const nav = navRef.current;
+      const el = nav?.querySelector<HTMLElement>('a[data-active="true"]');
+      if (!nav || !el) return setPill(null);
+      const n = nav.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      setPill({ y: r.top - n.top + nav.scrollTop, x: r.left - n.left, w: r.width, h: r.height });
+    };
+    place();
+    const t = window.setTimeout(place, 220); // after the "More" group opens
+    window.addEventListener("resize", place);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("resize", place);
+    };
+  }, [pathname, collapsed, showMore]);
+
   const renderItem = (item: NavItem) => {
     const Icon = item.icon;
     const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href) || (ALSO_ACTIVE[item.href] ?? []).some((p) => pathname.startsWith(p));
@@ -118,7 +139,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         )}
       </div>
 
-      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 pt-3 space-y-6" aria-label="Main">
+      <nav ref={navRef} className="relative flex-1 min-h-0 overflow-y-auto px-3 pb-3 pt-3 space-y-6" aria-label="Main">
+        {pill && <span aria-hidden className="vc-nav-pill" style={{ transform: `translate(${pill.x}px, ${pill.y}px)`, width: pill.w, height: pill.h, top: 0, right: "auto" }} />}
         {NAV_GROUPS.map((group, i) => (
           <div key={group.title ?? i} className="space-y-0.5">
             {group.title &&

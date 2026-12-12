@@ -58,7 +58,17 @@ export function useProfile(): { profile: Profile | null; loading: boolean; save:
     return onSnapshot(
       doc(db, "users", uid, "meta", "profile"),
       (s) => {
-        const p = s.exists() ? (s.data() as Profile) : null;
+        let p = s.exists() ? (s.data() as Profile) : null;
+        // a profile saved on this device that hasn't reached the cloud yet still counts (and is re-sent)
+        if (!p) {
+          try {
+            const c = JSON.parse(localStorage.getItem(CACHE) || "null");
+            if (c && c.uid === uid && c.pending && c.profile) {
+              p = c.profile as Profile;
+              void setDoc(doc(db!, "users", uid, "meta", "profile"), p).catch(() => {});
+            }
+          } catch {}
+        }
         setProfile(p);
         setLoading(false);
         try {
@@ -73,11 +83,23 @@ export function useProfile(): { profile: Profile | null; loading: boolean; save:
     async (p: Profile) => {
       if (!uid || !db) throw new Error("Sign in first.");
       const clean = { name: p.name.trim().slice(0, 60), hallTicket: cleanHallTicket(p.hallTicket), updatedAt: new Date().toISOString() };
-      await setDoc(doc(db, "users", uid, "meta", "profile"), clean);
+      // Save on the device first, so nothing ever blocks the student; the cloud copy follows.
       setProfile(clean);
       try {
-        localStorage.setItem(CACHE, JSON.stringify({ uid, profile: clean }));
+        localStorage.setItem(CACHE, JSON.stringify({ uid, profile: clean, pending: true }));
       } catch {}
+      const ref = doc(db, "users", uid, "meta", "profile");
+      const push = (left: number) =>
+        setDoc(ref, clean)
+          .then(() => {
+            try {
+              localStorage.setItem(CACHE, JSON.stringify({ uid, profile: clean }));
+            } catch {}
+          })
+          .catch(() => {
+            if (left > 0) window.setTimeout(() => void push(left - 1), 4000);
+          });
+      void push(5);
     },
     [uid]
   );

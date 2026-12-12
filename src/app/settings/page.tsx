@@ -760,7 +760,7 @@ export default function SettingsPage() {
 
           {/* Multi-Theme Engine Selection */}
           <div className="space-y-2 pt-2">
-            <label className="block text-sm font-semibold text-[var(--color-ink)]">Appearance</label>
+            <label className="block text-sm font-semibold text-[var(--color-ink)]">Theme</label>
             <AppearancePanel className="max-w-sm" />
             <div className="max-w-sm pt-2">
               <p className="mb-2 text-[12px] font-medium text-[var(--color-ink-muted)]">Text size</p>

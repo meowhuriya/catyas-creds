@@ -3,7 +3,7 @@
 import * as React from "react";
 import { FlowerMark, flowerSvg } from "@/components/brand/flower-mark";
 
-/** The brand mark (now the Valeria's Creds sakura). Kept under the old name so older screens keep working. */
+/** The brand mark (now the Valeria's Creds ladybug stamp). Kept under the old name so older screens keep working. */
 export function Butterfly({ size = 64, className = "" }: { size?: number; className?: string; glow?: boolean; flap?: boolean; slow?: boolean }) {
   return <FlowerMark variant="bloom" size={size} className={className} />;
 }
