@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, CalendarDays, Clock, Flame, ListPlus, Loader2, Pencil, Plus, Scale, Sparkles, Timer, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, Clock, Flame, ListPlus, Loader2, Pencil, Plus, Scale, Sparkles, Timer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Bar } from "@/components/notes/exam-panel";
@@ -19,7 +19,7 @@ import { useFocusTimer } from "@/lib/focus/timer";
 import { questionTodos } from "@/lib/focus/question-todos";
 import { getSubject } from "@/lib/notes/curriculum";
 import { QEntry, questionEntries, refKey } from "@/lib/notes/questions";
-import { daysLeft, scopedTopics, todayKey, useExams, useNoteTopics } from "@/lib/notes/study";
+import { Exam, daysLeft, scopedTopics, todayKey, useExams, useNoteTopics } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 import { cn } from "@/lib/utils";
 
@@ -287,7 +287,10 @@ export default function FocusPage() {
         <HoursStrip todayMin={realToday.day.minutes} goal={settings.goalMin} pomos={realToday.day.pomos} streakDays={streak(days)} />
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+      <ExamRadar exams={exams} entries={entries} todayTasks={realToday.day.tasks} entriesOf={entriesOf} />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div className="lg:sticky lg:top-24">
         <TimerCard
           task={active}
           taskEntries={entriesOf(active)}
@@ -295,6 +298,7 @@ export default function FocusPage() {
           onTest={(es) => setDrill(es)}
           onMarkDone={() => active && realToday.updateTask(active.id, { done: true })}
         />
+        </div>
 
         {/* Today's to-do */}
         <section ref={listRef} className="vc-tile flex scroll-mt-24 flex-col p-5">
@@ -340,8 +344,8 @@ export default function FocusPage() {
             </div>
           )}
 
-          <ul className="mt-3 flex-1 space-y-1.5">
-            {byTime(tasks).map((t) => {
+          {(() => {
+            const renderRow = (t: FocusTask) => {
               const i = tasks.indexOf(t);
               const es = entriesOf(t);
               const m = es.filter((e) => e.item.done).length;
@@ -426,8 +430,9 @@ export default function FocusPage() {
                   </div>
                 </li>
               );
-            })}
-          </ul>
+            };
+            return <TaskGroups tasks={byTime(tasks)} renderRow={renderRow} activeId={timer.taskId} />;
+          })()}
 
           <form onSubmit={(e) => { e.preventDefault(); addTodo(); }} className="mt-3 space-y-1.5">
             <div className="flex gap-1.5">
@@ -451,16 +456,23 @@ export default function FocusPage() {
         </section>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <TodayRankCard days={days} goalMin={settings.goalMin} onFocus={(t) => { setPlanDate(todayKey()); focusOn(t); }} onOpenDay={openDay} />
-        <PlansCard days={days} goalMin={settings.goalMin} onOpenDay={openDay} onToast={(a, b) => toast.success(a, b)} />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <PlanReview days={days} onOpenDay={openDay} />
-        <ExamCoverage exams={exams} notes={vault.notes} topics={nt.topics} days={days} />
-      </div>
-
-      <HoursChart days={days} goal={settings.goalMin} />
+      <SectionTabs
+        tabs={[
+          { id: "exams", label: "Exam readiness", node: (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <ExamCoverage exams={exams} notes={vault.notes} topics={nt.topics} days={days} />
+              <PlanReview days={days} onOpenDay={openDay} />
+            </div>
+          ) },
+          { id: "ranks", label: "Ranks & plans", node: (
+            <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+              <TodayRankCard days={days} goalMin={settings.goalMin} onFocus={(t) => { setPlanDate(todayKey()); focusOn(t); }} onOpenDay={openDay} />
+              <PlansCard days={days} goalMin={settings.goalMin} onOpenDay={openDay} onToast={(a, b) => toast.success(a, b)} />
+            </div>
+          ) },
+          { id: "hours", label: "Study hours", node: <HoursChart days={days} goal={settings.goalMin} /> },
+        ]}
+      />
 
       {review && <ReviewSession title={review.title} queue={review.q} onClose={() => setReview(null)} />}
       {picker && <QuestionPicker entries={entries} initialSubject={active?.subjectId} onClose={() => setPicker(false)} onPick={onPick} />}
@@ -574,5 +586,137 @@ function QuestionPeek({ entries, onToggle }: { entries: QEntry[]; onToggle: (e: 
         </li>
       )}
     </ul>
+  );
+}
+
+
+/* ---------------- Exam radar: what each upcoming exam needs today ---------------- */
+function ExamRadar({ exams, entries, todayTasks, entriesOf }: { exams: Exam[]; entries: QEntry[]; todayTasks: FocusTask[]; entriesOf: (t?: FocusTask) => QEntry[] }) {
+  const upcoming = exams
+    .filter((x) => (daysLeft(x.date) ?? -1) >= 0)
+    .sort((a, b) => (a.date || "9").localeCompare(b.date || "9"))
+    .slice(0, 4);
+  if (!upcoming.length) return null;
+  return (
+    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {upcoming.map((x) => {
+        const subs = x.subjectIds ?? [x.subjectId];
+        const mine = entries.filter((e) => x.noteIds.includes(e.noteId));
+        const total = mine.length;
+        const done = mine.filter((e) => e.item.done).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const left = daysLeft(x.date) ?? 0;
+        const perDay = left > 1 ? Math.ceil((total - done) / (left - 1)) : total - done;
+        const todays = todayTasks.filter((t) => t.subjectId && subs.includes(t.subjectId));
+        const qToday = todays.reduce((n, t) => n + Math.max(1, entriesOf(t).length), 0);
+        const qDone = todays.filter((t) => t.done).reduce((n, t) => n + Math.max(1, entriesOf(t).length), 0);
+        const urgent = left <= 3;
+        return (
+          <div key={x.id} className="vc-tile relative overflow-hidden p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-[11px] font-medium text-app-ink-muted">{subs.map((id) => getSubject(id)?.code ?? id).join(" · ")}</p>
+                <p className="truncate text-sm font-semibold text-app-ink" title={x.name}>{x.name}</p>
+              </div>
+              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums", urgent ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-[var(--wash)] text-app-ink")}>
+                {left === 0 ? "Today" : left === 1 ? "Tomorrow" : `${left} days`}
+              </span>
+            </div>
+            <div className="mt-3 flex items-end justify-between">
+              <p className="font-display text-2xl font-semibold tabular-nums text-app-ink">{pct}%<span className="ml-1 text-[11px] font-medium text-app-ink-muted">ready</span></p>
+              <p className="text-right text-[11px] text-app-ink-muted">
+                {total - done > 0 ? <>~{perDay}/day to finish</> : "All mastered"}
+                <br />
+                {qToday ? <>today <b className="text-app-ink">{qDone}/{qToday}</b></> : "nothing today yet"}
+              </p>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--wash)]">
+              <div className="h-full rounded-full bg-app-accent transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+/* ---------------- Today's list, grouped by subject, groups fold smoothly ---------------- */
+function TaskGroups({ tasks, renderRow, activeId }: { tasks: FocusTask[]; renderRow: (t: FocusTask) => React.ReactNode; activeId?: string }) {
+  const groups = React.useMemo(() => {
+    const map = new Map<string, { key: string; label: string; sub: string; tasks: FocusTask[] }>();
+    for (const t of tasks) {
+      const key = t.start ? "~time" : t.subjectId ?? "~other";
+      if (!map.has(key)) {
+        const s = t.subjectId ? getSubject(t.subjectId) : undefined;
+        map.set(key, { key, label: key === "~time" ? "Scheduled" : s ? s.code : "Other to-dos", sub: key === "~time" ? "" : s?.title ?? "", tasks: [] });
+      }
+      map.get(key)!.tasks.push(t);
+    }
+    const list = Array.from(map.values());
+    for (const g of list) g.tasks.sort((a, b) => Number(a.done) - Number(b.done));
+    // unfinished groups first, scheduled on top
+    return list.sort((a, b) => (a.key === "~time" ? -1 : b.key === "~time" ? 1 : 0) || Number(a.tasks.every((t) => t.done)) - Number(b.tasks.every((t) => t.done)));
+  }, [tasks]);
+  const [open, setOpen] = React.useState<Record<string, boolean>>({});
+  if (!tasks.length) return <div className="mt-3 flex-1" />;
+  const single = groups.length === 1;
+  return (
+    <div className="mt-3 flex-1 space-y-2">
+      {groups.map((g, gi) => {
+        const done = g.tasks.filter((t) => t.done).length;
+        const hasActive = g.tasks.some((t) => t.id === activeId);
+        const isOpen = open[g.key] ?? (single || hasActive || gi === 0);
+        return (
+          <div key={g.key} className={cn(!single && "rounded-xl border border-app-border transition-colors hover:border-[var(--hair-strong)]")}>
+            {!single && (
+              <button onClick={() => setOpen((o) => ({ ...o, [g.key]: !isOpen }))} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="text-sm font-semibold text-app-ink">{g.label}</span>
+                  {g.sub && <span className="ml-2 text-xs text-app-ink-muted">{g.sub}</span>}
+                </span>
+                <span className="text-xs tabular-nums text-app-ink-muted">{done}/{g.tasks.length}</span>
+                <span className="h-1 w-14 overflow-hidden rounded-full bg-[var(--wash)]"><span className="block h-full rounded-full bg-app-accent transition-[width] duration-500" style={{ width: `${(done / g.tasks.length) * 100}%` }} /></span>
+                <ChevronDown className={cn("h-4 w-4 text-app-ink-muted transition-transform duration-300", isOpen && "rotate-180")} />
+              </button>
+            )}
+            <div className="grid transition-[grid-template-rows] duration-300 ease-out" style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}>
+              <ul className={cn("min-h-0 space-y-1.5 overflow-hidden", !single && "px-2", isOpen && !single && "pb-2")}>{g.tasks.map((t) => <React.Fragment key={t.id}>{renderRow(t)}</React.Fragment>)}</ul>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------------- Tabs with a sliding underline (remembers your tab) ---------------- */
+function SectionTabs({ tabs }: { tabs: { id: string; label: string; node: React.ReactNode }[] }) {
+  const [tab, setTab] = React.useState(tabs[0].id);
+  React.useEffect(() => {
+    try {
+      const v = localStorage.getItem("vc_focus_tab");
+      if (v && tabs.some((t) => t.id === v)) setTab(v);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const pick = (id: string) => {
+    setTab(id);
+    try {
+      localStorage.setItem("vc_focus_tab", id);
+    } catch {}
+  };
+  const idx = Math.max(0, tabs.findIndex((t) => t.id === tab));
+  return (
+    <section className="space-y-4">
+      <div role="tablist" className="relative grid rounded-full border border-app-border bg-app-surface p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        <span aria-hidden className="absolute bottom-1 top-1 rounded-full bg-app-accent transition-transform duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]" style={{ left: 4, width: `calc((100% - 8px) / ${tabs.length})`, transform: `translateX(${idx * 100}%)` }} />
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={t.id === tab} onClick={() => pick(t.id)} className={cn("relative z-10 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-300 sm:text-sm", t.id === tab ? "text-white" : "text-app-ink-muted hover:text-app-ink")}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div key={tab} className="vc-tab-in">{tabs[idx].node}</div>
+    </section>
   );
 }

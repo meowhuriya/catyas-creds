@@ -2,7 +2,7 @@
  * Makes the app installable and lets screens you've opened load without internet.
  * Pages: network first, cached copy when offline. Built files, fonts, icons: cache first.
  * Never touches the AI routes, Firebase, or anything that isn't a GET. */
-const VERSION = "vc-v1";
+const VERSION = "vc-v2";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE_URL = "/offline.html";

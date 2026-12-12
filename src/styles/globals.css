@@ -3288,6 +3288,10 @@ a.vc-tile:hover, button.vc-tile:hover, .vc-tile.vc-tilting { transform: translat
 .fade-up > *:nth-child(n+5) { animation-delay: 150ms; }
 @keyframes vcRiseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+/* Tab panels slide in */
+.vc-tab-in { animation: vcTabIn var(--dur-slow) var(--ease-out) both; }
+@keyframes vcTabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
 /* Dialogs, popovers and menus pop open */
 [role="dialog"], [role="menu"], [data-radix-popper-content-wrapper] > * { animation: vcPopIn2 var(--dur) var(--ease-spring) both; }
 @keyframes vcPopIn2 { from { opacity: 0; transform: translateY(4px) scale(0.97); } to { opacity: 1; transform: none; } }
