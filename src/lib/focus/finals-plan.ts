@@ -20,7 +20,7 @@ import { LECTURES_KEY, LectureStore, unitOfChapter } from "@/lib/rewards/lecture
  * [id, subject code, unit no., unit name, question no., "s" short / "l" long, study date, question, on the mid paper, start "HH:MM", end "HH:MM", planned minutes, why it is faster] */
 export type FinalsQuestion = [string, string, number, string, string, "s" | "l", string, string, string, string, string, number, string, boolean?];
 /** [date, start, end, "lab" | "revision" | "buffer", what to do, subject code or ""] */
-export type FinalsBlock = [string, string, string, "lab" | "revision" | "buffer", string, string];
+export type FinalsBlock = [string, string, string, "lab" | "revision" | "buffer" | "cards", string, string];
 export interface FinalsSubject {
   code: string;
   name: string;
@@ -243,7 +243,7 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
     all[day.date] = { ...d, goalMin: day.goalMin };
   }
   const lastExam = FINALS.subjects.map((s) => s.exam).sort().at(-1)!;
-  const label: Record<FinalsBlock[3], string> = { lab: "Lab prep", revision: "Revision", buffer: "Catch-up buffer" };
+  const label: Record<FinalsBlock[3], string> = { lab: "Lab prep", revision: "Revision", buffer: "Catch-up buffer", cards: "Flashcards" };
   for (const day of FINALS.days) {
     const tasks: FocusTask[] = [];
     for (const q of FINALS.questions.filter((x) => x[6] === day.date)) {

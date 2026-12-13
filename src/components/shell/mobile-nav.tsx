@@ -20,6 +20,7 @@ import {
   NotebookPen,
   Moon,
   Megaphone,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ export function MobileTabBar() {
   ];
 
   const moreItems = [
+    { label: "Flashcards", href: "/cards", icon: Layers },
     { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Class board", href: "/class", icon: Megaphone },
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },
