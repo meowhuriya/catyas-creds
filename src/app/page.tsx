@@ -15,7 +15,7 @@ import { CourseBadge } from "@/components/rewards/rank-up";
 import { TodayPanel } from "@/components/today/today-panel";
 import { DeenStrip } from "@/components/deen/deen-strip";
 import { bucketOf, partsProgress, useAssignments } from "@/lib/assignments/store";
-import { useFocusDay, useFocusSettings } from "@/lib/focus/store";
+import { goalFor, useFocusDay, useFocusSettings } from "@/lib/focus/store";
 import { useFocusDays } from "@/lib/focus/store";
 import { dayRank, nextStep } from "@/lib/rewards/day-rank";
 import { tierById } from "@/lib/rewards/catalog";
@@ -59,7 +59,8 @@ export default function HomePage() {
     .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"))
     .slice(0, 5);
   const minutes = focus.day.minutes;
-  const goalPct = Math.min(100, Math.round((minutes / Math.max(1, settings.goalMin)) * 100));
+  const dayGoal = goalFor(focus.day, settings.goalMin);
+  const goalPct = Math.min(100, Math.round((minutes / Math.max(1, dayGoal)) * 100));
   const openTasks = focus.day.tasks.filter((t) => !t.done);
 
   // Courses: this semester's, plus any other course you've added notes to.
@@ -112,7 +113,7 @@ export default function HomePage() {
       <section className="grid gap-3 sm:grid-cols-3">
         <Link href="/focus" className="vc-tile group space-y-2 p-4 hover:border-app-accent">
           <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Timer className="h-3.5 w-3.5" /> Focus today</p>
-          <p className="font-display text-2xl text-app-ink tabular-nums">{minutes} <span className="text-sm text-app-ink-muted">/ {settings.goalMin} min</span></p>
+          <p className="font-display text-2xl text-app-ink tabular-nums">{minutes} <span className="text-sm text-app-ink-muted">/ {dayGoal} min</span></p>
           <Bar pct={goalPct} />
         </Link>
         <Link href="/focus" className="vc-tile group space-y-2 p-4 hover:border-app-accent">

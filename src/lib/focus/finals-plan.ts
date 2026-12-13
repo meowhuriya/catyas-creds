@@ -9,15 +9,16 @@
  * Safe to load again: progress on questions is kept, ticked to-dos stay, and only unticked plan to-dos are rebuilt.
  */
 import raw from "@/data/finals-2026-27.json";
-import { Exam, StudyItem, readKey, writeKey } from "@/lib/notes/study";
+import { Exam, StudyItem, readKey, todayKey, writeKey } from "@/lib/notes/study";
 import { FocusDay, FocusTask, addDays, makeTask } from "@/lib/focus/store";
 import { SaveNoteInput } from "@/lib/notes/use-vault";
 import { VaultNote } from "@/lib/notes/vault-types";
 import { tokens } from "@/lib/notes/repeats";
 import { LECTURES_KEY, LectureStore, unitOfChapter } from "@/lib/rewards/lecture-rank";
 
-/** [id, subject code, unit no., unit name, question no., "s" short / "l" long, study date, question, on the mid paper, start "HH:MM", end "HH:MM", planned minutes, why it is faster] */
-export type FinalsQuestion = [string, string, number, string, string, "s" | "l", string, string, string, string, string, number, string];
+/** [..., already done] — the last field marks questions you finished before this version.
+ * [id, subject code, unit no., unit name, question no., "s" short / "l" long, study date, question, on the mid paper, start "HH:MM", end "HH:MM", planned minutes, why it is faster] */
+export type FinalsQuestion = [string, string, number, string, string, "s" | "l", string, string, string, string, string, number, string, boolean?];
 /** [date, start, end, "lab" | "revision" | "buffer", what to do, subject code or ""] */
 export type FinalsBlock = [string, string, string, "lab" | "revision" | "buffer", string, string];
 export interface FinalsSubject {
@@ -31,6 +32,8 @@ export interface FinalsDay {
   title: string;
   tip: string | null;
   notes: string[];
+  /** minutes planned that day (study + lab prep); becomes that day's goal in Focus */
+  goalMin?: number;
 }
 export interface FinalsPlanData {
   id: string;
@@ -68,6 +71,8 @@ export interface FinalsImportResult {
   examsMerged: number;
   /** Q-bank notes left empty by the merge (no text, files or images of yours), safe to remove */
   emptyNotes: string[];
+  /** your other unticked to-dos removed from today onward, so only the plan is left */
+  othersRemoved: number;
 }
 
 export function finalsCounts() {
@@ -95,7 +100,7 @@ export function finalsLoaded(exams: Exam[]): boolean {
 }
 
 export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<VaultNote>, notes: VaultNote[]): Promise<FinalsImportResult> {
-  const res: FinalsImportResult = { notesCreated: 0, questionsAdded: 0, questionsKept: 0, examsCreated: 0, examsLinked: 0, todos: 0, days: 0, doublesMerged: 0, todosRemoved: 0, examsMerged: 0, emptyNotes: [] };
+  const res: FinalsImportResult = { notesCreated: 0, questionsAdded: 0, questionsKept: 0, examsCreated: 0, examsLinked: 0, todos: 0, days: 0, doublesMerged: 0, todosRemoved: 0, examsMerged: 0, emptyNotes: [], othersRemoved: 0 };
   const subject = new Map(FINALS.subjects.map((s) => [s.code, s]));
 
   // 1) one Q-bank note per subject
@@ -127,11 +132,11 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
       const old = have.get(id);
       const fresh = { text: `${q[4]} · ${q[7]}`, chapter: unitLabel(q), marks: q[5] === "s" ? 2 : 5 };
       if (old) {
-        items.push({ ...old, ...fresh });
+        items.push({ ...old, ...fresh, done: old.done || !!q[13] });
         have.delete(id);
         res.questionsKept++;
       } else {
-        items.push({ id, done: false, ...fresh });
+        items.push({ id, done: !!q[13], ...fresh });
         res.questionsAdded++;
       }
     }
@@ -222,6 +227,21 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
     const d = all[k];
     if (d.tasks.some((t) => isPlan(t) && !t.done)) all[k] = { ...d, tasks: d.tasks.filter((t) => !isPlan(t) || t.done) };
   }
+  // from today on, only the finals plan: your other unticked to-dos go (ticked ones stay, they're your history)
+  const today = todayKey();
+  for (const k of Object.keys(all)) {
+    if (k < today) continue;
+    const d = all[k];
+    const keep = d.tasks.filter((t) => t.done);
+    res.othersRemoved += d.tasks.length - keep.length;
+    all[k] = { ...d, tasks: keep };
+  }
+  // each plan day's goal = exactly what is planned that day
+  for (const day of FINALS.days) {
+    if (!day.goalMin) continue;
+    const d = all[day.date] ?? { tasks: [], minutes: 0, pomos: 0 };
+    all[day.date] = { ...d, goalMin: day.goalMin };
+  }
   const lastExam = FINALS.subjects.map((s) => s.exam).sort().at(-1)!;
   const label: Record<FinalsBlock[3], string> = { lab: "Lab prep", revision: "Revision", buffer: "Catch-up buffer" };
   for (const day of FINALS.days) {
@@ -230,8 +250,7 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
       const s = subject.get(q[1])!;
       const ref = { noteId: finalsNoteId(q[1]), itemId: finalsItemId(q[0]) };
       if (doneRefs.has(`${ref.noteId}:${ref.itemId}`)) continue;
-      tasks.push(
-        makeTask({
+      const t = makeTask({
           title: q[7],
           kind: "questions",
           subjectId: q[1],
@@ -243,8 +262,8 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
           planName: FINALS.name,
           planEnd: addDays(s.exam, -1),
           why: [`${q[4]} · ${q[5] === "s" ? "short" : "long"} · ${q[11]} min`, q[8] && `on your ${q[8]}`, q[12] && `faster: ${q[12]}`].filter(Boolean).join(" · "),
-        })
-      );
+        });
+      tasks.push(q[13] ? { ...t, done: true, doneOn: q[6] } : t);
     }
     for (const b of FINALS.blocks.filter((x) => x[0] === day.date)) {
       const title = `${label[b[3]]}: ${b[4]}`;

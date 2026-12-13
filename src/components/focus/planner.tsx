@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Clock, Sparkles, Target, TriangleAlert } from "lucide-react";
-import { FocusDay, addDays, addTaskToDay, dayLoad, dayStats, readSettings } from "@/lib/focus/store";
+import { FocusDay, addDays, addTaskToDay, dayLoad, dayStats, goalFor, readSettings } from "@/lib/focus/store";
 import { dayRank } from "@/lib/rewards/day-rank";
 import { RankImg } from "@/components/focus/rank-card";
 import { Exam, StudyItem, daysLeft, examSubjects, scopedTopics, todayKey } from "@/lib/notes/study";
@@ -60,7 +60,7 @@ export function DayStrip({
             const past = k < today;
             const ex = examOn(k);
             const rank = dayRank(days[k], goal);
-            const heavy = !past && dayLoad(days[k]) > goal * 1.15;
+            const heavy = !past && dayLoad(days[k]) > goalFor(days[k], goal) * 1.15;
             return (
               <button
                 key={k}

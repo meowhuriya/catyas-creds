@@ -13,7 +13,7 @@ import { TimerCard } from "@/components/focus/timer-card";
 import { ReviewSession } from "@/components/prep/review-session";
 import { blocksToTasks, fallbackBlocks, planInput, PlanBlock } from "@/lib/focus/plan";
 import { aiPost } from "@/lib/ai/client";
-import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings } from "@/lib/focus/store";
+import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings, goalFor } from "@/lib/focus/store";
 import { DayStrip, ExamCoverage, PlanReview, relDay } from "@/components/focus/planner";
 import { useFocusTimer } from "@/lib/focus/timer";
 import { questionTodos } from "@/lib/focus/question-todos";
@@ -148,13 +148,13 @@ export default function FocusPage() {
 
   // Too much on the day you're looking at? Move the least urgent unstarted to-dos to lighter days.
   const load = dayLoad(today.day);
-  const overloaded = planDate >= todayKey() && load > settings.goalMin * 1.15 && tasks.filter((t) => !t.done).length > 1;
+  const overloaded = planDate >= todayKey() && load > goalFor(today.day, settings.goalMin) * 1.15 && tasks.filter((t) => !t.done).length > 1;
   const balance = () => {
     const movable = tasks
       .filter((t) => !t.done && !t.start && t.minutes === 0 && t.id !== timer.taskId && (!t.planEnd || t.planEnd > planDate))
       // move what can wait the longest: no plan / far plan end first, then the newest
       .sort((a, b) => (b.planEnd ?? "9999").localeCompare(a.planEnd ?? "9999") || b.createdAt.localeCompare(a.createdAt));
-    let over = load - settings.goalMin;
+    let over = load - goalFor(today.day, settings.goalMin);
     const pick: { task: FocusTask; from: string }[] = [];
     for (const t of movable) {
       if (over <= 0) break;
@@ -199,7 +199,7 @@ export default function FocusPage() {
       .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"))
       .slice(0, 4);
     const ASG_MIN = 40;
-    const budget = Math.max(30, readSettings().goalMin - (isToday ? today.day.minutes : 0) - pending.length * ASG_MIN);
+    const budget = Math.max(30, goalFor(today.day, readSettings().goalMin) - (isToday ? today.day.minutes : 0) - pending.length * ASG_MIN);
     const open = entries.filter((e) => examKeys.has(e.key) && !plannedKeys.has(e.key));
     const input = planInput(open, upcoming);
     if (!input.length && !pending.length) {
@@ -284,7 +284,7 @@ export default function FocusPage() {
           <p className="text-[13px] font-medium text-app-ink-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
           <h1 className="font-display text-[34px] font-semibold leading-tight tracking-[-0.025em] text-app-ink">Focus</h1>
         </div>
-        <HoursStrip todayMin={realToday.day.minutes} goal={settings.goalMin} pomos={realToday.day.pomos} streakDays={streak(days)} />
+        <HoursStrip todayMin={realToday.day.minutes} goal={goalFor(realToday.day, settings.goalMin)} pomos={realToday.day.pomos} streakDays={streak(days)} />
       </header>
 
       <ExamRadar exams={exams} entries={entries} todayTasks={realToday.day.tasks} entriesOf={entriesOf} />
@@ -339,7 +339,7 @@ export default function FocusPage() {
           {overloaded && (
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-control bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
               <Scale className="h-3.5 w-3.5 shrink-0" />
-              <span className="flex-1">About {(load / 60).toFixed(1)} h left on this day, your goal is {(settings.goalMin / 60).toFixed(1)} h. That usually means a lower rank.</span>
+              <span className="flex-1">About {(load / 60).toFixed(1)} h left on this day, your goal is {(goalFor(today.day, settings.goalMin) / 60).toFixed(1)} h. That usually means a lower rank.</span>
               <button onClick={balance} className="rounded-full bg-amber-500 px-3 py-1 font-semibold text-white">Balance</button>
             </div>
           )}

@@ -33,7 +33,7 @@ export function FinalsPlanCard() {
       const r = await importFinalsPlan(saveNote, notes);
       for (const id of r.emptyNotes) await removeNote(id);
       setLast(r);
-      toast.success(outdated ? "Plan updated to the timed version" : "Finals plan loaded", `${r.todos} timed to-dos across ${r.days} days${r.doublesMerged + r.todosRemoved + r.examsMerged ? `; cleaned ${r.doublesMerged + r.todosRemoved + r.examsMerged} doubles` : ""}. Open Focus to start today's list.`);
+      toast.success(outdated ? "Plan updated to the timed version" : "Finals plan loaded", `${r.todos} timed to-dos across ${r.days} days${r.othersRemoved ? `, ${r.othersRemoved} other to-dos cleared` : ""}${r.doublesMerged + r.todosRemoved + r.examsMerged ? `; cleaned ${r.doublesMerged + r.todosRemoved + r.examsMerged} doubles` : ""}. Open Focus to start today's list.`);
     } catch (e) {
       toast.error("Couldn't load the plan", e instanceof Error ? e.message : "Try again");
     } finally {
@@ -101,11 +101,12 @@ export function FinalsPlanCard() {
           {last.questionsAdded} questions added{last.questionsKept ? `, ${last.questionsKept} kept with your progress` : ""} · {last.examsCreated} exams made
           {last.examsLinked ? `, ${last.examsLinked} linked to exams you already had` : ""} · {last.todos} to-dos on {last.days} days.
           {last.doublesMerged || last.todosRemoved || last.examsMerged ? ` Cleaned up: ${last.doublesMerged} doubled questions merged (ticks kept), ${last.todosRemoved} repeated to-dos removed, ${last.examsMerged} extra exams merged.` : " No doubles found."}
+          {last.othersRemoved ? ` From today on, only the plan is on your days (${last.othersRemoved} other to-dos removed). Each day's goal is set to that day's planned hours.` : ""}
         </p>
       )}
       {outdated && !last && (
         <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs text-app-ink">
-          Your plan is an older version. Press <b>Update to timed plan</b> for the new college timetable (EDC 28 Dec, PPS 2 Jan, English 5 Jan), the new EDC bank and exact time slots. Ticked questions keep their progress.
+          New version: restarted 13 Dec at 11 am with yesterday's Q6 onwards moved in. Press <b>Update to timed plan</b>: from today on, your days will hold only the finals plan (your other unticked to-dos are cleared), and each day's goal becomes exactly the hours planned that day. Ticked questions keep their progress; M&C Q1–Q5 are marked done.
         </p>
       )}
       {!loaded && (

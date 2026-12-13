@@ -10,7 +10,7 @@
  * A week: 7 days in a row at Gold or better → Challenger.
  */
 import { TIERS, Tier } from "@/lib/rewards/catalog";
-import { FocusDay, FocusTask, addDays, taskMinutes } from "@/lib/focus/store";
+import { FocusDay, FocusTask, addDays, goalFor, taskMinutes } from "@/lib/focus/store";
 
 export const MIN_TASKS = 3;
 const LADDER = TIERS.filter((t) => t.at <= 100); // iron … master
@@ -31,6 +31,7 @@ export function tierAt(pct: number): Tier | null {
 }
 
 export function dayRank(day: FocusDay | undefined, goalMin: number): DayRank {
+  goalMin = goalFor(day, goalMin);
   const tasks = day?.tasks ?? [];
   const total = tasks.length;
   const done = tasks.filter((t) => t.done).length;
@@ -49,6 +50,7 @@ export function dayRank(day: FocusDay | undefined, goalMin: number): DayRank {
  * null when there is nothing above to reach.
  */
 export function nextStep(day: FocusDay | undefined, goalMin: number): { tier: Tier; tasks: FocusTask[]; needMin?: number } | null {
+  goalMin = goalFor(day, goalMin);
   const tasks = day?.tasks ?? [];
   const r = dayRank(day, goalMin);
   if (!r.rankable) return null;

@@ -36,6 +36,8 @@ export interface FocusDay {
   minutes: number;
   pomos: number;
   bySubject?: Record<string, number>;
+  /** this day's own study goal in minutes (set by a plan); falls back to the daily goal in settings */
+  goalMin?: number;
 }
 
 export interface FocusSettings {
@@ -45,6 +47,11 @@ export interface FocusSettings {
   longEvery: number;
   goalMin: number; // daily study goal
   autoBreak: boolean;
+}
+
+/** The goal for one day: its own goal if a plan set one, else the daily goal from settings. */
+export function goalFor(day: FocusDay | undefined, fallback: number): number {
+  return day?.goalMin && day.goalMin > 0 ? day.goalMin : fallback;
 }
 
 export const DEFAULT_SETTINGS: FocusSettings = { focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4, goalMin: 180, autoBreak: true };
@@ -313,8 +320,8 @@ export function spreadTasks(
     const best = [...pool].sort((a, b) => {
       const la = load.get(a)! + taskMinutes(task);
       const lb = load.get(b)! + taskMinutes(task);
-      const oa = la > opts.goalMin ? 1 : 0;
-      const ob = lb > opts.goalMin ? 1 : 0;
+      const oa = la > goalFor(days[a], opts.goalMin) ? 1 : 0;
+      const ob = lb > goalFor(days[b], opts.goalMin) ? 1 : 0;
       return oa - ob || (oa ? la - lb : 0) || a.localeCompare(b);
     })[0];
     load.set(best, load.get(best)! + taskMinutes(task));

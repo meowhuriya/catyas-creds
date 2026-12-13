@@ -4,7 +4,7 @@ import * as React from "react";
 import { Check, Hourglass, Pause, Play, RotateCcw, Save, Settings2, SkipForward, Target, Timer as TimerIcon, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScorePill } from "@/components/notes/topic-checklist";
-import { FocusTask, useFocusSettings } from "@/lib/focus/store";
+import { FocusTask, goalFor, useFocusSettings } from "@/lib/focus/store";
 import { Phase, clockText, useFocusTimer } from "@/lib/focus/timer";
 import { RankImg, RankStrip } from "@/components/focus/rank-card";
 import { dayRank } from "@/lib/rewards/day-rank";
@@ -39,7 +39,8 @@ export function TimerCard({
   const days = useFocusDays();
   const toast = useToast();
   const sw = t.mode === "stopwatch";
-  const goal = Math.max(1, settings.goalMin);
+  const dayGoal = goalFor(todayDay, settings.goalMin);
+  const goal = Math.max(1, dayGoal);
   const liveMin = t.elapsedMs / 60_000;
   const pct = sw ? Math.min(1, (todayDay.minutes + liveMin) / goal) : t.totalMs ? 1 - t.leftMs / t.totalMs : 0;
   const secAngle = ((t.elapsedMs / 1000) % 60) * 6; // the second hand: one lap a minute
@@ -47,7 +48,7 @@ export function TimerCard({
   const save = (markDone?: boolean) => {
     const m = t.save();
     if (markDone && task && !task.done) onMarkDone();
-    toast.success(m >= 1 ? `${m} min saved` : "Saved", `${task ? `On "${task.title}". ` : ""}Counts toward today's ${settings.goalMin}-minute goal.`);
+    toast.success(m >= 1 ? `${m} min saved` : "Saved", `${task ? `On "${task.title}". ` : ""}Counts toward today's ${dayGoal}-minute goal.`);
   };
   const R = 118;
   const C = 2 * Math.PI * R;
@@ -114,7 +115,7 @@ export function TimerCard({
           </span>
           {sw && (
             <span className="mt-1 text-[11px] tabular-nums text-app-ink-muted">
-              today {Math.floor(todayDay.minutes + liveMin)} / {settings.goalMin} min
+              today {Math.floor(todayDay.minutes + liveMin)} / {dayGoal} min
             </span>
           )}
           <div className={cn("mt-3 flex gap-1.5", sw && "hidden")} aria-label={`${t.cycle % settings.longEvery} of ${settings.longEvery} sessions before a long break`}>
