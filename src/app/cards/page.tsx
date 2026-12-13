@@ -8,7 +8,7 @@ import { Rating, RATING_LABEL, preview } from "@/lib/notes/srs";
 import { FINALS } from "@/lib/focus/finals-plan";
 import { CARDS, Card, SUBJECT_NAME, SUBJECT_ORDER, isUnlocked, rateCard, subjectStats, tonightQueue, useCardStore } from "@/lib/cards/store";
 
-type Mode = "tonight" | "cram" | "browse";
+type Mode = "tonight" | "cram" | "browse" | "steps";
 const COLOR: Record<string, string> = { MA101BS: "#e0703c", CH102BS: "#2e9a6e", EC104ES: "#2f80c8", CS105ES: "#7b5fd0" };
 const unitLabel = (c: Card) => `Unit ${c.subject === "EC104ES" ? c.unit : ["", "I", "II", "III", "IV", "V"][c.unit]}`;
 const nice = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -39,6 +39,7 @@ export default function CardsPage() {
     (m: Mode, subj: string, u: number | null) => {
       if (m === "tonight") return tonightQueue(store).map((c) => c.id);
       const pool = CARDS.filter((c) => c.subject === subj && (u === null || c.unit === u));
+      if (m === "steps") return CARDS.filter((c) => c.kind === "steps" && (u === null || c.unit === u)).map((c) => c.id);
       if (m === "cram") return shuffle(pool).map((c) => c.id);
       return pool.map((c) => c.id);
     },
@@ -115,6 +116,19 @@ export default function CardsPage() {
             )}
           </section>
 
+          <section className="vc-tile space-y-2 p-4" style={{ borderLeft: `4px solid ${COLOR.MA101BS}` }}>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Layers className="h-3.5 w-3.5" /> M&amp;C next steps · active recall for sums</p>
+            <p className="text-sm text-app-ink">Each long sum as a chain: the card says where you are, you say the next step. {CARDS.filter((c) => c.kind === "steps").length} cards, in order.</p>
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => start("steps", "MA101BS", null)} className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-app-ink">All sums</button>
+              {[1, 2, 3, 4, 5].map((u) => (
+                <button key={u} onClick={() => start("steps", "MA101BS", u)} className="rounded-full border border-app-border px-2.5 py-1 text-xs text-app-ink-muted hover:text-app-ink">
+                  Unit {["", "I", "II", "III", "IV", "V"][u]}
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-app-ink">By subject</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -152,7 +166,7 @@ export default function CardsPage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-app-ink-muted">
             <span>
-              {mode === "tonight" ? "Tonight" : mode === "cram" ? `Exam cram · ${SUBJECT_NAME[subject]}` : `${SUBJECT_NAME[subject]}${unit !== null ? ` · ${unitLabel({ subject, unit } as Card)}` : ""}`}
+              {mode === "tonight" ? "Tonight" : mode === "steps" ? `M&C next steps${unit !== null ? ` · ${unitLabel({ subject: "MA101BS", unit } as Card)}` : ""}` : mode === "cram" ? `Exam cram · ${SUBJECT_NAME[subject]}` : `${SUBJECT_NAME[subject]}${unit !== null ? ` · ${unitLabel({ subject, unit } as Card)}` : ""}`}
             </span>
             <span className="tabular-nums">{doneCount} done · {queue.length} left</span>
           </div>
@@ -169,11 +183,12 @@ export default function CardsPage() {
                   {SUBJECT_NAME[card.subject]} · {unitLabel(card)} · {card.qno}
                   <span className="text-app-ink-muted"> · {isUnlocked(card, today) ? `studied ${nice(card.date)}` : `planned ${nice(card.date)}`}</span>
                 </p>
+                {card.kind === "steps" && <p className="mt-3 text-sm font-medium text-app-ink-muted">{card.context}</p>}
                 <p className="mt-4 font-display text-[22px] font-semibold leading-snug text-app-ink">{card.front}</p>
                 {flipped ? (
                   <p className="mt-5 whitespace-pre-line border-t border-app-border pt-4 text-[17px] leading-relaxed text-app-ink">{card.back}</p>
                 ) : (
-                  <p className="mt-6 text-sm text-app-ink-muted">Say the answer in your head, then tap to flip (Space).</p>
+                  <p className="mt-6 text-sm text-app-ink-muted">{card.kind === "steps" ? "Say the next step out loud (or jot it), then tap to flip (Space)." : "Say the answer in your head, then tap to flip (Space)."}</p>
                 )}
               </button>
               {flipped && pv && (

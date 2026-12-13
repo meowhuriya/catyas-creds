@@ -7,8 +7,10 @@ import raw from "@/data/finals-cards.json";
 import { readKey, todayKey, useStored, writeKey } from "@/lib/notes/study";
 import { Rating, SrsState, review } from "@/lib/notes/srs";
 
-/** [card id, question id, subject code, unit, question no., study date, front, back] */
-export type CardRow = [string, string, string, number, string, string, string, string];
+/** [card id, question id, subject code, unit, question no., study date, front, back, "fact" | "steps", context for step cards] */
+export type CardRow = [string, string, string, number, string, string, string, string, CardKind?, string?];
+/** fact = one idea; steps = "what's the next step?" chain for a maths sum */
+export type CardKind = "fact" | "steps";
 export interface Card {
   id: string;
   qid: string;
@@ -18,6 +20,9 @@ export interface Card {
   date: string;
   front: string;
   back: string;
+  kind: CardKind;
+  /** for step cards: which sum this chain belongs to */
+  context: string;
 }
 export interface CardState {
   srs: SrsState;
@@ -26,7 +31,11 @@ export interface CardState {
 export type CardStore = Record<string, CardState>;
 
 export const CARDS_KEY = "vc_cards_v1";
-export const CARDS: Card[] = (raw as unknown as { cards: CardRow[] }).cards.map(([id, qid, subject, unit, qno, date, front, back]) => ({ id, qid, subject, unit, qno, date, front, back }));
+export const CARDS: Card[] = (raw as unknown as { cards: CardRow[] }).cards.map(([id, qid, subject, unit, qno, date, front, back, kind, context]) => ({ id, qid, subject, unit, qno, date, front, back, kind: kind ?? "fact", context: context ?? "" }));
+
+const POS = new Map(CARDS.map((c, i) => [c.id, i]));
+const QPOS = new Map<string, number>();
+CARDS.forEach((c, i) => { if (!QPOS.has(c.qid)) QPOS.set(c.qid, i); });
 
 export const SUBJECT_NAME: Record<string, string> = {
   MA101BS: "M&C",
@@ -55,7 +64,10 @@ export const isLearned = (st: CardState | undefined) => !!st && st.conf >= 3;
 /** Tonight: due reviews first (oldest due first), then unseen cards from days already studied (oldest day first). */
 export function tonightQueue(store: CardStore, now = Date.now(), today = todayKey()): Card[] {
   const due = CARDS.filter((c) => isDue(store[c.id], now)).sort((a, b) => store[a.id].srs.due.localeCompare(store[b.id].srs.due));
-  const fresh = CARDS.filter((c) => !store[c.id] && isUnlocked(c, today)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  // in study order: day, then the question's place in the plan, its fact cards before its step chain
+  const fresh = CARDS.filter((c) => !store[c.id] && isUnlocked(c, today)).sort(
+    (a, b) => a.date.localeCompare(b.date) || QPOS.get(a.qid)! - QPOS.get(b.qid)! || POS.get(a.id)! - POS.get(b.id)!
+  );
   return [...due, ...fresh];
 }
 
