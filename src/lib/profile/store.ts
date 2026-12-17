@@ -27,13 +27,13 @@ function readCache(uid: string): Profile | null {
   }
 }
 
-/** JNTUH hall ticket numbers are 10 letters/digits, e.g. 26L51A0588. */
+/** JNTUH hall ticket numbers are 10 letters/digits, e.g. 26L51A0501. */
 export function cleanHallTicket(v: string) {
   return v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
 }
 export function hallTicketProblem(v: string): string | null {
   const h = cleanHallTicket(v);
-  if (h.length !== 10) return "Hall ticket numbers have 10 letters and digits (e.g. 26L51A0588).";
+  if (h.length !== 10) return "Hall ticket numbers have 10 letters and digits (e.g. 26L51A0501).";
   if (!/^\d{2}/.test(h)) return "It should start with your 2-digit batch year (e.g. 26…).";
   return null;
 }

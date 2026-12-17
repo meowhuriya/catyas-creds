@@ -33,6 +33,7 @@ export async function verifyIdToken(authorization: string | null): Promise<Verif
     }
   }
   const allowed = (process.env.AI_ALLOWED_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (allowed.length && !allowed.includes(who.email)) return { ok: false, error: "This AI is private to its owner.", status: 403 };
+  // Fail closed: with no allow-list set, nobody can spend the AI quota.
+  if (!allowed.includes(who.email)) return { ok: false, error: "This AI is private to its owner.", status: 403 };
   return { ok: true, uid: who.uid, email: who.email };
 }

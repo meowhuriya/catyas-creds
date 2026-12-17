@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { useDataStore } from "@/lib/repository";
 import { Course, PlannerEvent, Assessment, Topic, ClassTimetableSlot } from "@/types/schemas";
 import { ScheduleStudyBlockModal } from "@/components/planner/schedule-study-block-modal";
-import { AiStudyPlanModal } from "@/components/planner/ai-study-plan-modal";
 import { WeeklyTimetableView } from "@/components/timetable/weekly-timetable-view";
 import { Button } from "@/components/ui/button";
 import { byTime, fmtTime, updateTaskOn, useFocusDays, useFocusSettings } from "@/lib/focus/store";
@@ -28,7 +27,6 @@ import {
   Check,
   ExternalLink,
   RotateCcw,
-  Sparkles,
   Award,
   ListChecks,
 } from "lucide-react";
@@ -107,7 +105,6 @@ function PlannerContent() {
   const [selectedStatusFilter, setSelectedStatusFilter] = React.useState<"all" | "pending" | "done">("all");
   const [selectedTypeFilter, setSelectedTypeFilter] = React.useState<"all" | "study_block" | "due_date" | "exam" | "revision">("all");
   const [scheduleModalOpen, setScheduleModalOpen] = React.useState(false);
-  const [aiPlanModalOpen, setAiPlanModalOpen] = React.useState(false);
   const [selectedDateForModal, setSelectedDateForModal] = React.useState<string>("");
   const [loading, setLoading] = React.useState(true);
 
@@ -342,16 +339,6 @@ function PlannerContent() {
               Class Timetable
             </button>
           </div>
-
-          {(<Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAiPlanModalOpen(true)}
-            className="gap-1.5 text-xs text-app-accent border-app-accent/40 hover:bg-app-accent/10"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Draft Plan with AI</span>
-          </Button>)}
 
           <Button
             variant="primary"
@@ -720,13 +707,7 @@ function PlannerContent() {
         onSuccess={loadData}
       />
 
-      {/* AI Study Plan Drafter Modal */}
-      <AiStudyPlanModal
-        courses={courses}
-        open={aiPlanModalOpen}
-        onOpenChange={setAiPlanModalOpen}
-        onSuccess={loadData}
-      />
+
     </div>
   );
 }

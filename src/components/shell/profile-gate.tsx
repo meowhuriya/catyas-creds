@@ -41,12 +41,12 @@ export function ProfileForm({ initial, onSaved, submitLabel = "Save" }: { initia
     <form onSubmit={submit} className="space-y-3 text-left">
       <label className="block space-y-1">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-app-ink"><User className="h-3.5 w-3.5" /> Your name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sayeeda Huriya Fatima" autoComplete="name" maxLength={60}
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" autoComplete="name" maxLength={60}
           className="w-full rounded-xl border border-app-border bg-app-surface px-3 py-2.5 text-sm text-app-ink outline-none focus:border-app-accent" />
       </label>
       <label className="block space-y-1">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-app-ink"><IdCard className="h-3.5 w-3.5" /> Hall ticket number</span>
-        <input value={ticket} onChange={(e) => setTicket(cleanHallTicket(e.target.value))} placeholder="e.g. 26L51A0588" autoCapitalize="characters" spellCheck={false} maxLength={10}
+        <input value={ticket} onChange={(e) => setTicket(cleanHallTicket(e.target.value))} placeholder="e.g. 26L51A0501" autoCapitalize="characters" spellCheck={false} maxLength={10}
           className="w-full rounded-xl border border-app-border bg-app-surface px-3 py-2.5 font-mono text-sm tracking-[0.12em] text-app-ink outline-none focus:border-app-accent" />
         <span className="block text-[11px] text-app-ink-muted">The 10-character number on your JNTUH hall ticket / ID card.</span>
       </label>
