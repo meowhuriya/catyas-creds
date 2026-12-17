@@ -1,0 +1,98 @@
+
+/* ===== Lesson reader: its own theme, size and font, independent of the app theme ===== */
+.vc-reader {
+  --r-bg: #fdf3f4; --r-card: #fffafa; --r-ink: #2b1d21; --r-muted: #7d6168; --r-line: #f0dce0; --r-soft: #f8e7ea;
+  --r-accent: #c2466a; --r-on: #ffffff; --r-good: #2e7d4f; --r-bad: #b9382f; --r-warn: #a8690c;
+  --r-body: "Literata", Georgia, serif; --r-display: "Literata", Georgia, serif;
+  background: var(--r-bg); color: var(--r-ink);
+  font-family: var(--r-body); font-size: var(--r-size, 18px); line-height: 1.7;
+  border-radius: 28px; overflow: clip;
+}
+.vc-reader[data-r="paper"] { --r-bg: #fbf8f3; --r-card: #fffdf9; --r-ink: #23201b; --r-muted: #6e675d; --r-line: #ebe3d5; --r-soft: #f3ecdf; --r-accent: #b4532a; }
+.vc-reader[data-r="sepia"] { --r-bg: #f3e9d2; --r-card: #f9f1df; --r-ink: #3a2e1f; --r-muted: #75634c; --r-line: #e2d2b1; --r-soft: #eadcbe; --r-accent: #8c5a2b; }
+.vc-reader[data-r="mint"]  { --r-bg: #eef6f1; --r-card: #f9fcfa; --r-ink: #15291f; --r-muted: #567064; --r-line: #d5e7dc; --r-soft: #e0eee5; --r-accent: #1f7a5c; }
+.vc-reader[data-r="night"] { --r-bg: #16171b; --r-card: #1f2127; --r-ink: #ebe6dd; --r-muted: #a09a90; --r-line: #2e3139; --r-soft: #24272e; --r-accent: #f0a46a; --r-on: #1a1209; --r-good: #74d39b; --r-bad: #ff8f84; --r-warn: #f2c46b; }
+.vc-reader[data-f="sans"] { --r-body: "Inter", system-ui, sans-serif; --r-display: "Inter Tight", "Inter", system-ui, sans-serif; line-height: 1.65; }
+.vc-reader[data-f="easy"] { --r-body: "Atkinson Hyperlegible", "Inter", system-ui, sans-serif; --r-display: "Atkinson Hyperlegible", "Inter", system-ui, sans-serif; line-height: 1.75; letter-spacing: 0.005em; }
+
+/* App themes force colours on p, inputs and ink classes. Inside the reader, the reader wins. */
+html .vc-reader p, html .vc-reader li, html .vc-reader dt, html .vc-reader strong, html .vc-reader .text-app-ink { color: inherit !important; }
+html .vc-reader .rd-muted, html .vc-reader .rd-label { color: var(--r-muted) !important; }
+html .vc-reader .rd-accent { color: var(--r-accent) !important; }
+html .vc-reader .rd-ink { color: var(--r-ink) !important; }
+html .vc-reader .rd-bad { color: var(--r-bad) !important; }
+html .vc-reader dd { color: var(--r-muted); }
+
+.vc-reader .rd-title { font-family: var(--r-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; color: var(--r-ink); }
+.vc-reader .rd-h { font-family: var(--r-display); font-weight: 700; font-size: 1.42em; line-height: 1.22; letter-spacing: -0.012em; }
+.vc-reader .rd-label { font-family: "Inter", system-ui, sans-serif; font-size: 13px; font-weight: 600; }
+.vc-reader .rd-prose { font-size: 1em; }
+.vc-reader .rd-prose ul, .vc-reader .rd-prose ol { padding-left: 1.3em; }
+.vc-reader .rd-prose li::marker { color: var(--r-accent); }
+
+.vc-reader .rd-card { background: var(--r-card); border: 1px solid var(--r-line); border-radius: 18px; }
+.vc-reader .rd-soft { background: var(--r-soft); border-radius: 18px; }
+.vc-reader .rd-hover { transition: border-color 150ms ease, transform 150ms ease; }
+.vc-reader .rd-hover:hover { border-color: color-mix(in srgb, var(--r-accent) 45%, var(--r-line)); }
+.vc-reader .rd-rule-top { border-top: 1px solid var(--r-line); }
+.vc-reader .rd-rule { border-top: 1px solid var(--r-line); }
+.vc-reader .rd-row { transition: background-color 120ms ease; }
+.vc-reader .rd-row:hover { background: var(--r-soft); }
+
+.vc-reader .rd-answer { background: color-mix(in srgb, var(--r-accent) 10%, var(--r-card)); border-radius: 12px; padding: 0.6rem 0.9rem; font-weight: 600; }
+.vc-reader .rd-note { background: color-mix(in srgb, var(--r-warn) 12%, var(--r-card)); border-radius: 12px; padding: 0.6rem 0.9rem; }
+.vc-reader .rd-tag { font-family: "Inter", system-ui, sans-serif; font-weight: 600; font-size: 12px; color: var(--r-accent); background: color-mix(in srgb, var(--r-accent) 11%, transparent); border-radius: 999px; padding: 0.15rem 0.6rem; }
+.vc-reader .rd-stepn { flex: none; display: grid; place-content: center; width: 1.55em; height: 1.55em; margin-top: 0.1em; border-radius: 999px; font: 600 12px/1 "Inter", system-ui, sans-serif; color: var(--r-accent); background: color-mix(in srgb, var(--r-accent) 13%, transparent); }
+
+.vc-reader .rd-grade { font: 700 12px/1 "Inter", system-ui, sans-serif; border-radius: 999px; padding: 0.3rem 0.55rem; font-variant-numeric: tabular-nums; }
+.vc-reader .rd-grade.g { color: var(--r-good); background: color-mix(in srgb, var(--r-good) 14%, transparent); }
+.vc-reader .rd-grade.w { color: var(--r-warn); background: color-mix(in srgb, var(--r-warn) 15%, transparent); }
+.vc-reader .rd-grade.b { color: var(--r-bad); background: color-mix(in srgb, var(--r-bad) 13%, transparent); }
+
+.vc-reader .rd-pill { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 999px; padding: 0.4rem 0.85rem; font: 500 14px/1.2 "Inter", system-ui, sans-serif; color: var(--r-muted); background: transparent; box-shadow: inset 0 0 0 1px var(--r-line); transition: color 120ms ease, box-shadow 120ms ease; }
+.vc-reader .rd-pill:hover, .vc-reader .rd-pill.is-on { color: var(--r-ink); box-shadow: inset 0 0 0 1px var(--r-muted); }
+.vc-reader .rd-pill.is-good { color: var(--r-good); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r-good) 50%, transparent); font-weight: 600; }
+.vc-reader .rd-pill.is-warn { color: var(--r-warn); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r-warn) 50%, transparent); font-weight: 600; }
+.vc-reader .rd-pill.is-bad { color: var(--r-bad); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r-bad) 50%, transparent); font-weight: 600; }
+html .vc-reader .rd-primary { display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 999px; padding: 0.6rem 1.15rem; font: 600 14px/1.2 "Inter", system-ui, sans-serif; background: var(--r-accent); color: var(--r-on) !important; transition: filter 120ms ease; }
+.vc-reader .rd-primary:hover { filter: brightness(1.07); }
+
+.vc-reader .rd-opt { display: block; width: 100%; text-align: left; border-radius: 12px; padding: 0.6rem 0.85rem; font-size: 0.95em; background: var(--r-card); box-shadow: inset 0 0 0 1px var(--r-line); transition: box-shadow 120ms ease; }
+.vc-reader .rd-opt:not(:disabled):hover { box-shadow: inset 0 0 0 1.5px var(--r-accent); }
+.vc-reader .rd-opt.is-right { box-shadow: inset 0 0 0 1.5px var(--r-good); background: color-mix(in srgb, var(--r-good) 10%, var(--r-card)); }
+.vc-reader .rd-opt.is-wrong { box-shadow: inset 0 0 0 1.5px var(--r-bad); background: color-mix(in srgb, var(--r-bad) 9%, var(--r-card)); }
+
+html .vc-reader input.rd-input { background: var(--r-card) !important; color: var(--r-ink) !important; border: 1px solid var(--r-line) !important; border-radius: 10px; padding: 0.5rem 0.7rem; font: 16px/1.3 "Inter", system-ui, sans-serif; outline: none; }
+html .vc-reader input.rd-input:focus { border-color: var(--r-accent) !important; }
+html .vc-reader input.rd-input.is-right { border-color: var(--r-good) !important; }
+html .vc-reader input.rd-input.is-wrong { border-color: var(--r-bad) !important; }
+
+.vc-reader .rd-track { height: 6px; border-radius: 999px; background: var(--r-line); overflow: hidden; }
+.vc-reader .rd-track > div { height: 100%; border-radius: 999px; background: var(--r-accent); transition: width 300ms ease; }
+
+.vc-reader .rd-outline { display: grid; gap: 1px; border-left: 1px solid var(--r-line); }
+.vc-reader .rd-outline a { display: block; padding: 0.3rem 0.75rem; margin-left: -1px; border-left: 2px solid transparent; color: var(--r-muted); font: 14px/1.35 "Inter", system-ui, sans-serif; }
+.vc-reader .rd-outline a:hover { color: var(--r-ink); }
+.vc-reader .rd-outline a.is-on { color: var(--r-ink); font-weight: 600; border-left-color: var(--r-accent); }
+
+.vc-reader .rd-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--r-soft); font: 500 13px/1.2 "Inter", system-ui, sans-serif; }
+.vc-reader .rd-seg > span { padding: 0 0.6rem; color: var(--r-ink); }
+.vc-reader .rd-seg > button { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0.3rem 0.7rem; border-radius: 999px; color: var(--r-muted); }
+.vc-reader .rd-seg > button:hover:not(:disabled) { color: var(--r-ink); }
+.vc-reader .rd-seg > button:disabled { opacity: 0.35; }
+.vc-reader .rd-seg > button.is-on { background: var(--r-card); color: var(--r-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.vc-reader .rd-seg-lg { display: flex; width: 100%; max-width: 640px; font-size: 14px; }
+.vc-reader .rd-seg-lg > button { flex: 1; min-height: 40px; font-weight: 600; }
+
+.vc-reader .rd-swatch { position: relative; width: 34px; height: 34px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); display: grid; place-content: center; }
+.vc-reader .rd-swatch > span { width: 12px; height: 12px; border-radius: 999px; }
+.vc-reader .rd-swatch.is-on { box-shadow: 0 0 0 2px var(--r-bg), 0 0 0 4px var(--r-accent); }
+
+.vc-reader .rd-num { flex: none; display: grid; place-content: center; width: 30px; height: 30px; border-radius: 999px; border: 1.5px solid; font: 600 12px/1 "Inter", system-ui, sans-serif; }
+.vc-reader .rd-num.is-done { color: #fff; }
+.vc-reader .rd-chip { flex: none; border-radius: 999px; padding: 0.15rem 0.6rem; font: 600 12px/1.5 "Inter", system-ui, sans-serif; }
+.vc-reader .rd-chip.m-new { color: var(--r-muted); background: var(--r-soft); }
+.vc-reader .rd-chip.m-started { color: var(--r-accent); background: color-mix(in srgb, var(--r-accent) 11%, transparent); }
+.vc-reader .rd-chip.m-shaky { color: var(--r-bad); background: color-mix(in srgb, var(--r-bad) 11%, transparent); }
+.vc-reader .rd-chip.m-good { color: var(--r-warn); background: color-mix(in srgb, var(--r-warn) 13%, transparent); }
+.vc-reader .rd-chip.m-mastered { color: var(--r-good); background: color-mix(in srgb, var(--r-good) 12%, transparent); }

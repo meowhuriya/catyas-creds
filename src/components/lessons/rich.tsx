@@ -29,7 +29,7 @@ export function Inline({ text }: { text: string }) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     if (m[1] !== undefined) parts.push(<Mat key={k++} src={m[1]} det />);
     else if (m[2] !== undefined) parts.push(<Mat key={k++} src={m[2]} />);
-    else parts.push(<strong key={k++} className="font-semibold text-app-ink">{m[3]}</strong>);
+    else parts.push(<strong key={k++} className="font-semibold">{m[3]}</strong>);
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));

@@ -4,7 +4,8 @@
  * Progress lives in vc_lessons_v1 (synced). Exam/2-mark rungs also update the Finals Q-bank item,
  * so lesson practice counts toward unit ranks.
  */
-import raw from "@/data/lessons-mc.json";
+import rawMc from "@/data/lessons-mc.json";
+import rawCh from "@/data/lessons-ch.json";
 import { StudyItem, readKey, useStored, writeKey } from "@/lib/notes/study";
 import { FINALS, finalsItemId, finalsNoteId } from "@/lib/focus/finals-plan";
 
@@ -57,9 +58,14 @@ export interface LessonProgress {
 export type LessonStore = Record<string, LessonProgress>;
 
 export const LESSONS_KEY = "vc_lessons_v1";
-const data = raw as unknown as { subject: string; units: Record<string, string>; lessons: Lesson[] };
-export const LESSONS: Lesson[] = data.lessons.map((l) => ({ ...l, subject: l.subject ?? data.subject }));
-export const UNIT_NAMES: Record<number, string> = Object.fromEntries(Object.entries(data.units).map(([k, v]) => [Number(k), v]));
+type LessonFile = { subject: string; name: string; exam: string; units: Record<string, string>; lessons: Lesson[] };
+const FILES = [rawMc, rawCh] as unknown as LessonFile[];
+export const LESSON_SUBJECTS = FILES.map((f) => ({ code: f.subject, name: f.name, exam: f.exam }));
+export const LESSONS: Lesson[] = FILES.flatMap((f) => f.lessons.map((l) => ({ ...l, subject: l.subject ?? f.subject })));
+/** Unit names per subject: UNIT_NAMES[subject][unit] */
+export const UNIT_NAMES: Record<string, Record<number, string>> = Object.fromEntries(
+  FILES.map((f) => [f.subject, Object.fromEntries(Object.entries(f.units).map(([k, v]) => [Number(k), v]))])
+);
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 
 export function useLessonStore(): LessonStore {
@@ -115,11 +121,12 @@ export function recordAttempt(lessonId: string, p: Practice, score: number, give
   const prev = lp.practice[p.id];
   all[lessonId] = { ...lp, practice: { ...lp.practice, [p.id]: { score, tries: (prev?.tries ?? 0) + 1, at: new Date().toISOString(), given } } };
   writeKey(LESSONS_KEY, all);
-  if (p.qno) syncQbank(lessonById(lessonId)?.subject ?? data.subject, p.qno, score);
+  const l = lessonById(lessonId);
+  if (p.qno && l) syncQbank(l.subject, l.unit, p.qno, score);
 }
 
-function syncQbank(subject: string, qno: string, score: number) {
-  const q = FINALS.questions.find((x) => x[1] === subject && x[4] === qno);
+function syncQbank(subject: string, unit: number, qno: string, score: number) {
+  const q = FINALS.questions.find((x) => x[1] === subject && x[2] === unit && x[4] === qno);
   if (!q) return;
   const nid = finalsNoteId(subject);
   const iid = finalsItemId(q[0]);
@@ -173,8 +180,8 @@ export function missedItems(store: LessonStore): { lesson: Lesson; p: Practice }
 }
 
 /** A unit test: auto-graded items (mcq/num) from every lesson of the unit, shuffled, max n. */
-export function unitTest(unit: number, n = 12): { lesson: Lesson; p: Practice }[] {
-  const pool = LESSONS.filter((l) => l.unit === unit && l.ready !== false).flatMap((l) => l.practice.filter((p) => p.type !== "self").map((p) => ({ lesson: l, p })));
+export function unitTest(subject: string, unit: number, n = 12): { lesson: Lesson; p: Practice }[] {
+  const pool = LESSONS.filter((l) => l.subject === subject && l.unit === unit && l.ready !== false).flatMap((l) => l.practice.filter((p) => p.type !== "self").map((p) => ({ lesson: l, p })));
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
