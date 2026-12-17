@@ -212,6 +212,38 @@ export class LeaderboardService {
     return defaultProfile;
   }
 
+  /** Puts every signed-in student on the leaderboard (once), and keeps their shown name current. */
+  static async ensureProfile(uid: string, displayName: string): Promise<void> {
+    if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+    try {
+      const ref = doc(db, "leaderboard_profiles", uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        const prof: LeaderboardProfile = {
+          uid,
+          displayName: displayName || "Student",
+          avatarUrl: auth.currentUser.photoURL || undefined,
+          squadCode: "CYBER9",
+          xp: 0,
+          weeklyStudyMinutes: 0,
+          topicsMasteredCount: 0,
+          currentStreakDays: 1,
+          equippedBadges: [],
+          showOnLeaderboard: true,
+          updatedAt: new Date().toISOString(),
+        };
+        if (!prof.avatarUrl) delete (prof as Partial<LeaderboardProfile>).avatarUrl;
+        await setDoc(ref, prof);
+        inMemoryProfiles.set(uid, prof);
+      } else if (displayName && (snap.data() as LeaderboardProfile).displayName !== displayName) {
+        await updateDoc(ref, { displayName });
+        inMemoryProfiles.delete(uid);
+      }
+    } catch (err) {
+      console.warn("ensureProfile notice:", err);
+    }
+  }
+
   // 4. Get Leaderboard Profiles with Ranking
   static async getLeaderboardProfiles(squadCode?: string): Promise<LeaderboardProfile[]> {
     let profiles: LeaderboardProfile[] = [];
@@ -223,12 +255,12 @@ export class LeaderboardService {
               collection(db, "leaderboard_profiles"),
               where("squadCode", "==", squadCode.toUpperCase()),
               where("showOnLeaderboard", "==", true),
-              limit(50)
+              limit(300)
             )
           : query(
               collection(db, "leaderboard_profiles"),
               where("showOnLeaderboard", "==", true),
-              limit(50)
+              limit(300)
             );
 
         const snap = await getDocs(q);

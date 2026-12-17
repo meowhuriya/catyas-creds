@@ -19,6 +19,7 @@ import { onCloudSyncUpdate } from "@/lib/cloud-sync/synced-storage";
 import { validateSeedTotals } from "@/lib/syllabus/seed-loader";
 import { SoundEngine } from "@/lib/sound-engine";
 import { BadgeWatcher, ExamRankWatcher } from "@/components/rewards/rank-up";
+import { LeaderboardJoin } from "@/components/rewards/leaderboard-join";
 import { Loader2, Info } from "lucide-react";
 import { TiltFx } from "@/components/fx/tilt-fx";
 
@@ -223,6 +224,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         onOpenCommand={() => setCommandOpen(true)}
       />
 
+      <LeaderboardJoin />
       <BadgeWatcher />
       <ExamRankWatcher />
       {/* Procedural Sound Celebration & Floating Reward Overlay */}

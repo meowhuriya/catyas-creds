@@ -121,18 +121,7 @@ export default function CardsPage() {
             )}
           </section>
 
-          <section className="vc-tile space-y-2 p-4" style={{ borderLeft: `4px solid ${COLOR.MA101BS}` }}>
-            <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Layers className="h-3.5 w-3.5" /> M&amp;C next steps · active recall for sums</p>
-            <p className="text-sm text-app-ink">Each long sum as a chain: the card says where you are, you say the next step. {CARDS.filter((c) => c.kind === "steps").length} cards, in order.</p>
-            <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => start("steps", "MA101BS", null)} className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-medium text-app-ink">All sums</button>
-              {[1, 2, 3, 4, 5].map((u) => (
-                <button key={u} onClick={() => start("steps", "MA101BS", u)} className="rounded-full border border-app-border px-2.5 py-1 text-xs text-app-ink-muted hover:text-app-ink">
-                  Unit {["", "I", "II", "III", "IV", "V"][u]}
-                </button>
-              ))}
-            </div>
-          </section>
+
 
           <button onClick={() => start("lessons")} className="vc-tile block w-full space-y-1 p-4 text-left hover:border-app-accent">
             <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Sparkles className="h-3.5 w-3.5" /> From your lessons</p>
