@@ -6,9 +6,11 @@ import { cn } from "@/lib/utils";
 import { todayKey } from "@/lib/notes/study";
 import { Rating, RATING_LABEL, preview } from "@/lib/notes/srs";
 import { FINALS } from "@/lib/focus/finals-plan";
-import { CARDS, Card, SUBJECT_NAME, SUBJECT_ORDER, isUnlocked, rateCard, subjectStats, tonightQueue, useCardStore } from "@/lib/cards/store";
+import { CARDS, Card, SUBJECT_NAME, SUBJECT_ORDER, isUnlocked, lessonCards, rateCard, subjectStats, tonightQueue, useCardStore } from "@/lib/cards/store";
+import { useLessonStore } from "@/lib/lessons/store";
+import { Rich } from "@/components/lessons/rich";
 
-type Mode = "tonight" | "cram" | "browse" | "steps";
+type Mode = "tonight" | "cram" | "browse" | "steps" | "lessons";
 const COLOR: Record<string, string> = { MA101BS: "#e0703c", CH102BS: "#2e9a6e", EC104ES: "#2f80c8", CS105ES: "#7b5fd0" };
 const unitLabel = (c: Card) => `Unit ${c.subject === "EC104ES" ? c.unit : ["", "I", "II", "III", "IV", "V"][c.unit]}`;
 const nice = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -24,6 +26,8 @@ function shuffle<T>(a: T[]): T[] {
 
 export default function CardsPage() {
   const store = useCardStore();
+  const lessonStore = useLessonStore();
+  const extra = React.useMemo(() => lessonCards(lessonStore), [lessonStore]);
   const today = todayKey();
   const nextExam = FINALS.subjects.filter((s) => s.planned && s.exam >= today).sort((a, b) => a.exam.localeCompare(b.exam))[0];
   const [mode, setMode] = React.useState<Mode>("tonight");
@@ -34,17 +38,18 @@ export default function CardsPage() {
   const [doneCount, setDoneCount] = React.useState(0);
   const [started, setStarted] = React.useState(false);
 
-  const byId = React.useMemo(() => new Map(CARDS.map((c) => [c.id, c])), []);
+  const byId = React.useMemo(() => new Map([...CARDS, ...extra].map((c) => [c.id, c])), [extra]);
   const build = React.useCallback(
     (m: Mode, subj: string, u: number | null) => {
-      if (m === "tonight") return tonightQueue(store).map((c) => c.id);
+      if (m === "tonight") return tonightQueue(store, Date.now(), todayKey(), extra).map((c) => c.id);
+      if (m === "lessons") return [...extra.filter((c) => c.kind === "missed"), ...extra.filter((c) => c.kind === "formula")].map((c) => c.id);
       const pool = CARDS.filter((c) => c.subject === subj && (u === null || c.unit === u));
       if (m === "steps") return CARDS.filter((c) => c.kind === "steps" && (u === null || c.unit === u)).map((c) => c.id);
       if (m === "cram") return shuffle(pool).map((c) => c.id);
       return pool.map((c) => c.id);
     },
     // used only when you start a deck, so ratings don't reshuffle the current one
-    [store]
+    [store, extra]
   );
   const start = (m: Mode, subj = subject, u: number | null = unit) => {
     setMode(m);
@@ -82,7 +87,7 @@ export default function CardsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [started, card, flipped, rate]);
 
-  const tonightCount = React.useMemo(() => tonightQueue(store).length, [store]);
+  const tonightCount = React.useMemo(() => tonightQueue(store, Date.now(), todayKey(), extra).length, [store, extra]);
   const pv = card ? preview(store[card.id]?.srs) : null;
 
   return (
@@ -129,6 +134,11 @@ export default function CardsPage() {
             </div>
           </section>
 
+          <button onClick={() => start("lessons")} className="vc-tile block w-full space-y-1 p-4 text-left hover:border-app-accent">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Sparkles className="h-3.5 w-3.5" /> From your lessons</p>
+            <p className="text-sm text-app-ink">{extra.filter((c) => c.kind === "missed").length} practice questions you missed (until you get them right) + {extra.filter((c) => c.kind === "formula").length} formula "why" cards from the lessons you've opened.</p>
+          </button>
+
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-app-ink">By subject</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -166,7 +176,7 @@ export default function CardsPage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-app-ink-muted">
             <span>
-              {mode === "tonight" ? "Tonight" : mode === "steps" ? `M&C next steps${unit !== null ? ` · ${unitLabel({ subject: "MA101BS", unit } as Card)}` : ""}` : mode === "cram" ? `Exam cram · ${SUBJECT_NAME[subject]}` : `${SUBJECT_NAME[subject]}${unit !== null ? ` · ${unitLabel({ subject, unit } as Card)}` : ""}`}
+              {mode === "tonight" ? "Tonight" : mode === "lessons" ? "From your lessons" : mode === "steps" ? `M&C next steps${unit !== null ? ` · ${unitLabel({ subject: "MA101BS", unit } as Card)}` : ""}` : mode === "cram" ? `Exam cram · ${SUBJECT_NAME[subject]}` : `${SUBJECT_NAME[subject]}${unit !== null ? ` · ${unitLabel({ subject, unit } as Card)}` : ""}`}
             </span>
             <span className="tabular-nums">{doneCount} done · {queue.length} left</span>
           </div>
@@ -183,10 +193,10 @@ export default function CardsPage() {
                   {SUBJECT_NAME[card.subject]} · {unitLabel(card)} · {card.qno}
                   <span className="text-app-ink-muted"> · {isUnlocked(card, today) ? `studied ${nice(card.date)}` : `planned ${nice(card.date)}`}</span>
                 </p>
-                {card.kind === "steps" && <p className="mt-3 text-sm font-medium text-app-ink-muted">{card.context}</p>}
-                <p className="mt-4 font-display text-[22px] font-semibold leading-snug text-app-ink">{card.front}</p>
+                {card.kind !== "fact" && <p className="mt-3 text-sm font-medium text-app-ink-muted">{card.context}</p>}
+                <Rich text={card.front} className="mt-4 font-display text-[22px] font-semibold leading-snug text-app-ink" />
                 {flipped ? (
-                  <p className="mt-5 whitespace-pre-line border-t border-app-border pt-4 text-[17px] leading-relaxed text-app-ink">{card.back}</p>
+                  <Rich text={card.back} className="mt-5 border-t border-app-border pt-4 text-[17px] leading-relaxed text-app-ink" />
                 ) : (
                   <p className="mt-6 text-sm text-app-ink-muted">{card.kind === "steps" ? "Say the next step out loud (or jot it), then tap to flip (Space)." : "Say the answer in your head, then tap to flip (Space)."}</p>
                 )}

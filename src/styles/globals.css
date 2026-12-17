@@ -3308,3 +3308,10 @@ a.vc-tile:hover, button.vc-tile:hover, .vc-tile.vc-tilting { transform: translat
   .fade-up, .fade-up > *, [role="dialog"], [role="menu"], .vc-mark-float { animation: none !important; }
   .vc-nav-pill { transition: none; }
 }
+
+/* Lessons: matrices and determinants drawn with real brackets / bars */
+.lesson-mat, .lesson-det { line-height: 1.35; }
+.lesson-mat-l, .lesson-mat-r { width: 5px; border: 1.5px solid currentColor; }
+.lesson-mat .lesson-mat-l { border-right: 0; border-radius: 2px 0 0 2px; }
+.lesson-mat .lesson-mat-r { border-left: 0; border-radius: 0 2px 2px 0; }
+.lesson-det .lesson-mat-l, .lesson-det .lesson-mat-r { width: 0; border-width: 0 0 0 1.5px; }

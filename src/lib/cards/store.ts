@@ -6,11 +6,12 @@
 import raw from "@/data/finals-cards.json";
 import { readKey, todayKey, useStored, writeKey } from "@/lib/notes/study";
 import { Rating, SrsState, review } from "@/lib/notes/srs";
+import { LESSONS, LessonStore, missedItems } from "@/lib/lessons/store";
 
 /** [card id, question id, subject code, unit, question no., study date, front, back, "fact" | "steps", context for step cards] */
 export type CardRow = [string, string, string, number, string, string, string, string, CardKind?, string?];
 /** fact = one idea; steps = "what's the next step?" chain for a maths sum */
-export type CardKind = "fact" | "steps";
+export type CardKind = "fact" | "steps" | "formula" | "missed";
 export interface Card {
   id: string;
   qid: string;
@@ -62,11 +63,13 @@ export const isDue = (st: CardState | undefined, now = Date.now()) => !!st && Da
 export const isLearned = (st: CardState | undefined) => !!st && st.conf >= 3;
 
 /** Tonight: due reviews first (oldest due first), then unseen cards from days already studied (oldest day first). */
-export function tonightQueue(store: CardStore, now = Date.now(), today = todayKey()): Card[] {
-  const due = CARDS.filter((c) => isDue(store[c.id], now)).sort((a, b) => store[a.id].srs.due.localeCompare(store[b.id].srs.due));
+export function tonightQueue(store: CardStore, now = Date.now(), today = todayKey(), extra: Card[] = []): Card[] {
+  const ALL = extra.length ? [...CARDS, ...extra] : CARDS;
+  const due = ALL.filter((c) => isDue(store[c.id], now)).sort((a, b) => store[a.id].srs.due.localeCompare(store[b.id].srs.due));
   // in study order: day, then the question's place in the plan, its fact cards before its step chain
-  const fresh = CARDS.filter((c) => !store[c.id] && isUnlocked(c, today)).sort(
-    (a, b) => a.date.localeCompare(b.date) || QPOS.get(a.qid)! - QPOS.get(b.qid)! || POS.get(a.id)! - POS.get(b.id)!
+  const big = 1e9;
+  const fresh = ALL.filter((c) => !store[c.id] && isUnlocked(c, today)).sort(
+    (a, b) => a.date.localeCompare(b.date) || (QPOS.get(a.qid) ?? big) - (QPOS.get(b.qid) ?? big) || (POS.get(a.id) ?? big) - (POS.get(b.id) ?? big)
   );
   return [...due, ...fresh];
 }
@@ -80,4 +83,28 @@ export function subjectStats(store: CardStore, subject: string, now = Date.now()
     learned: cs.filter((c) => isLearned(store[c.id])).length,
     due: cs.filter((c) => isDue(store[c.id], now) || (!store[c.id] && isUnlocked(c, today))).length,
   };
+}
+
+/**
+ * Cards made from your lessons: every formula of a lesson you have opened ("why is this true?"),
+ * and every practice question you got wrong (score below 5) until you get it right.
+ */
+export function lessonCards(ls: LessonStore): Card[] {
+  const out: Card[] = [];
+  for (const l of LESSONS) {
+    const p = ls[l.id];
+    if (!p?.opened || l.ready === false) continue;
+    const day = p.opened.slice(0, 10);
+    l.formulas.forEach(([f, why], i) =>
+      out.push({ id: `lf-${l.id}-${i}`, qid: `lesson-${l.id}`, subject: l.subject, unit: l.unit, qno: l.id, date: day, front: `Why is this true?\n\n${f}`, back: why, kind: "formula", context: `${l.id} · ${l.title}` })
+    );
+  }
+  for (const { lesson, p } of missedItems(ls)) {
+    const a = ls[lesson.id]?.practice[p.id];
+    out.push({
+      id: `lm-${p.id}`, qid: `lesson-${lesson.id}`, subject: lesson.subject, unit: lesson.unit, qno: p.qno ?? lesson.id, date: (a?.at ?? "").slice(0, 10) || todayKey(),
+      front: p.q, back: p.solution.map(([d]) => d).join("\n\n"), kind: "missed", context: `Missed in ${lesson.id} · ${lesson.title}`,
+    });
+  }
+  return out;
 }

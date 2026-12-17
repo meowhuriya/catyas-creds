@@ -1,0 +1,189 @@
+/**
+ * Lessons: foundations + one lesson per method, each with an explanation, a worked example,
+ * a graded practice ladder (warm-up → build → 2-mark → long questions) and a quick check.
+ * Progress lives in vc_lessons_v1 (synced). Exam/2-mark rungs also update the Finals Q-bank item,
+ * so lesson practice counts toward unit ranks.
+ */
+import raw from "@/data/lessons-mc.json";
+import { StudyItem, readKey, useStored, writeKey } from "@/lib/notes/study";
+import { FINALS, finalsItemId, finalsNoteId } from "@/lib/focus/finals-plan";
+
+export type Step = [string, string]; // [what to do, why]
+export type Rung = "warm" | "build" | "saq" | "exam";
+export interface Practice {
+  id: string;
+  rung: Rung;
+  qno?: string;
+  type: "mcq" | "num" | "self";
+  q: string;
+  options?: string[];
+  answer?: number | number[];
+  labels?: string[];
+  tol?: number;
+  hint?: string;
+  solution: Step[];
+}
+export interface QuickCheck { q: string; options: string[]; answer: number; why: string }
+export interface Lesson {
+  id: string;
+  subject: string;
+  unit: number;
+  kind: "foundation" | "lesson";
+  title: string;
+  promise: string;
+  minutes: number;
+  qbank: string[];
+  outcomes: string[];
+  terms: [string, string][];
+  sections: { h: string; body: string }[];
+  example: { q: string; steps: Step[]; answer: string };
+  mistakes: string[];
+  practice: Practice[];
+  quick: QuickCheck[];
+  formulas: [string, string][];
+  syllabus: string;
+  date?: string; // planned day (yyyy-mm-dd)
+  start?: string; // planned time (HH:MM)
+  /** false while the lesson is still being written (only its plan is shown) */
+  ready?: boolean;
+}
+export interface Attempt { score: number; tries: number; at: string; given?: string }
+export interface LessonProgress {
+  opened?: string;
+  read?: boolean;
+  practice: Record<string, Attempt>;
+  quick: Record<string, number>; // index -> chosen option
+}
+export type LessonStore = Record<string, LessonProgress>;
+
+export const LESSONS_KEY = "vc_lessons_v1";
+const data = raw as unknown as { subject: string; units: Record<string, string>; lessons: Lesson[] };
+export const LESSONS: Lesson[] = data.lessons.map((l) => ({ ...l, subject: l.subject ?? data.subject }));
+export const UNIT_NAMES: Record<number, string> = Object.fromEntries(Object.entries(data.units).map(([k, v]) => [Number(k), v]));
+export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
+
+export function useLessonStore(): LessonStore {
+  return useStored<LessonStore>(LESSONS_KEY, {});
+}
+const blank = (): LessonProgress => ({ practice: {}, quick: {} });
+
+export function markOpened(id: string) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  if (all[id]?.opened) return;
+  all[id] = { ...(all[id] ?? blank()), opened: new Date().toISOString() };
+  writeKey(LESSONS_KEY, all);
+}
+export function markRead(id: string, read = true) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  all[id] = { ...(all[id] ?? blank()), read, opened: all[id]?.opened ?? new Date().toISOString() };
+  writeKey(LESSONS_KEY, all);
+}
+export function answerQuick(id: string, i: number, choice: number) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  const p = all[id] ?? blank();
+  all[id] = { ...p, quick: { ...p.quick, [i]: choice } };
+  writeKey(LESSONS_KEY, all);
+}
+
+/** Parses "2", "-0.5", "3/4", "1.5e0" into a number. */
+export function parseNum(s: string): number | null {
+  const t = s.trim().replace(/−/g, "-").replace(/\s+/g, "");
+  if (!t) return null;
+  if (/^-?\d+(\.\d+)?\/-?\d+(\.\d+)?$/.test(t)) {
+    const [a, b] = t.split("/").map(Number);
+    return b === 0 ? null : a / b;
+  }
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Score 0–10 for a numeric answer: share of fields within tolerance. */
+export function gradeNum(p: Practice, given: string[]): { score: number; right: boolean[] } {
+  const ans = (Array.isArray(p.answer) ? p.answer : [p.answer ?? 0]) as number[];
+  const tol = p.tol ?? 0.01;
+  const right = ans.map((a, i) => {
+    const g = parseNum(given[i] ?? "");
+    return g !== null && Math.abs(g - a) <= tol * Math.max(1, Math.abs(a));
+  });
+  return { score: Math.round((right.filter(Boolean).length / ans.length) * 10), right };
+}
+
+/** Records a graded attempt; question-bank rungs also update the Finals Q-bank item. */
+export function recordAttempt(lessonId: string, p: Practice, score: number, given?: string) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  const lp = all[lessonId] ?? blank();
+  const prev = lp.practice[p.id];
+  all[lessonId] = { ...lp, practice: { ...lp.practice, [p.id]: { score, tries: (prev?.tries ?? 0) + 1, at: new Date().toISOString(), given } } };
+  writeKey(LESSONS_KEY, all);
+  if (p.qno) syncQbank(lessonById(lessonId)?.subject ?? data.subject, p.qno, score);
+}
+
+function syncQbank(subject: string, qno: string, score: number) {
+  const q = FINALS.questions.find((x) => x[1] === subject && x[4] === qno);
+  if (!q) return;
+  const nid = finalsNoteId(subject);
+  const iid = finalsItemId(q[0]);
+  const topics = { ...readKey<Record<string, StudyItem[]>>("vc_note_topics_v1", {}) };
+  const items = topics[nid];
+  if (!items) return;
+  topics[nid] = items.map((it) =>
+    it.id !== iid
+      ? it
+      : {
+          ...it,
+          attempts: (it.attempts ?? 0) + 1,
+          lastScore: score,
+          lastAt: new Date().toISOString(),
+          done: it.done || score >= 7,
+          weak: score < 5 ? true : score >= 7 ? false : it.weak,
+          masteredAt: score >= 7 ? it.masteredAt ?? new Date().toISOString() : it.masteredAt,
+        }
+  );
+  writeKey("vc_note_topics_v1", topics);
+}
+
+export const RUNG_LABEL: Record<Rung, string> = { warm: "Warm-up", build: "Build", saq: "2-mark question", exam: "Long question" };
+
+/** Lesson score: average of the best attempt on each practice item tried (0–100), and how many were tried. */
+export function lessonScore(l: Lesson, p?: LessonProgress) {
+  const tried = l.practice.filter((x) => p?.practice[x.id]);
+  const avg = tried.length ? tried.reduce((a, x) => a + p!.practice[x.id].score, 0) / tried.length : 0;
+  const quickRight = l.quick.filter((q, i) => p?.quick[i] === q.answer).length;
+  return { pct: Math.round(avg * 10), tried: tried.length, total: l.practice.length, quickRight, quickTotal: l.quick.length };
+}
+export type Mastery = "new" | "started" | "shaky" | "good" | "mastered";
+export function mastery(l: Lesson, p?: LessonProgress): Mastery {
+  const s = lessonScore(l, p);
+  if (!p?.opened && !s.tried) return "new";
+  if (s.tried < Math.ceil(s.total / 2)) return "started";
+  if (s.pct >= 85 && s.tried === s.total) return "mastered";
+  if (s.pct >= 65) return "good";
+  return "shaky";
+}
+export const MASTERY_LABEL: Record<Mastery, string> = { new: "Not started", started: "In progress", shaky: "Needs work", good: "Good", mastered: "Mastered" };
+
+/** Practice items you got wrong (score < 5) and haven't fixed since: they become flashcards. */
+export function missedItems(store: LessonStore): { lesson: Lesson; p: Practice }[] {
+  const out: { lesson: Lesson; p: Practice }[] = [];
+  for (const l of LESSONS) for (const p of l.practice ?? []) {
+    const a = store[l.id]?.practice[p.id];
+    if (a && a.score < 5) out.push({ lesson: l, p });
+  }
+  return out;
+}
+
+/** A unit test: auto-graded items (mcq/num) from every lesson of the unit, shuffled, max n. */
+export function unitTest(unit: number, n = 12): { lesson: Lesson; p: Practice }[] {
+  const pool = LESSONS.filter((l) => l.unit === unit && l.ready !== false).flatMap((l) => l.practice.filter((p) => p.type !== "self").map((p) => ({ lesson: l, p })));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, n);
+}
+
+/** The next lesson to do: the earliest planned one that isn't mastered/read, else the first unread. */
+export function nextLesson(store: LessonStore): Lesson | undefined {
+  const pending = LESSONS.filter((l) => l.ready !== false && !store[l.id]?.read);
+  return pending.sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9") || (a.start ?? "99").localeCompare(b.start ?? "99"))[0];
+}
