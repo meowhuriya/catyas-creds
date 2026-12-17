@@ -29,19 +29,33 @@ export default function LessonPage() {
     <div className="mx-auto max-w-3xl space-y-8 pb-16" style={{ ["--lc" as string]: color } as React.CSSProperties}>
       <Link href="/lessons" className="inline-flex items-center gap-1 text-sm text-app-ink-muted hover:text-app-ink"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
 
-      <header className="rounded-2xl p-6 text-white sm:p-8" style={{ background: color }}>
-        <p className="text-xs font-semibold uppercase tracking-wider opacity-85">
-          Unit {roman[lesson.unit]} · {lesson.kind === "foundation" ? "Foundations" : `Lesson ${lesson.id.slice(1)}`} · {lesson.minutes} min{when(lesson) ? ` · planned ${when(lesson)}` : ""}
+      <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-sm sm:p-9" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 72%, #000))`, color: "#fff" }}>
+        <span aria-hidden className="pointer-events-none absolute -right-4 -top-10 select-none font-display text-[180px] font-bold leading-none text-white/10 sm:text-[220px]">{lesson.kind === "foundation" ? "F" : lesson.id.slice(1)}</span>
+        <p className="relative text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">
+          Unit {roman[lesson.unit]} · {lesson.kind === "foundation" ? "Foundations" : `Lesson ${lesson.id.slice(1)}`}
         </p>
-        <h1 className="mt-3 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{lesson.title}</h1>
-        <p className="mt-3 max-w-xl text-[17px] opacity-95">{lesson.promise}</p>
+        <p role="heading" aria-level={1} className="relative mt-3 max-w-xl font-display text-[32px] font-bold leading-[1.05] tracking-[-0.02em] text-white sm:text-[44px]">{lesson.title}</p>
+        <p className="relative mt-3 max-w-xl text-[17px] leading-snug text-white/90">{lesson.promise}</p>
+        <div className="relative mt-6 flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-white/20 px-3 py-1 font-medium text-white">{lesson.minutes} min</span>
+          {when(lesson) && <span className="rounded-full bg-white/20 px-3 py-1 font-medium text-white">Planned {when(lesson)}</span>}
+          {lesson.ready !== false && <span className="rounded-full bg-white px-3 py-1 font-semibold" style={{ color }}>{p?.read ? "Done" : MASTERY_LABEL[m]}</span>}
+        </div>
         {lesson.ready !== false && (
-          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
-            <span className="rounded-full bg-white/20 px-3 py-1 font-semibold">{MASTERY_LABEL[m]}</span>
-            <span className="opacity-90">{sc.tried}/{sc.total} practice done{sc.tried ? ` · score ${sc.pct}%` : ""}</span>
+          <div className="relative mt-5 max-w-sm">
+            <div className="flex justify-between text-xs text-white/85"><span>{sc.tried}/{sc.total} practice done</span>{sc.tried > 0 && <span>score {sc.pct}%</span>}</div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white transition-all" style={{ width: `${(sc.tried / Math.max(1, sc.total)) * 100}%` }} /></div>
           </div>
         )}
-      </header>
+      </div>
+
+      {lesson.ready !== false && (
+        <nav className="sticky top-2 z-10 -mx-1 flex gap-1.5 overflow-x-auto rounded-full border border-app-border bg-app-surface/90 p-1.5 text-sm backdrop-blur">
+          {[["words", "Words"], ["learn", "Learn"], ["example", "Example"], ["practice", "Practice"], ["check", "Check"], ["formulas", "Formulas"]].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-full px-3 py-1.5 font-medium text-app-ink-muted hover:bg-[color-mix(in_srgb,var(--lc)_12%,transparent)] hover:text-[var(--lc)]">{label}</a>
+          ))}
+        </nav>
+      )}
 
       {lesson.ready === false ? (
         <div className="vc-tile p-6 text-app-ink-muted">This lesson is being written. It will appear here before its planned time{when(lesson) ? ` (${when(lesson)})` : ""}. It covers {lesson.qbank.join(", ") || "the basics of this unit"}.</div>
@@ -52,11 +66,11 @@ export default function LessonPage() {
             <ul className="list-disc space-y-1 pl-5 text-app-ink">{lesson.outcomes.map((o, i) => <li key={i}><Inline text={o} /></li>)}</ul>
           </section>
 
-          <section className="space-y-3">
+          <section id="words" className="scroll-mt-20 space-y-3">
             <h2 className="font-display text-2xl font-bold text-app-ink">Words you'll meet</h2>
-            <dl className="grid gap-2 sm:grid-cols-2">
+            <dl className="grid gap-2.5 sm:grid-cols-2">
               {lesson.terms.map(([t, d]) => (
-                <div key={t} className="rounded-xl border border-app-border p-3">
+                <div key={t} className="rounded-2xl border border-app-border bg-app-surface p-3.5" style={{ borderLeft: `3px solid ${color}` }}>
                   <dt className="font-semibold text-app-ink"><Inline text={t} /></dt>
                   <dd className="mt-0.5 text-sm text-app-ink-muted"><Inline text={d} /></dd>
                 </div>
@@ -64,15 +78,19 @@ export default function LessonPage() {
             </dl>
           </section>
 
-          {lesson.sections.map((s, i) => (
-            <section key={i} className="space-y-3">
-              <p className="text-xs font-bold text-[var(--lc)]">{String(i + 1).padStart(2, "0")}</p>
-              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.015em] text-app-ink">{s.h}</h2>
-              <Rich text={s.body} className="text-[16.5px] leading-relaxed text-app-ink" />
-            </section>
-          ))}
+          <div id="learn" className="scroll-mt-20 space-y-10">
+            {lesson.sections.map((s, i) => (
+              <section key={i} className="grid gap-x-5 gap-y-2 sm:grid-cols-[3rem_minmax(0,1fr)]">
+                <p className="font-display text-3xl font-bold leading-none text-[var(--lc)] sm:pt-1">{String(i + 1).padStart(2, "0")}</p>
+                <div className="space-y-3">
+                  <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.015em] text-app-ink">{s.h}</h2>
+                  <Rich text={s.body} className="text-[16.5px] leading-relaxed text-app-ink" />
+                </div>
+              </section>
+            ))}
+          </div>
 
-          <section className="vc-tile space-y-4 p-5">
+          <section id="example" className="scroll-mt-20 space-y-4 rounded-3xl border border-app-border bg-app-surface p-5 sm:p-6" style={{ borderTop: `4px solid ${color}` }}>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--lc)]">Worked example</p>
             <div className="text-[16px] font-semibold text-app-ink"><Rich text={lesson.example.q} /></div>
             <Steps steps={lesson.example.steps} />
@@ -84,7 +102,7 @@ export default function LessonPage() {
             <ul className="space-y-1.5">{lesson.mistakes.map((x, i) => <li key={i} className="flex gap-2 text-app-ink"><X className="mt-1 h-4 w-4 flex-none text-red-500" /><span><Inline text={x} /></span></li>)}</ul>
           </section>
 
-          <section className="space-y-4">
+          <section id="practice" className="scroll-mt-20 space-y-4">
             <div>
               <h2 className="font-display text-2xl font-bold text-app-ink">Practice ladder</h2>
               <p className="text-sm text-app-ink-muted">Warm-ups, then build-ups, then your own question-bank questions. Every answer is graded; long-question grades also count in your Finals Q-bank.</p>
@@ -94,7 +112,7 @@ export default function LessonPage() {
               if (!items.length) return null;
               return (
                 <div key={r} className="space-y-3">
-                  <p className="text-sm font-semibold text-app-ink">{RUNG_LABEL[r]}{items.length > 1 ? "s" : ""}</p>
+                  <p className="flex items-center gap-2 text-sm font-semibold text-app-ink"><span className="grid h-6 w-6 place-content-center rounded-full text-xs text-white" style={{ background: color }}>{rungs.indexOf(r) + 1}</span>{RUNG_LABEL[r]}{items.length > 1 ? "s" : ""}<span className="font-normal text-app-ink-muted">· {items.filter((x) => p?.practice[x.id]).length}/{items.length} done</span></p>
                   {items.map((x) => <PracticeCard key={x.id} lesson={lesson} p={x} n={++n} />)}
                 </div>
               );
@@ -102,7 +120,7 @@ export default function LessonPage() {
           </section>
 
           {lesson.quick.length > 0 && (
-            <section className="space-y-3">
+            <section id="check" className="scroll-mt-20 space-y-3">
               <h2 className="font-display text-2xl font-bold text-app-ink">Quick check</h2>
               {lesson.quick.map((q, i) => {
                 const chosen = p?.quick[i];
@@ -124,10 +142,10 @@ export default function LessonPage() {
             </section>
           )}
 
-          <section className="vc-tile space-y-3 p-5">
+          <section id="formulas" className="scroll-mt-20 space-y-3 rounded-3xl p-5 sm:p-6" style={{ background: `color-mix(in srgb, ${color} 9%, transparent)` }}>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--lc)]">Formula box · also in your flashcards</p>
             {lesson.formulas.map(([f, w], i) => (
-              <div key={i} className="border-b border-app-border pb-2 last:border-0 last:pb-0">
+              <div key={i} className="rounded-2xl bg-app-surface p-3.5">
                 <p className="font-semibold text-app-ink"><Inline text={f} /></p>
                 <p className="text-sm text-app-ink-muted">Why: <Inline text={w} /></p>
               </div>

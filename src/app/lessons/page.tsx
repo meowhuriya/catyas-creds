@@ -53,69 +53,86 @@ export default function LessonsPage() {
 
   if (test !== null) return <div className="mx-auto max-w-3xl pb-16"><UnitTest unit={test} onClose={() => setTest(null)} /></div>;
 
+  const daysToExam = Math.max(0, Math.ceil((new Date("2026-12-21T10:00:00").getTime() - Date.now()) / 86400000));
+  const overall = Math.round((read / Math.max(1, LESSONS.length)) * 100);
+
   return (
     <div className="mx-auto max-w-5xl space-y-8 pb-16">
-      <header className="space-y-1">
-        <p className="text-[13px] font-medium text-app-ink-muted">Matrices and Calculus · exam 21 Dec, 10 am</p>
-        <h1 className="font-display text-[34px] font-semibold leading-tight tracking-[-0.025em] text-app-ink">Lessons</h1>
-        <p className="max-w-2xl text-app-ink-muted">Basics first, the why behind every formula, then a graded practice ladder up to your own question-bank questions.</p>
-      </header>
-
-      <section className="grid gap-3 sm:grid-cols-3">
-        {next ? (
-          <Link href={`/lessons/${next.id}`} className="vc-tile space-y-1 p-4 hover:border-app-accent sm:col-span-1" style={{ borderTop: `4px solid ${UNIT_COLOR[next.unit]}` }}>
-            <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Sparkles className="h-3.5 w-3.5" /> Next up{when(next) ? ` · ${when(next)}` : ""}</p>
-            <p className="font-display text-xl font-semibold text-app-ink">{next.id} · {next.title}</p>
-            <p className="text-xs text-app-ink-muted">{next.minutes} min{next.qbank.length ? ` · then ${next.qbank.join(", ")}` : ""}</p>
-          </Link>
-        ) : <div className="vc-tile p-4 text-app-ink-muted">All ready lessons done.</div>}
-        <div className="vc-tile space-y-1 p-4">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><BookOpen className="h-3.5 w-3.5" /> Progress</p>
-          <p className="font-display text-2xl text-app-ink tabular-nums">{read}<span className="text-sm text-app-ink-muted"> / {LESSONS.length} lessons done</span></p>
-          <p className="text-xs text-app-ink-muted">{scored.length ? `Average practice score ${avg}%` : "Your practice scores show up here."}</p>
+      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8" style={{ background: "linear-gradient(135deg, #1f4fbf, #7b4bd1)", color: "#fff" }}>
+        <span aria-hidden className="pointer-events-none absolute -right-6 -top-14 select-none font-display text-[200px] font-bold leading-none text-white/10">∑</span>
+        <p className="relative text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">Matrices and Calculus · MA101BS</p>
+        <p role="heading" aria-level={1} className="relative mt-2 font-display text-[36px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[44px]">Lessons</p>
+        <p className="relative mt-2 max-w-xl text-white/90">Basics first, the why behind every formula, then a graded ladder up to your own question-bank questions.</p>
+        <div className="relative mt-6 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
+          {[[`${read}/${LESSONS.length}`, "lessons done"], [scored.length ? `${avg}%` : "–", "practice score"], [String(missed), "missed to revise"], [String(daysToExam), daysToExam === 1 ? "day to exam" : "days to exam"]].map(([v, l]) => (
+            <div key={l} className="rounded-2xl bg-white/15 px-3 py-2.5">
+              <p className="font-display text-2xl font-bold tabular-nums text-white">{v}</p>
+              <p className="text-xs text-white/80">{l}</p>
+            </div>
+          ))}
         </div>
-        <Link href="/cards" className="vc-tile space-y-1 p-4 hover:border-app-accent">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-app-ink-muted"><Layers className="h-3.5 w-3.5" /> Flashcards</p>
-          <p className="font-display text-2xl text-app-ink tabular-nums">{missed}<span className="text-sm text-app-ink-muted"> missed to revise</span></p>
-          <p className="text-xs text-app-ink-muted">Practice you got wrong comes back as cards, plus every lesson's formula box.</p>
+        <div className="relative mt-5 h-1.5 max-w-2xl overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white" style={{ width: `${overall}%` }} /></div>
+      </div>
+
+      {next && (
+        <Link href={`/lessons/${next.id}`} className="group flex flex-wrap items-center gap-4 rounded-3xl border border-app-border bg-app-surface p-5 transition hover:shadow-md" style={{ borderLeft: `6px solid ${UNIT_COLOR[next.unit]}` }}>
+          <span className="grid h-12 w-12 flex-none place-content-center rounded-2xl text-white" style={{ background: UNIT_COLOR[next.unit] }}><Sparkles className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: UNIT_COLOR[next.unit] }}>Next up{when(next) ? ` · ${when(next)}` : ""}</p>
+            <p className="font-display text-xl font-semibold text-app-ink">{next.kind === "foundation" ? "Foundations" : next.id} · {next.title}</p>
+            <p className="text-sm text-app-ink-muted">{next.minutes} min{next.qbank.length ? ` · then ${next.qbank.join(", ")}` : ""}</p>
+          </div>
+          <span className="rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: UNIT_COLOR[next.unit] }}>Start</span>
         </Link>
-      </section>
+      )}
+
+      <div className="flex flex-wrap gap-2 text-sm">
+        <Link href="/cards" className="inline-flex items-center gap-1.5 rounded-full border border-app-border px-3 py-1.5 text-app-ink-muted hover:text-app-ink"><Layers className="h-4 w-4" /> Flashcards from your lessons</Link>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-app-border px-3 py-1.5 text-app-ink-muted"><BookOpen className="h-4 w-4" /> Read the lesson → practice → mark it done</span>
+      </div>
 
       {units.map((u) => {
         const ls = LESSONS.filter((l) => l.unit === u);
+        const done = ls.filter((l) => store[l.id]?.read).length;
+        const us = ls.map((l) => lessonScore(l, store[l.id])).filter((x) => x.tried);
+        const uavg = us.length ? Math.round(us.reduce((a, x) => a + x.pct, 0) / us.length) : null;
+        const c = UNIT_COLOR[u];
         return (
-          <section key={u} className="space-y-3">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: UNIT_COLOR[u] }}>Unit {roman[u]}</p>
-                <h2 className="font-display text-2xl font-bold text-app-ink">{UNIT_NAMES[u]}</h2>
+          <section key={u} className="overflow-hidden rounded-3xl border border-app-border bg-app-surface">
+            <div className="flex flex-wrap items-center gap-4 p-5" style={{ background: `color-mix(in srgb, ${c} 10%, transparent)` }}>
+              <span className="grid h-12 w-12 flex-none place-content-center rounded-2xl font-display text-lg font-bold text-white" style={{ background: c }}>{roman[u]}</span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl font-bold leading-tight text-app-ink">{UNIT_NAMES[u]}</h2>
+                <p className="text-sm text-app-ink-muted">{done}/{ls.length} done{uavg !== null ? ` · practice ${uavg}%` : ""}</p>
+                <div className="mt-2 h-1.5 max-w-xs overflow-hidden rounded-full bg-[var(--ctl-fill)]"><div className="h-full rounded-full" style={{ width: `${(done / ls.length) * 100}%`, background: c }} /></div>
               </div>
-              <button onClick={() => setTest(u)} className="inline-flex items-center gap-1.5 rounded-full border border-app-border px-3 py-1.5 text-sm text-app-ink-muted hover:text-app-ink">
-                <ClipboardCheck className="h-4 w-4" /> Unit {roman[u]} test
+              <button onClick={() => setTest(u)} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-white" style={{ background: c }}>
+                <ClipboardCheck className="h-4 w-4" /> Unit test
               </button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <ol className="divide-y divide-app-border">
               {ls.map((l: Lesson) => {
                 const m = mastery(l, store[l.id]);
                 const sc = lessonScore(l, store[l.id]);
                 const off = l.ready === false;
+                const isDone = !!store[l.id]?.read;
                 return (
-                  <Link key={l.id} href={`/lessons/${l.id}`} className={cn("vc-tile flex flex-col gap-2 p-4 hover:border-app-accent", off && "opacity-60")} style={{ borderLeft: `4px solid ${UNIT_COLOR[u]}` }}>
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold" style={{ color: UNIT_COLOR[u] }}>{l.kind === "foundation" ? "Foundations" : l.id}{when(l) ? ` · ${when(l)}` : ""}</span>
-                      <span className={cn("rounded-full px-2 py-0.5 font-semibold", off ? "bg-[var(--ctl-fill)] text-app-ink-muted" : MASTERY_STYLE[m])}>{off ? "Being written" : store[l.id]?.read ? "Done" : MASTERY_LABEL[m]}</span>
-                    </div>
-                    <p className="font-semibold leading-snug text-app-ink">{l.title}</p>
-                    <p className="text-sm text-app-ink-muted">{l.promise}</p>
-                    <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs text-app-ink-muted">
-                      <span>{l.minutes} min</span>
-                      {!off && <span>· {sc.tried}/{sc.total} practice{sc.tried ? ` · ${sc.pct}%` : ""}</span>}
-                      {l.qbank.map((q) => <span key={q} className="rounded px-1.5 py-0.5 font-semibold text-white" style={{ background: UNIT_COLOR[u] }}>{q}</span>)}
-                    </div>
-                  </Link>
+                  <li key={l.id}>
+                    <Link href={`/lessons/${l.id}`} className={cn("flex items-center gap-3 px-5 py-3.5 transition hover:bg-[var(--ctl-fill)]", off && "opacity-60")}>
+                      <span className={cn("grid h-9 w-9 flex-none place-content-center rounded-full text-xs font-bold", isDone ? "text-white" : "border-2")} style={isDone ? { background: c } : { borderColor: c, color: c }}>
+                        {isDone ? "✓" : l.kind === "foundation" ? "F" : l.id.slice(1)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-app-ink">{l.title}</p>
+                        <p className="truncate text-xs text-app-ink-muted">{when(l) || `${l.minutes} min`}{l.qbank.length ? ` · ${l.qbank.join(", ")}` : " · basics"}</p>
+                      </div>
+                      <span className={cn("hidden flex-none rounded-full px-2 py-0.5 text-xs font-semibold sm:inline", off ? "bg-[var(--ctl-fill)] text-app-ink-muted" : MASTERY_STYLE[m])}>{off ? "Being written" : isDone ? "Done" : MASTERY_LABEL[m]}</span>
+                      {sc.tried > 0 && <span className="flex-none text-sm font-semibold tabular-nums" style={{ color: c }}>{sc.pct}%</span>}
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           </section>
         );
       })}
