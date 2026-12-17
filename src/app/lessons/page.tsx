@@ -8,6 +8,7 @@ import { PracticeCard, UNIT_COLOR, roman, when } from "@/components/lessons/prac
 import { ReaderRoot, ReaderSettings } from "@/components/lessons/reader";
 import { LESSONS, LESSON_SUBJECTS, Lesson, MASTERY_LABEL, Practice, UNIT_NAMES, lessonScore, mastery, missedItems, nextLesson, unitTest, useLessonStore } from "@/lib/lessons/store";
 
+const SHORT: Record<string, string> = { MA101BS: "M&C", CH102BS: "Chemistry", EC104ES: "EDC", CS105ES: "PPS" };
 const shortDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 function UnitTest({ subject, unit, onClose }: { subject: string; unit: number; onClose: () => void }) {
@@ -91,7 +92,7 @@ function Index() {
       <div className="rd-seg rd-seg-lg">
         {LESSON_SUBJECTS.map((x) => (
           <button key={x.code} onClick={() => pick(x.code)} className={cn(x.code === SUBJ.code && "is-on")}>
-            {x.name}<span className="rd-muted ml-1.5 hidden font-normal sm:inline">{shortDate(x.exam)}</span>
+            {SHORT[x.code] ?? x.name}<span className="rd-muted ml-1.5 hidden font-normal sm:inline">{shortDate(x.exam)}</span>
           </button>
         ))}
       </div>

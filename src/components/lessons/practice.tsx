@@ -19,7 +19,7 @@ export function Steps({ steps }: { steps: [string, string][] }) {
         <li key={i} className="flex gap-3">
           <span className="rd-stepn">{i + 1}</span>
           <div className="min-w-0 flex-1">
-            <div><Inline text={d} /></div>
+            <Rich text={d} />
             {w && <p className="rd-muted mt-1 text-[0.9em]"><span className="rd-accent font-semibold">Why: </span><Inline text={w} /></p>}
           </div>
         </li>

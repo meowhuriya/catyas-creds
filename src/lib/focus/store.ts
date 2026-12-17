@@ -142,6 +142,19 @@ function withDoneOn(t: FocusTask, patch: Partial<FocusTask>): FocusTask {
   return next;
 }
 
+/** Ticks every not-yet-done to-do (on any day) that matches. Returns how many were ticked. */
+export function tickTasksWhere(match: (t: FocusTask) => boolean): number {
+  const all = readKey(DAYS_KEY, EMPTY_DAYS);
+  let n = 0;
+  const next: Record<string, FocusDay> = {};
+  for (const [k, d] of Object.entries(all)) {
+    if (!d.tasks.some((t) => !t.done && match(t))) { next[k] = d; continue; }
+    next[k] = { ...d, tasks: d.tasks.map((t) => (!t.done && match(t) ? (n++, withDoneOn(t, { done: true })) : t)) };
+  }
+  if (n) writeKey(DAYS_KEY, next);
+  return n;
+}
+
 /** Ticks / changes a to-do on any day. */
 export function updateTaskOn(date: string, id: string, patch: Partial<FocusTask>) {
   updateDay(date, (d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? withDoneOn(t, patch) : t)) }));

@@ -6,8 +6,11 @@
  */
 import rawMc from "@/data/lessons-mc.json";
 import rawCh from "@/data/lessons-ch.json";
+import rawEdc from "@/data/lessons-edc.json";
+import rawPps from "@/data/lessons-pps.json";
 import { StudyItem, readKey, useStored, writeKey } from "@/lib/notes/study";
 import { FINALS, finalsItemId, finalsNoteId } from "@/lib/focus/finals-plan";
+import { tickTasksWhere } from "@/lib/focus/store";
 
 export type Step = [string, string]; // [what to do, why]
 export type Rung = "warm" | "build" | "saq" | "exam";
@@ -59,7 +62,7 @@ export type LessonStore = Record<string, LessonProgress>;
 
 export const LESSONS_KEY = "vc_lessons_v1";
 type LessonFile = { subject: string; name: string; exam: string; units: Record<string, string>; lessons: Lesson[] };
-const FILES = [rawMc, rawCh] as unknown as LessonFile[];
+const FILES = [rawMc, rawCh, rawEdc, rawPps] as unknown as LessonFile[];
 export const LESSON_SUBJECTS = FILES.map((f) => ({ code: f.subject, name: f.name, exam: f.exam }));
 export const LESSONS: Lesson[] = FILES.flatMap((f) => f.lessons.map((l) => ({ ...l, subject: l.subject ?? f.subject })));
 /** Unit names per subject: UNIT_NAMES[subject][unit] */
@@ -83,6 +86,8 @@ export function markRead(id: string, read = true) {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
   all[id] = { ...(all[id] ?? blank()), read, opened: all[id]?.opened ?? new Date().toISOString() };
   writeKey(LESSONS_KEY, all);
+  const l = LESSONS.find((x) => x.id === id);
+  if (read && l) tickTasksWhere((t) => t.planId !== undefined && isLessonTask(l, t.title));
 }
 export function answerQuick(id: string, i: number, choice: number) {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
@@ -147,6 +152,17 @@ function syncQbank(subject: string, unit: number, qno: string, score: number) {
         }
   );
   writeKey("vc_note_topics_v1", topics);
+  // Got it right in a lesson: the question's planned to-do counts as done too.
+  if (score >= 7) tickTasksWhere((t) => !!t.refs?.some((r) => r.itemId === iid));
+}
+
+const ROMAN = ["", "I", "II", "III", "IV", "V"];
+/** The plan's to-do for a lesson ("Lesson: L1 · …", "Lesson: Foundations II: …", "Lesson: Chemistry foundations I: …"). */
+function isLessonTask(l: Lesson, title: string) {
+  if (!title.startsWith("Lesson: ")) return false;
+  if (l.kind !== "foundation") return title.startsWith(`Lesson: ${l.id} · `);
+  const pre = ({ MA101BS: "Foundations", CH102BS: "Chemistry foundations", EC104ES: "EDC foundations", CS105ES: "PPS foundations" } as Record<string, string>)[l.subject] ?? "Foundations";
+  return title.startsWith(`Lesson: ${pre} ${ROMAN[l.unit]}:`);
 }
 
 export const RUNG_LABEL: Record<Rung, string> = { warm: "Warm-up", build: "Build", saq: "2-mark question", exam: "Long question" };
