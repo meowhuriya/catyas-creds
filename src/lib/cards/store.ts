@@ -49,7 +49,7 @@ const QUESTION = new Map(FINALS.questions.map((q) => [q[0], q]));
 
 export const SUBJECT_NAME: Record<string, string> = { MA101BS: "M&C", CH102BS: "Chemistry", EC104ES: "EDC", CS105ES: "PPS" };
 export const SUBJECT_ORDER = ["MA101BS", "CH102BS", "EC104ES", "CS105ES"];
-export const questionText = (qid: string) => QUESTION.get(qid)?.[7] ?? "";
+export const questionText = (qid: string) => { const q = QUESTION.get(qid); return q ? q[7] : ""; };
 
 export function useCardStore(): CardStore {
   return useStored<CardStore>(CARDS_KEY, {});

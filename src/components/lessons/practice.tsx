@@ -4,7 +4,7 @@ import * as React from "react";
 import { ChevronDown, Lightbulb, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Inline, Rich } from "@/components/lessons/rich";
-import { Lesson, Practice, RUNG_LABEL, gradeNum, recordAttempt, useLessonStore } from "@/lib/lessons/store";
+import { Lesson, Practice, RUNG_LABEL, gradeNum, isImportant, recordAttempt, useLessonStore } from "@/lib/lessons/store";
 
 /** Soft unit tints, used only as small dots and bars. */
 export const UNIT_COLOR: Record<number, string> = { 1: "#c2466a", 2: "#8a6bb0", 3: "#3f8a6c", 4: "#c08a2e", 5: "#b4532a" };
@@ -62,6 +62,7 @@ export function PracticeCard({ lesson, p, n, compact }: { lesson: Lesson; p: Pra
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         {n !== undefined && <span className="rd-muted tabular-nums">{n}.</span>}
         <span className="rd-tag">{RUNG_LABEL[p.rung]}{p.qno ? ` · ${p.qno}` : ""}</span>
+        {isImportant(lesson.subject, lesson.unit, p.qno) && <span className="rd-tag" style={{ color: "#a8690c", background: "rgba(232,170,40,0.16)" }}>On the exam list</span>}
         {compact && <span className="rd-muted truncate">{lesson.title}</span>}
         <span className="rd-muted ml-auto flex items-center gap-1.5">
           {prev && !res && <>last <Grade score={prev.score} /></>}

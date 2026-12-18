@@ -4,11 +4,15 @@
  * Loading it puts everything where the rest of the app already looks:
  * - one Q-bank note per subject with every question, grouped by unit (so ranks, drills and progress work)
  * - one exam per subject on its real date
- * - Focus to-dos on each study day: one per question, titled with the question, plus that day's other tasks
+ * - Focus to-dos on each study day: one per lesson, with that lesson's questions inside it, plus revision and flashcards
  *
  * Safe to load again: progress on questions is kept, ticked to-dos stay, and only unticked plan to-dos are rebuilt.
  */
 import raw from "@/data/finals-2026-27.json";
+import lessonsMc from "@/data/lessons-mc.json";
+import lessonsCh from "@/data/lessons-ch.json";
+import lessonsEdc from "@/data/lessons-edc.json";
+import lessonsPps from "@/data/lessons-pps.json";
 import { Exam, StudyItem, readKey, todayKey, writeKey } from "@/lib/notes/study";
 import { FocusDay, FocusTask, addDays, makeTask } from "@/lib/focus/store";
 import { SaveNoteInput } from "@/lib/notes/use-vault";
@@ -18,7 +22,9 @@ import { LECTURES_KEY, LectureStore, unitOfChapter } from "@/lib/rewards/lecture
 
 /** [..., already done] — the last field marks questions you finished before this version.
  * [id, subject code, unit no., unit name, question no., "s" short / "l" long, study date, question, on the mid paper, start "HH:MM", end "HH:MM", planned minutes, why it is faster] */
-export type FinalsQuestion = [string, string, number, string, string, "s" | "l", string, string, string, string, string, number, string, boolean?];
+export type FinalsQuestion = [string, string, number, string, string, "s" | "l", string, string, string, string, string, number, string, boolean?, (boolean | null)?];
+/** Marked important by the teacher (the last field). */
+export const isImportantQ = (q: FinalsQuestion) => q[14] === true;
 /** [date, start, end, "lab" | "revision" | "buffer", what to do, subject code or ""] */
 export type FinalsBlock = [string, string, string, "lab" | "revision" | "buffer" | "cards" | "lesson", string, string];
 export interface FinalsSubject {
@@ -55,6 +61,28 @@ const DAYS_KEY = "vc_focus_days_v1";
 export const finalsNoteId = (code: string) => `note_${FINALS_PLAN_ID}_${code}`;
 export const finalsExamId = (code: string) => `exam_${FINALS_PLAN_ID}_${code}`;
 export const finalsItemId = (qid: string) => `fq_${qid}`;
+/* ---------- lessons, so each day's to-dos are one per lesson with its questions inside ---------- */
+type LessonLite = { id: string; unit: number; title: string; kind: string; qbank: string[] };
+const LESSON_FILES = [lessonsMc, lessonsCh, lessonsEdc, lessonsPps] as unknown as { subject: string; lessons: LessonLite[] }[];
+const LESSON_BY = new Map<string, LessonLite & { subject: string }>();
+const LESSON_OF_Q = new Map<string, string>();
+const FOUNDATION_PREFIX: Record<string, string> = { MA101BS: "F", CH102BS: "CF", EC104ES: "EF", CS105ES: "PF" };
+for (const f of LESSON_FILES)
+  for (const l of f.lessons) {
+    LESSON_BY.set(`${f.subject}|${l.id}`, { ...l, subject: f.subject });
+    for (const q of l.qbank ?? []) if (!LESSON_OF_Q.has(`${f.subject}|${l.unit}|${q}`)) LESSON_OF_Q.set(`${f.subject}|${l.unit}|${q}`, l.id);
+  }
+const ROMAN_N: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
+/** Which lesson a plan block is about ("L2 · …", "C1 · …", "Foundations II: …", "EDC foundations I: …"). */
+function blockLesson(subject: string, text: string) {
+  const id = text.match(/^([A-Z]{1,2}\d+) · /)?.[1];
+  if (id && LESSON_BY.has(`${subject}|${id}`)) return LESSON_BY.get(`${subject}|${id}`)!;
+  const u = text.match(/foundations (I|II|III|IV|V)\b/i)?.[1];
+  if (u) return LESSON_BY.get(`${subject}|${FOUNDATION_PREFIX[subject]}${ROMAN_N[u.toUpperCase()]}`);
+  return undefined;
+}
+export const lessonTaskTitle = (l: { id: string; title: string; kind: string }) => `${l.id} · ${l.kind === "foundation" ? "Basics: " : ""}${l.title}`;
+
 const unitLabel = (q: FinalsQuestion): string => `Unit ${q[2]}${q[3] ? ` · ${q[3]}` : ""}`;
 
 export interface FinalsImportResult {
@@ -141,7 +169,8 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
       }
     }
     // anything you added to this note yourself stays, after the plan's questions
-    topics[nid] = [...items, ...have.values()];
+    // questions the plan dropped (not on the important list) leave the Q-bank; your own additions stay
+    topics[nid] = [...items, ...[...have.values()].filter((i) => !i.id.startsWith("fq_"))];
   }
   writeKey(TOPICS_KEY, topics);
 
@@ -246,42 +275,56 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
   const label: Record<FinalsBlock[3], string> = { lab: "Lab prep", revision: "Revision", buffer: "Catch-up buffer", cards: "Flashcards", lesson: "Lesson" };
   for (const day of FINALS.days) {
     const tasks: FocusTask[] = [];
-    for (const q of FINALS.questions.filter((x) => x[6] === day.date)) {
-      const s = subject.get(q[1])!;
-      const ref = { noteId: finalsNoteId(q[1]), itemId: finalsItemId(q[0]) };
-      if (doneRefs.has(`${ref.noteId}:${ref.itemId}`)) continue;
-      const t = makeTask({
-          title: q[7],
-          kind: "questions",
-          subjectId: q[1],
-          chapter: unitLabel(q),
-          refs: [ref],
-          start: q[9],
-          end: q[10],
-          planId: FINALS_PLAN_ID,
-          planName: FINALS.name,
-          planEnd: addDays(s.exam, -1),
-          why: [`${q[4]} · ${q[5] === "s" ? "short" : "long"} · ${q[11]} min`, q[8] && `on your ${q[8]}`, q[12] && `faster: ${q[12]}`].filter(Boolean).join(" · "),
-        });
-      tasks.push(q[13] ? { ...t, done: true, doneOn: q[6] } : t);
+    const planTask = (t: Partial<FocusTask> & { title: string; subjectId?: string }, planEnd: string) =>
+      makeTask({ kind: "custom", planId: FINALS_PLAN_ID, planName: FINALS.name, planEnd, ...t } as Parameters<typeof makeTask>[0]);
+    // questions of this day, grouped under their lesson
+    const qs = FINALS.questions.filter((x) => x[6] === day.date);
+    const groups = new Map<string, FinalsQuestion[]>();
+    for (const q of qs) {
+      const lid = LESSON_OF_Q.get(`${q[1]}|${q[2]}|${q[4]}`) ?? `${q[4]}`;
+      const k = `${q[1]}|${lid}`;
+      groups.set(k, [...(groups.get(k) ?? []), q]);
     }
-    for (const b of FINALS.blocks.filter((x) => x[0] === day.date)) {
+    const refOf = (q: FinalsQuestion) => ({ noteId: finalsNoteId(q[1]), itemId: finalsItemId(q[0]) });
+    const isDone = (q: FinalsQuestion) => !!q[13] || doneRefs.has(`${finalsNoteId(q[1])}:${finalsItemId(q[0])}`);
+    const lessonTask = (subjectId: string, lesson: LessonLite | undefined, group: FinalsQuestion[], start?: string, end?: string, continued?: boolean) => {
+      const s = subject.get(subjectId)!;
+      const last = group.reduce((m, q) => (q[10] > m ? q[10] : m), end ?? "");
+      const first = group.reduce((m, q) => (q[9] < m ? q[9] : m), start ?? "99:99");
+      const mins = group.reduce((n, q) => n + q[11], 0);
+      const short = group.filter((q) => q[5] === "s").length;
+      const title = lesson ? lessonTaskTitle(lesson) + (continued ? " · questions" : "") : group[0] ? `${group[0][4]} · ${group[0][7]}` : "Questions";
+      const t = planTask({
+        title,
+        kind: group.length ? "questions" : "custom",
+        subjectId,
+        chapter: group[0] ? unitLabel(group[0]) : lesson ? `Unit ${lesson.unit}` : undefined,
+        refs: group.length ? group.map(refOf) : undefined,
+        start: first === "99:99" ? undefined : first,
+        end: last || undefined,
+        why: [lesson && !continued ? "Read the lesson, then" : "", group.length ? `${group.map((q) => q[4]).join(", ")} (${short ? `${short} short` : ""}${short && group.length - short ? " + " : ""}${group.length - short ? `${group.length - short} long` : ""}, ${mins} min)` : "lesson only"].filter(Boolean).join(" "),
+      }, addDays(s.exam, -1));
+      const allDone = group.length > 0 && group.every(isDone);
+      return allDone ? { ...t, done: true, doneOn: day.date } : t;
+    };
+    for (const b of FINALS.blocks.filter((x) => x[0] === day.date && x[3] === "lesson")) {
+      const lesson = blockLesson(b[5], b[4]);
+      const k = `${b[5]}|${lesson?.id ?? ""}`;
+      const group = groups.get(k) ?? [];
+      groups.delete(k);
+      const t = lessonTask(b[5], lesson, group, b[1], b[2]);
+      if (!doneTitles.has(t.title)) tasks.push(t);
+    }
+    for (const [k, group] of groups) {
+      const [subj, lid] = k.split("|");
+      const t = lessonTask(subj, LESSON_BY.get(`${subj}|${lid}`), group, undefined, undefined, true);
+      if (!doneTitles.has(t.title)) tasks.push(t);
+    }
+    for (const b of FINALS.blocks.filter((x) => x[0] === day.date && x[3] !== "lesson")) {
       const title = `${label[b[3]]}: ${b[4]}`;
       if (doneTitles.has(title)) continue;
       const s = b[5] ? subject.get(b[5]) : undefined;
-      tasks.push(
-        makeTask({
-          title,
-          kind: "custom",
-          subjectId: b[5] || undefined,
-          start: b[1],
-          end: b[2],
-          planId: FINALS_PLAN_ID,
-          planName: FINALS.name,
-          planEnd: s ? addDays(s.exam, -1) : lastExam,
-          why: day.title,
-        })
-      );
+      tasks.push(planTask({ title, subjectId: b[5] || undefined, start: b[1], end: b[2], why: day.title }, s ? addDays(s.exam, -1) : lastExam));
     }
     for (const n of day.notes) {
       if (doneTitles.has(n)) continue;

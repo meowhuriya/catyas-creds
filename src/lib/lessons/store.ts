@@ -87,7 +87,8 @@ export function markRead(id: string, read = true) {
   all[id] = { ...(all[id] ?? blank()), read, opened: all[id]?.opened ?? new Date().toISOString() };
   writeKey(LESSONS_KEY, all);
   const l = LESSONS.find((x) => x.id === id);
-  if (read && l) tickTasksWhere((t) => t.planId !== undefined && isLessonTask(l, t.title));
+  // marking a lesson done ticks its to-do when it has no questions left to do (basics lessons)
+  if (read && l) tickTasksWhere((t) => t.planId !== undefined && !t.refs?.length && isLessonTask(l, t.title));
 }
 export function answerQuick(id: string, i: number, choice: number) {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
@@ -152,17 +153,25 @@ function syncQbank(subject: string, unit: number, qno: string, score: number) {
         }
   );
   writeKey("vc_note_topics_v1", topics);
-  // Got it right in a lesson: the question's planned to-do counts as done too.
-  if (score >= 7) tickTasksWhere((t) => !!t.refs?.some((r) => r.itemId === iid));
+  // Got it right in a lesson: a to-do that is only this question counts as done too.
+  // (Lesson to-dos with several questions tick themselves once all of them are done.)
+  if (score >= 7) tickTasksWhere((t) => t.refs?.length === 1 && t.refs[0].itemId === iid);
 }
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 /** The plan's to-do for a lesson ("Lesson: L1 · …", "Lesson: Foundations II: …", "Lesson: Chemistry foundations I: …"). */
 function isLessonTask(l: Lesson, title: string) {
+  if (title.startsWith(`${l.id} · `)) return true;
   if (!title.startsWith("Lesson: ")) return false;
   if (l.kind !== "foundation") return title.startsWith(`Lesson: ${l.id} · `);
   const pre = ({ MA101BS: "Foundations", CH102BS: "Chemistry foundations", EC104ES: "EDC foundations", CS105ES: "PPS foundations" } as Record<string, string>)[l.subject] ?? "Foundations";
   return title.startsWith(`Lesson: ${pre} ${ROMAN[l.unit]}:`);
+}
+
+/** Teacher-marked important question? */
+export function isImportant(subject: string, unit: number, qno?: string): boolean {
+  if (!qno) return false;
+  return FINALS.questions.some((q) => q[1] === subject && q[2] === unit && q[4] === qno && q[14] === true);
 }
 
 export const RUNG_LABEL: Record<Rung, string> = { warm: "Warm-up", build: "Build", saq: "2-mark question", exam: "Long question" };
