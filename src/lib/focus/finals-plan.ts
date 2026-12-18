@@ -256,12 +256,13 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
     const d = all[k];
     if (d.tasks.some((t) => isPlan(t) && !t.done)) all[k] = { ...d, tasks: d.tasks.filter((t) => !isPlan(t) || t.done) };
   }
-  // from today on, only the finals plan: your other unticked to-dos go (ticked ones stay, they're your history)
+  // Only the lesson plan is left. From today on every old to-do goes (the plan's lesson to-dos are rebuilt below,
+  // already ticked where you finished them). Earlier days lose their unticked leftovers, so nothing comes back as
+  // "unfinished from earlier"; ticked ones there stay as your history.
   const today = todayKey();
   for (const k of Object.keys(all)) {
-    if (k < today) continue;
     const d = all[k];
-    const keep = d.tasks.filter((t) => t.done);
+    const keep = k < today ? d.tasks.filter((t) => t.done) : [];
     res.othersRemoved += d.tasks.length - keep.length;
     all[k] = { ...d, tasks: keep };
   }
