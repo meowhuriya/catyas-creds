@@ -13,7 +13,7 @@ import { TimerCard } from "@/components/focus/timer-card";
 import { ReviewSession } from "@/components/prep/review-session";
 import { blocksToTasks, fallbackBlocks, planInput, PlanBlock } from "@/lib/focus/plan";
 import { aiPost } from "@/lib/ai/client";
-import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings, goalFor } from "@/lib/focus/store";
+import { FocusTask, addDays, byTime, dateKey, dayLoad, fmtRange, fmtTime, makeTask, missedTasks, moveTaskToDay, moveTasks, parseTimedTodo, readSettings, spreadTasks, streak, taskMinutes, updateTaskOn, useFocusDay, useFocusDays, useFocusSettings, goalFor } from "@/lib/focus/store";
 import { DayStrip, ExamCoverage, PlanReview, relDay } from "@/components/focus/planner";
 import { useFocusTimer } from "@/lib/focus/timer";
 import { questionTodos } from "@/lib/focus/question-todos";
@@ -22,6 +22,7 @@ import { QEntry, questionEntries, refKey } from "@/lib/notes/questions";
 import { Exam, daysLeft, scopedTopics, todayKey, useExams, useNoteTopics } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 import { cn } from "@/lib/utils";
+import { Sticker } from "@/components/brand/sticker";
 
 export default function FocusPage() {
   const vault = useVault();
@@ -280,9 +281,12 @@ export default function FocusPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[13px] font-medium text-app-ink-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="font-display text-[34px] font-semibold leading-tight tracking-[-0.025em] text-app-ink">Focus</h1>
+        <div className="flex items-center gap-4">
+          <Sticker name="teacup" size={58} tilt={-6} className="hidden sm:block" />
+          <div>
+            <p className="text-[13px] font-medium text-app-ink-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+            <h1 className="font-display text-[34px] font-semibold leading-tight tracking-[-0.025em] text-app-ink">Focus</h1>
+          </div>
         </div>
         <HoursStrip todayMin={realToday.day.minutes} goal={goalFor(realToday.day, settings.goalMin)} pomos={realToday.day.pomos} streakDays={streak(days)} />
       </header>
@@ -303,24 +307,22 @@ export default function FocusPage() {
         {/* Today's to-do */}
         <section ref={listRef} className="vc-tile flex scroll-mt-24 flex-col p-5">
           <DayStrip selected={planDate} onSelect={setPlanDate} days={days} exams={exams} />
-          <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="mt-5 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-app-ink">{relDay(planDate)}</h2>
+              <h2 className="text-[17px] font-semibold text-app-ink">{relDay(planDate)}</h2>
               <p className="text-xs text-app-ink-muted">
                 {tasks.length ? `${doneCount} of ${tasks.length} done` : planDate < todayKey() ? "Nothing was planned" : "Nothing planned yet"}
                 {!isToday && planDate > todayKey() ? " · planning ahead" : ""}
               </p>
             </div>
             {planDate >= todayKey() && (
-              <Button size="sm" onClick={planDay} disabled={planning}>
+              <Button size="sm" variant="ghost" onClick={planDay} disabled={planning} title="Fills the day with questions from your upcoming exams and unfinished assignments">
                 {planning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {tasks.some((t) => t.auto) ? "Re-plan" : isToday ? "Plan my day" : "Fill this day"}
               </Button>
             )}
           </div>
           {tasks.length > 0 && <Bar pct={tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0} className="mt-3" />}
-          <p className="mt-2 text-[11px] text-app-ink-muted">
-            {planMsg || "Plan my day only plans for your upcoming exams (their un-mastered questions, closer exams and weak ones first) plus your unfinished assignments. With AI switched on it also explains the split."}
-          </p>
+          {planMsg && <p className="mt-2 text-[12px] text-app-ink-muted">{planMsg}</p>}
 
           {isToday && missedShown.length > 0 && (
             <div className="mt-3 space-y-2 rounded-control bg-[var(--accent-soft)] px-3 py-2.5 text-xs text-app-ink">
@@ -375,47 +377,43 @@ export default function FocusPage() {
                   </li>
                 );
               return (
-                <li key={t.id} className={cn("group/row rounded-control border px-3 py-2.5 transition-colors", isActive ? "border-app-accent bg-[var(--accent-soft)]" : "border-app-border")}>
-                  <div className="flex items-start gap-2.5">
+                <li key={t.id} className={cn("group/row rounded-xl px-3 py-2.5 transition-colors", isActive ? "bg-[var(--accent-soft)]" : isNow ? "bg-[var(--ctl-fill)]" : "hover:bg-[var(--ctl-fill)]")}>
+                  <div className="flex items-start gap-3">
+                    {t.start ? (
+                      <span className={cn("w-[66px] shrink-0 whitespace-nowrap pt-px text-[12.5px] font-semibold tabular-nums", isNow ? "text-[var(--color-accent)]" : isLate ? "text-amber-600" : "text-app-ink-muted")}>{fmtTime(t.start)}{isNow && <span className="block text-[11px] font-semibold">now</span>}</span>
+                    ) : (
+                      <span className="w-[66px] shrink-0" />
+                    )}
                     <input type="checkbox" checked={t.done} onChange={() => tickTask(t)} title={t.kind === "questions" && es.length === 1 ? "Mark this question mastered" : undefined} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
                     <div className="min-w-0 flex-1">
-                      {t.start && (
-                        <span className={cn("mb-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums", isNow ? "bg-app-accent text-white" : isLate ? "bg-amber-500/15 text-amber-700" : "bg-[var(--ctl-fill)] text-app-ink")}>
-                          <Clock className="h-3 w-3" /> {fmtRange(t.start, t.end)}{isNow ? " · now" : ""}
-                        </span>
-                      )}
-                      {t.planName && (
-                        <span className="mb-0.5 ml-1 inline-flex max-w-[220px] items-center truncate rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300" title={`Part of your plan: ${t.planName}`}>
-                          📋 {t.planName}
-                        </span>
-                      )}
-                      {t.assignmentId && <span className="mb-0.5 ml-1 inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">Assignment</span>}
+                      {t.assignmentId && <span className="mb-0.5 inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">Assignment</span>}
                       <p onDoubleClick={() => setEditing({ id: t.id, title: t.title, start: t.start ?? "", end: t.end ?? "", day: planDate })} title="Double-click to edit" className={cn("text-sm leading-snug", t.done ? "text-app-ink-muted line-through" : "text-app-ink")}>{t.title}</p>
                       {t.kind === "questions" && es.length > 1 && <QuestionPeek entries={es} onToggle={(e) => nt.toggle(e.noteId, e.itemId)} />}
-                      <p className="text-[11px] text-app-ink-muted">
+                      <p className="mt-0.5 text-[12px] text-app-ink-muted">
+                        {t.start ? `${fmtRange(t.start, t.end)} · ` : ""}
                         {t.kind === "questions"
                           ? es.length === 1
                             ? [getSubject(es[0].subjectId)?.code, es[0].chapter, es[0].item.marks ? `${es[0].item.marks}M` : "", es[0].item.done ? "mastered ✓" : "question"].filter(Boolean).join(" · ")
                             : `${m}/${es.length} mastered`
-                          : "To-do"}
+                          : t.title.startsWith("Lesson:") ? "Lesson" : t.title.startsWith("Revision:") ? "Revision" : "To-do"}
                         {t.minutes ? ` · ${t.minutes} min` : ""}
                         {t.pomos ? ` · ${t.pomos} 🍅` : ""}
                         {t.why ? ` · ${t.why}` : ""}
                       </p>
                     </div>
                     {!t.done && !isActive && isToday && (
-                      <button onClick={() => focusOn(t)} className="shrink-0 rounded-full border border-app-border px-2.5 py-0.5 text-[11px] font-medium text-app-ink-muted hover:border-app-accent hover:text-app-ink">
+                      <button onClick={() => focusOn(t)} className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium text-app-ink-muted opacity-70 hover:bg-app-surface hover:text-app-ink group-hover/row:opacity-100">
                         <Timer className="mr-1 inline h-3 w-3" />Focus
                       </button>
                     )}
                     {isActive && <span className="shrink-0 text-[11px] font-semibold text-[var(--color-accent)]">Now</span>}
                     {t.kind === "questions" && es.length > 0 && !t.done && (
-                      <button onClick={() => setReview({ title: t.title, q: [...es].sort((a, b) => Number(a.item.done) - Number(b.item.done)) })} className="shrink-0 rounded-full bg-app-accent px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      <button onClick={() => setReview({ title: t.title, q: [...es].sort((a, b) => Number(a.item.done) - Number(b.item.done)) })} className="shrink-0 rounded-full border border-app-border px-2.5 py-1 text-[12px] font-medium text-app-ink hover:bg-app-surface">
                         Review
                       </button>
                     )}
                   </div>
-                  <div className="mt-1 flex justify-end gap-2 opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
+                  <div className="mt-1 hidden justify-end gap-2 group-hover/row:flex focus-within:flex">
                     <button onClick={() => setEditing({ id: t.id, title: t.title, start: t.start ?? "", end: t.end ?? "", day: planDate })} aria-label="Edit" className="text-app-ink-muted hover:text-app-ink"><Pencil className="h-3.5 w-3.5" /></button>
                     {!t.start && (
                       <>
@@ -500,11 +498,11 @@ function HoursStrip({ todayMin, goal, pomos, streakDays }: { todayMin: number; g
       </div>
       <div className="text-center">
         <p className="font-display text-lg leading-none text-app-ink">{pomos}</p>
-        <p className="text-[10px] uppercase tracking-wide text-app-ink-muted">sessions</p>
+        <p className="text-[11px] text-app-ink-muted">sessions</p>
       </div>
       <div className="text-center">
         <p className="flex items-center gap-1 font-display text-lg leading-none text-app-ink"><Flame className="h-4 w-4 text-amber-500" />{streakDays}</p>
-        <p className="text-[10px] uppercase tracking-wide text-app-ink-muted">day streak</p>
+        <p className="text-[11px] text-app-ink-muted">day streak</p>
       </div>
     </div>
   );
@@ -615,19 +613,17 @@ function ExamRadar({ exams, entries, todayTasks, entriesOf }: { exams: Exam[]; e
           <div key={x.id} className="vc-tile relative overflow-hidden p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium text-app-ink-muted">{subs.map((id) => getSubject(id)?.code ?? id).join(" · ")}</p>
-                <p className="truncate text-sm font-semibold text-app-ink" title={x.name}>{x.name}</p>
+                <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-app-ink" title={x.name}>{subs.map((id) => getSubject(id)?.title ?? id).join(" · ")}</p>
+                <p className="mt-0.5 text-[12px] text-app-ink-muted">{new Date((x.date || "") + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
               </div>
-              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums", urgent ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-[var(--wash)] text-app-ink")}>
+              <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums", urgent ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-[var(--ctl-fill)] text-app-ink")}>
                 {left === 0 ? "Today" : left === 1 ? "Tomorrow" : `${left} days`}
               </span>
             </div>
-            <div className="mt-3 flex items-end justify-between">
-              <p className="font-display text-2xl font-semibold tabular-nums text-app-ink">{pct}%<span className="ml-1 text-[11px] font-medium text-app-ink-muted">ready</span></p>
-              <p className="text-right text-[11px] text-app-ink-muted">
-                {total - done > 0 ? <>~{perDay}/day to finish</> : "All mastered"}
-                <br />
-                {qToday ? <>today <b className="text-app-ink">{qDone}/{qToday}</b></> : "nothing today yet"}
+            <div className="mt-4 flex items-end justify-between gap-2">
+              <p className="font-display text-[28px] font-semibold leading-none tabular-nums text-app-ink">{pct}%<span className="ml-1.5 text-[12px] font-medium text-app-ink-muted">ready</span></p>
+              <p className="text-right text-[12px] text-app-ink-muted">
+                {qToday ? <>today <b className="text-app-ink">{qDone}/{qToday}</b></> : total - done > 0 ? <>~{perDay} a day</> : "All mastered"}
               </p>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--wash)]">
@@ -680,7 +676,7 @@ function TaskGroups({ tasks, renderRow, activeId }: { tasks: FocusTask[]; render
               </button>
             )}
             <div className="grid transition-[grid-template-rows] duration-300 ease-out" style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}>
-              <ul className={cn("min-h-0 space-y-1.5 overflow-hidden", !single && "px-2", isOpen && !single && "pb-2")}>{g.tasks.map((t) => <React.Fragment key={t.id}>{renderRow(t)}</React.Fragment>)}</ul>
+              <ul className={cn("min-h-0 space-y-0.5 overflow-hidden", !single && "px-1", isOpen && !single && "pb-2")}>{g.tasks.map((t) => <React.Fragment key={t.id}>{renderRow(t)}</React.Fragment>)}</ul>
             </div>
           </div>
         );

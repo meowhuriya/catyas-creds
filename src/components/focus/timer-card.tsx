@@ -14,6 +14,7 @@ import { tierById } from "@/lib/rewards/catalog";
 import { QEntry } from "@/lib/notes/questions";
 import { useNoteTopics } from "@/lib/notes/study";
 import { cn } from "@/lib/utils";
+import { Sticker } from "@/components/brand/sticker";
 
 const PHASES: [Phase, string][] = [["focus", "Focus"], ["short", "Short break"], ["long", "Long break"]];
 
@@ -59,19 +60,19 @@ export function TimerCard({
     <section className="vc-tile relative flex flex-col overflow-hidden p-5 sm:p-7">
       {/* Mode + phase + settings */}
       <div className="flex items-center gap-2">
-        <div className="flex gap-1 rounded-full border border-app-border p-1" role="tablist" aria-label="Timer mode">
+        <div className="flex gap-1 rounded-full bg-[var(--ctl-fill)] p-1" role="tablist" aria-label="Timer mode">
           {([["timer", "Pomodoro", TimerIcon], ["stopwatch", "Stopwatch", Hourglass]] as const).map(([m, label, Icon]) => (
-            <button key={m} role="tab" aria-selected={t.mode === m} onClick={() => t.setMode(m)} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors", t.mode === m ? "bg-app-ink text-app-surface" : "text-app-ink-muted hover:text-app-ink")}>
+            <button key={m} role="tab" aria-selected={t.mode === m} onClick={() => t.setMode(m)} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors", t.mode === m ? "bg-app-surface text-app-ink shadow-sm" : "text-app-ink-muted hover:text-app-ink")}>
               <Icon className="h-3.5 w-3.5" /> {label}
             </button>
           ))}
         </div>
         {sw ? (
-          <p className="min-w-0 flex-1 truncate text-right text-xs text-app-ink-muted">Counts up · no limit · you decide when to save</p>
+          <p className="min-w-0 flex-1 truncate text-right text-xs text-app-ink-muted">Counts up · save when you stop</p>
         ) : (
-        <div className="flex flex-1 gap-1 rounded-full border border-app-border p-1">
+        <div className="flex flex-1 gap-1 rounded-full bg-[var(--ctl-fill)] p-1">
           {PHASES.map(([p, label]) => (
-            <button key={p} onClick={() => t.setPhase(p)} className={cn("flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium transition-colors", t.phase === p ? "bg-app-accent text-white" : "text-app-ink-muted hover:text-app-ink")}>
+            <button key={p} onClick={() => t.setPhase(p)} className={cn("flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium transition-colors", t.phase === p ? "bg-app-surface text-app-ink shadow-sm" : "text-app-ink-muted hover:text-app-ink")}>
               {label}
             </button>
           ))}
@@ -107,10 +108,10 @@ export function TimerCard({
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span title={rank.tier ? `Today's rank: ${tierById(rank.tier).name}` : "Today isn't ranked yet"} className="-mt-2 mb-1 flex h-[52px] items-center">
-            <RankImg tier={rank.tier} ghost size={76} className={cn(rank.tier && "drop-shadow-[0_6px_10px_rgba(0,0,0,.25)]")} />
+            {rank.tier ? <RankImg tier={rank.tier} size={76} className="drop-shadow-[0_6px_10px_rgba(0,0,0,.25)]" /> : <Sticker name={isBreak ? "sleeper" : t.status === "running" ? "stretch" : "teacup"} size={56} />}
           </span>
           <span className="font-display text-[48px] font-semibold leading-none tracking-tight text-app-ink tabular-nums">{clockText(t)}</span>
-          <span className="mt-2 text-xs font-medium uppercase tracking-[0.16em] text-app-ink-muted">
+          <span className="mt-2 text-[13px] font-medium text-app-ink-muted">
             {t.status === "paused" ? "Paused" : sw ? (t.status === "running" ? "Stopwatch running" : "Stopwatch") : isBreak ? (t.phase === "long" ? "Long break" : "Short break") : "Focus"}
           </span>
           {sw && (
@@ -157,7 +158,7 @@ export function TimerCard({
           <div className="space-y-3">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-app-ink-muted">Focusing on</p>
+                <p className="text-[12px] font-medium text-app-ink-muted">Focusing on</p>
                 <p className="line-clamp-3 font-medium leading-snug text-app-ink">{task.title}</p>
                 <p className="text-xs text-app-ink-muted">
                   {task.kind === "questions" ? `${mastered}/${taskEntries.length} mastered · ` : ""}

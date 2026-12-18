@@ -101,6 +101,20 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     }
   }, [authLoading, isRealMode, firebaseUser, pathname, router]);
 
+  // Top bar: slides away while you scroll down to read, comes back as soon as you scroll up.
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const lastY = React.useRef(0);
+  const [barHidden, setBarHidden] = React.useState(false);
+  const onMainScroll = React.useCallback(() => {
+    const y = scrollRef.current?.scrollTop ?? 0;
+    const dy = y - lastY.current;
+    if (y < 80) setBarHidden(false);
+    else if (dy > 6) setBarHidden(true);
+    else if (dy < -6) setBarHidden(false);
+    lastY.current = y;
+  }, []);
+  React.useEffect(() => { setBarHidden(false); lastY.current = 0; }, [pathname]);
+
   const toggleHidden = React.useCallback(() => {
     setSidebarHidden((prev) => {
       const next = !prev;
@@ -190,8 +204,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content Viewport */}
-      <div className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto">
-        <div className="sticky top-4 z-40 px-4 md:px-8 pt-4 pb-0 pointer-events-none">
+      <div ref={scrollRef} onScroll={onMainScroll} className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto">
+        <div className={`sticky top-0 z-40 px-4 md:px-8 pt-4 pb-0 pointer-events-none transition-transform duration-300 ${barHidden ? "-translate-y-[120%]" : "translate-y-0"}`}>
           <div className="pointer-events-auto">
             <TopBar onOpenCommand={() => setCommandOpen(true)} sidebarHidden={sidebarHidden} onToggleSidebar={toggleHidden} />
           </div>
