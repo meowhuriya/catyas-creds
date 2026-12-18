@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Type, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, PanelLeftClose, PanelLeftOpen, Type, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Inline, Rich } from "@/components/lessons/rich";
 import { PracticeCard, Steps, roman, when } from "@/components/lessons/practice";
@@ -40,7 +40,7 @@ function useActive(ids: string[]) {
 
 function LessonBody({ lesson }: { lesson: Lesson }) {
   const store = useLessonStore();
-  const [prefs] = useReader();
+  const [prefs, setPrefs] = useReader();
   const [aa, setAa] = React.useState(false);
   const same = LESSONS.filter((x) => x.subject === lesson.subject);
   const idx = same.indexOf(lesson);
@@ -66,11 +66,14 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   );
 
   return (
-    <div className="grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 xl:px-12">
+    <div className={cn("grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:gap-14 xl:px-12", prefs.rail && "lg:grid-cols-[240px_minmax(0,1fr)]")}>
       {/* Side rail: scrolls with the page on phones, sits beside the text on laptops */}
-      <div className="hidden lg:block">
+      <div className={cn("hidden", prefs.rail && "lg:block")}>
         <div className="sticky top-24 space-y-7 text-[14px]">
-          <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
+          <div className="flex items-center justify-between">
+            <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
+            <button onClick={() => setPrefs({ rail: false })} className="rd-pill px-2 py-1.5" title="Hide this panel" aria-label="Hide side panel"><PanelLeftClose className="h-4 w-4" /></button>
+          </div>
           {ready && (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between"><span className="rd-label">Practice</span><span className="tabular-nums">{sc.tried}/{sc.total}{sc.tried > 0 && <span className="rd-muted"> · {sc.pct}%</span>}</span></div>
@@ -87,6 +90,15 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
 
       <article className="min-w-0 space-y-12">
         {/* Phone bar: not sticky, so nothing covers the text */}
+        {!prefs.rail && (
+          <div className="hidden items-center justify-between lg:flex">
+            <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
+            <span className="flex items-center gap-3">
+              <span className="rd-muted text-[13px] tabular-nums">Practice {sc.tried}/{sc.total}</span>
+              <button onClick={() => setPrefs({ rail: true })} className="rd-pill" title="Show contents, progress and reading settings"><PanelLeftOpen className="h-4 w-4" /> Show panel</button>
+            </span>
+          </div>
+        )}
         <div className="flex items-center justify-between lg:hidden">
           <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px]"><ArrowLeft className="h-4 w-4" /> Lessons</Link>
           <button onClick={() => setAa((a) => !a)} className={cn("rd-pill", aa && "is-on")} aria-expanded={aa}><Type className="h-4 w-4" /> Reading</button>

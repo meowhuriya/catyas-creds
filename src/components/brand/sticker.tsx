@@ -32,7 +32,7 @@ export function Sticker({ name, size = 48, className, tilt, alt = "", float }: {
 
 /** One sticker per section of the app. */
 const ROUTES: [string, StickerName][] = [
-  ["/lessons", "wizard"], ["/cards", "starcat"], ["/focus", "teacup"], ["/prep", "bee"], ["/exams", "bee"],
+  ["/lessons", "wizard"], ["/brain", "starbear"], ["/cards", "starcat"], ["/focus", "teacup"], ["/prep", "bee"], ["/exams", "bee"],
   ["/assignments", "camera"], ["/notes", "tama"], ["/courses", "basket"], ["/grades", "partyhat"], ["/gpa", "partyhat"],
   ["/leaderboard", "staryellow"], ["/planner", "clover"], ["/deen", "moon"], ["/namaz", "moon"], ["/class", "candybear"],
   ["/settings", "ipod"], ["/research", "conecat"], ["/attendance", "apple"], ["/calendar", "tulip"], ["/timetable", "tulip"],

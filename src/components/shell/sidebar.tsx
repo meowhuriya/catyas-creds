@@ -27,6 +27,7 @@ import {
   Megaphone,
   Layers,
   BookOpenCheck as LessonsIcon,
+  Network as BrainMapIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
@@ -52,6 +53,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Focus", href: "/focus", icon: Timer },
       { label: "Lessons", href: "/lessons", icon: LessonsIcon },
       { label: "Flashcards", href: "/cards", icon: Layers },
+      { label: "Brain map", href: "/brain", icon: BrainMapIcon },
       { label: "Grades & GPA", href: "/grades", icon: GraduationCap },
       { label: "Namaz & Quran", href: "/deen", icon: Moon },
       { label: "Class board", href: "/class", icon: Megaphone },

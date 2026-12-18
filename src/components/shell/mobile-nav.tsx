@@ -22,6 +22,7 @@ import {
   Megaphone,
   Layers,
   BookOpenCheck as LessonsIcon,
+  Network as BrainMapIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,7 @@ export function MobileTabBar() {
   const moreItems = [
     { label: "Lessons", href: "/lessons", icon: LessonsIcon },
     { label: "Flashcards", href: "/cards", icon: Layers },
+      { label: "Brain map", href: "/brain", icon: BrainMapIcon },
     { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Class board", href: "/class", icon: Megaphone },
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },

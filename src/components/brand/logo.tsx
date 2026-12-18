@@ -32,7 +32,7 @@ export function Wordmark({
         <span
           className={`font-sans font-medium text-[var(--color-ink-muted)] ${isSmall ? "text-[11px] mt-0.5" : isLarge ? "text-[13px] mt-1" : "text-[12px] mt-0.5"}`}
         >
-          Learning portal
+          Your Creds&apos; Buddy
         </span>
       )}
     </div>
