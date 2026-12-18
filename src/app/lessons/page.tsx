@@ -12,7 +12,8 @@ const SHORT: Record<string, string> = { MA101BS: "M&C", CH102BS: "Chemistry", EC
 const shortDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 function UnitTest({ subject, unit, onClose }: { subject: string; unit: number; onClose: () => void }) {
-  const [items] = React.useState(() => unitTest(subject, unit, 12));
+  const [items] = React.useState(() => unitTest(subject, unit, 6));
+  const nBank = items.filter(({ p }) => p.rung === "saq" || p.rung === "exam").length;
   const store = useLessonStore();
   const [startAt] = React.useState(() => new Date().toISOString());
   const graded = items.filter(({ lesson, p }) => (store[lesson.id]?.practice[p.id]?.at ?? "") >= startAt);
@@ -22,8 +23,8 @@ function UnitTest({ subject, unit, onClose }: { subject: string; unit: number; o
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <button onClick={onClose} className="rd-muted text-[14px] hover:underline">← Back to lessons</button>
-          <p role="heading" aria-level={1} className="rd-title mt-2 text-[clamp(1.8rem,3.5vw,2.6rem)]">Unit {roman[unit]} test</p>
-          <p className="rd-muted">{UNIT_NAMES[subject]?.[unit]} · 12 questions, auto-graded</p>
+          <p role="heading" aria-level={1} className="rd-title mt-2 text-[clamp(1.8rem,3.5vw,2.6rem)]">Unit {roman[unit]} quiz</p>
+          <p className="rd-muted">{UNIT_NAMES[subject]?.[unit]} · your {nBank} important questions (write on paper, reveal, mark yourself) + {items.length - nBank} quick checks</p>
         </div>
         <p className="text-right"><span className="rd-title text-[2.4rem] tabular-nums">{score}</span><span className="rd-muted">/100</span><br /><span className="rd-muted text-[14px]">{graded.length}/{items.length} answered</span></p>
       </div>
@@ -56,6 +57,11 @@ function Index() {
     try { const s = localStorage.getItem("vc_lessons_tab"); if (s && LESSON_SUBJECTS.some((x) => x.code === s)) setSubject(s); } catch {}
   }, []);
   const pick = (c: string) => { setSubject(c); try { localStorage.setItem("vc_lessons_tab", c); } catch {} };
+  // /lessons?test=MA101BS-2 opens that unit's quiz straight away (used by the plan's quiz to-dos)
+  React.useEffect(() => {
+    const m = /^([A-Z0-9]+)-(\d)$/.exec(new URLSearchParams(window.location.search).get("test") ?? "");
+    if (m && LESSON_SUBJECTS.some((x) => x.code === m[1])) { setSubject(m[1]); setTest(Number(m[2])); }
+  }, []);
   const SUBJ = LESSON_SUBJECTS.find((x) => x.code === subject) ?? LESSON_SUBJECTS[0];
   const SL = LESSONS.filter((l) => l.subject === SUBJ.code);
   const ready = SL.filter((l) => l.ready !== false);
@@ -128,7 +134,7 @@ function Index() {
                         <span className="rd-muted text-[13px] tabular-nums">{done}/{ls.length}{uavg !== null ? ` · ${uavg}%` : ""}</span>
                       </div>
                     </div>
-                    <button onClick={() => setTest(u)} className="rd-pill"><ClipboardCheck className="h-4 w-4" /> Unit test</button>
+                    <button onClick={() => setTest(u)} className="rd-pill"><ClipboardCheck className="h-4 w-4" /> Unit quiz</button>
                   </div>
                   <ol>
                     {ls.map((l: Lesson) => {
@@ -163,7 +169,7 @@ function Index() {
           <div className="sticky top-24 space-y-7">
             <ReaderSettings showWidth={false} />
             <Link href="/cards" className="rd-pill w-full justify-center py-2.5"><Layers className="h-4 w-4" /> Flashcards from lessons</Link>
-            <p className="rd-muted text-[13px] leading-relaxed">Read the lesson, do the ladder, then mark it done. Your question-bank scores also tick your Finals Q-bank.</p>
+            <p className="rd-muted text-[13px] leading-relaxed">Exam mode: go straight to your question-bank questions. Read the worked answer, close it, write it yourself, mark it. Peek at the lesson only when stuck. A 7/10 or better ticks the question in your plan.</p>
           </div>
         </div>
       </div>

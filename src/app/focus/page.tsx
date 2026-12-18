@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, Clock, Flame, ListPlus, Loader2, Pencil, Plus, Scale, Sparkles, Timer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -395,7 +396,7 @@ export default function FocusPage() {
                           ? es.length === 1
                             ? [getSubject(es[0].subjectId)?.code, es[0].chapter, es[0].item.marks ? `${es[0].item.marks}M` : "", es[0].item.done ? "mastered ✓" : "question"].filter(Boolean).join(" · ")
                             : `${m}/${es.length} mastered`
-                          : t.title.startsWith("Lesson:") ? "Lesson" : t.title.startsWith("Revision:") ? "Revision" : "To-do"}
+                          : t.title.startsWith("Quiz:") ? "Quiz" : t.title.startsWith("Lesson:") ? "Lesson" : t.title.startsWith("Revision:") ? "Revision" : "To-do"}
                         {t.minutes ? ` · ${t.minutes} min` : ""}
                         {t.pomos ? ` · ${t.pomos} 🍅` : ""}
                         {t.why ? ` · ${t.why}` : ""}
@@ -405,6 +406,11 @@ export default function FocusPage() {
                       <button onClick={() => focusOn(t)} className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium text-app-ink-muted opacity-70 hover:bg-app-surface hover:text-app-ink group-hover/row:opacity-100">
                         <Timer className="mr-1 inline h-3 w-3" />Focus
                       </button>
+                    )}
+                    {t.href && !t.done && (
+                      <Link href={t.href} className="shrink-0 rounded-full border border-app-border px-2.5 py-1 text-[12px] font-medium text-app-ink hover:bg-app-surface">
+                        {t.title.startsWith("Quiz:") ? "Start quiz" : "Open"}
+                      </Link>
                     )}
                     {isActive && <span className="shrink-0 text-[11px] font-semibold text-[var(--color-accent)]">Now</span>}
                     {t.kind === "questions" && es.length > 0 && !t.done && (

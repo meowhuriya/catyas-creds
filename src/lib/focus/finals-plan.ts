@@ -303,7 +303,8 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
         refs: group.length ? group.map(refOf) : undefined,
         start: first === "99:99" ? undefined : first,
         end: last || undefined,
-        why: [lesson && !continued ? "Read the lesson, then" : "", group.length ? `${group.map((q) => q[4]).join(", ")} (${short ? `${short} short` : ""}${short && group.length - short ? " + " : ""}${group.length - short ? `${group.length - short} long` : ""}, ${mins} min)` : "lesson only"].filter(Boolean).join(" "),
+        href: lesson ? `/lessons/${lesson.id}` : undefined,
+        why: [lesson && !continued ? "Peek at the lesson only if stuck, then" : "", group.length ? `${group.map((q) => q[4]).join(", ")} (${short ? `${short} short` : ""}${short && group.length - short ? " + " : ""}${group.length - short ? `${group.length - short} long` : ""}, ${mins} min)` : "lesson only"].filter(Boolean).join(" "),
       }, addDays(s.exam, -1));
       const allDone = group.length > 0 && group.every(isDone);
       return allDone ? { ...t, done: true, doneOn: day.date } : t;
@@ -322,10 +323,12 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
       if (!doneTitles.has(t.title)) tasks.push(t);
     }
     for (const b of FINALS.blocks.filter((x) => x[0] === day.date && x[3] !== "lesson")) {
-      const title = `${label[b[3]]}: ${b[4]}`;
+      const quiz = /^Quiz yourself: (.+?) Unit (I|II|III|IV|V) test in Lessons \((.+?)\)/.exec(b[4]);
+      const title = quiz ? `Quiz: ${quiz[1]} Unit ${quiz[2]} (${quiz[3]})` : `${label[b[3]]}: ${b[4]}`;
       if (doneTitles.has(title)) continue;
       const s = b[5] ? subject.get(b[5]) : undefined;
-      tasks.push(planTask({ title, subjectId: b[5] || undefined, start: b[1], end: b[2], why: day.title }, s ? addDays(s.exam, -1) : lastExam));
+      const unitNo = quiz ? ["I", "II", "III", "IV", "V"].indexOf(quiz[2]) + 1 : 0;
+      tasks.push(planTask({ title, subjectId: b[5] || undefined, start: b[1], end: b[2], href: quiz ? `/lessons?test=${b[5]}-${unitNo}` : undefined, why: quiz ? "your important questions of this unit + quick checks; redo only what you miss" : day.title }, s ? addDays(s.exam, -1) : lastExam));
     }
     for (const n of day.notes) {
       if (doneTitles.has(n)) continue;

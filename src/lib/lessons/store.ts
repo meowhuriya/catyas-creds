@@ -205,13 +205,17 @@ export function missedItems(store: LessonStore): { lesson: Lesson; p: Practice }
 }
 
 /** A unit test: auto-graded items (mcq/num) from every lesson of the unit, shuffled, max n. */
-export function unitTest(subject: string, unit: number, n = 12): { lesson: Lesson; p: Practice }[] {
-  const pool = LESSONS.filter((l) => l.subject === subject && l.unit === unit && l.ready !== false).flatMap((l) => l.practice.filter((p) => p.type !== "self").map((p) => ({ lesson: l, p })));
+/** A unit quiz: every important question-bank question of the unit (short answers first), then up to `n` quick auto-graded checks. */
+export function unitTest(subject: string, unit: number, n = 6): { lesson: Lesson; p: Practice }[] {
+  const ls = LESSONS.filter((l) => l.subject === subject && l.unit === unit && l.ready !== false);
+  const bank = ls.flatMap((l) => l.practice.filter((p) => p.rung === "saq" || p.rung === "exam").map((p) => ({ lesson: l, p })));
+  bank.sort((a, b) => Number(a.p.rung === "exam") - Number(b.p.rung === "exam"));
+  const pool = ls.flatMap((l) => l.practice.filter((p) => p.type !== "self" && p.rung !== "saq" && p.rung !== "exam").map((p) => ({ lesson: l, p })));
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, n);
+  return [...bank, ...pool.slice(0, n)];
 }
 
 /** The next lesson to do: the earliest planned one that isn't mastered/read, else the first unread. */

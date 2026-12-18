@@ -28,6 +28,8 @@ export interface FocusTask {
   /** Optional time slot, "HH:MM" 24-hour (e.g. "09:00" to "10:00"). */
   start?: string;
   end?: string;
+  /** Optional page to open for this to-do (a lesson, a unit quiz). */
+  href?: string;
   createdAt: string;
 }
 
