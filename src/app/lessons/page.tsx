@@ -159,13 +159,13 @@ function Index() {
           </div>
         </div>
 
-        <aside className="hidden lg:block">
+        <div className="hidden lg:block">
           <div className="sticky top-24 space-y-7">
             <ReaderSettings showWidth={false} />
             <Link href="/cards" className="rd-pill w-full justify-center py-2.5"><Layers className="h-4 w-4" /> Flashcards from lessons</Link>
             <p className="rd-muted text-[13px] leading-relaxed">Read the lesson, do the ladder, then mark it done. Your question-bank scores also tick your Finals Q-bank.</p>
           </div>
-        </aside>
+        </div>
       </div>
     </div>
   );

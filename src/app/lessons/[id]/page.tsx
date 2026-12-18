@@ -68,7 +68,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   return (
     <div className="grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 xl:px-12">
       {/* Side rail: scrolls with the page on phones, sits beside the text on laptops */}
-      <aside className="hidden lg:block">
+      <div className="hidden lg:block">
         <div className="sticky top-24 space-y-7 text-[14px]">
           <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
           {ready && (
@@ -77,13 +77,13 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
               <div className="rd-track"><div style={{ width: `${(sc.tried / Math.max(1, sc.total)) * 100}%` }} /></div>
             </div>
           )}
-          <nav className="rd-outline max-h-[42vh] overflow-y-auto pr-1">
+          <div className="rd-outline max-h-[42vh] overflow-y-auto pr-1">
             {outline.map(([x, t]) => <a key={x} href={`#${x}`} className={cn(active === x && "is-on")}><Inline text={t} /></a>)}
-          </nav>
+          </div>
           <ReaderSettings />
           {doneBtn}
         </div>
-      </aside>
+      </div>
 
       <article className="min-w-0 space-y-12">
         {/* Phone bar: not sticky, so nothing covers the text */}
@@ -93,7 +93,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
         </div>
         {aa && <div className="rd-card p-4 lg:hidden"><ReaderSettings showWidth={false} /></div>}
 
-        <header id="top" className="scroll-mt-28 space-y-4">
+        <div id="top" className="scroll-mt-28 space-y-4">
           <p className="rd-accent text-[14px] font-semibold">Unit {roman[lesson.unit]} · {label} · {UNIT_NAMES[lesson.subject]?.[lesson.unit]}</p>
           <p role="heading" aria-level={1} className={cn("rd-title text-[clamp(2rem,4.2vw,3.1rem)]", text)}>{lesson.title}</p>
           <p className={cn("rd-muted text-[1.12em] leading-snug", text)}>{lesson.promise}</p>
@@ -103,7 +103,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
             {ready && <span className="rd-ink font-semibold">{p?.read ? "Done" : MASTERY_LABEL[m]}</span>}
             {ready && <span className="lg:hidden">Practice {sc.tried}/{sc.total}{sc.tried ? ` · ${sc.pct}%` : ""}</span>}
           </p>
-        </header>
+        </div>
 
         {!ready ? (
           <div className="rd-soft p-6">This lesson is being written. It will be here before its planned time{when(lesson) ? ` (${when(lesson)})` : ""}. It covers {lesson.qbank.join(", ") || "the basics of this unit"}.</div>
@@ -208,10 +208,10 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
           </>
         )}
 
-        <nav className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {prev ? <Link href={`/lessons/${prev.id}`} className="rd-card rd-hover p-4"><span className="rd-muted flex items-center gap-1 text-[13px]"><ArrowLeft className="h-3.5 w-3.5" /> Previous</span><span className="font-semibold">{prev.title}</span></Link> : <span className="hidden sm:block" />}
           {next && <Link href={`/lessons/${next.id}`} className="rd-card rd-hover p-4 sm:text-right"><span className="rd-muted flex items-center gap-1 text-[13px] sm:justify-end">Next <ArrowRight className="h-3.5 w-3.5" /></span><span className="font-semibold">{next.title}</span></Link>}
-        </nav>
+        </div>
       </article>
     </div>
   );

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PanelLeftClose } from "lucide-react";
 import {
   Target,
   Timer,
@@ -34,6 +35,7 @@ import { OwnerNote } from "@/components/brand/ownership";
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  onHide?: () => void;
 }
 
 type NavItem = { label: string; href: string; icon: React.ElementType };
@@ -70,7 +72,7 @@ const ALSO_ACTIVE: Record<string, string[]> = { "/grades": ["/transcript", "/deg
 
 const SETTINGS: NavItem = { label: "Settings", href: "/settings", icon: Settings };
 
-export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+export function Sidebar({ collapsed, onToggle, onHide }: SidebarProps) {
   const pathname = usePathname();
   const inMore = NAV_GROUPS[1].items.some((i) => pathname.startsWith(i.href) || (ALSO_ACTIVE[i.href] ?? []).some((p) => pathname.startsWith(p)));
   const [moreOpen, setMoreOpen] = React.useState(false);
@@ -132,14 +134,26 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           {!collapsed && <Wordmark size="sm" />}
         </Link>
         {!collapsed && (
-          <button
-            onClick={onToggle}
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-            className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+          <span className="flex items-center">
+            <button
+              onClick={onToggle}
+              title="Make it narrow"
+              aria-label="Collapse sidebar"
+              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            {onHide && (
+              <button
+                onClick={onHide}
+                title="Hide sidebar  ⌘B"
+                aria-label="Hide sidebar"
+                className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            )}
+          </span>
         )}
       </div>
 

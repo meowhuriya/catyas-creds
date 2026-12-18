@@ -1,6 +1,6 @@
 "use client";
 
-import { FlowerMark } from "@/components/brand/flower-mark";
+import { HeroStickers } from "@/components/brand/sticker";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, Play } from "lucide-react";
@@ -104,7 +104,7 @@ export function BentoHero({
 
         <div className="relative mx-auto hidden h-[290px] w-[290px] items-center justify-center md:flex">
           <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
-          <FlowerMark size={220} className="vc-bloom-sway relative mx-auto vc-mark-float drop-shadow-[0_18px_30px_rgba(0,0,0,0.18)]" />
+          <HeroStickers size={190} />
         </div>
       </div>
     </section>

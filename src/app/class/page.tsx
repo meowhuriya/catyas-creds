@@ -12,12 +12,12 @@ import { findDate, findSubject } from "@/lib/assignments/capture";
 import { SUBJECTS, getSubject, subjectColor } from "@/lib/notes/curriculum";
 import { cn } from "@/lib/utils";
 import { OwnershipFooter } from "@/components/brand/ownership";
-import { FlowerMark } from "@/components/brand/flower-mark";
+import { Sticker } from "@/components/brand/sticker";
 
 const KINDS: { id: PostKind; label: string; plural: string; icon: React.ElementType; color: string }[] = [
-  { id: "announcement", label: "Announcement", plural: "Announcements", icon: Megaphone, color: "#A78BFA" },
-  { id: "notes", label: "Notes", plural: "Notes", icon: FileText, color: "#34D399" },
-  { id: "deadline", label: "Deadline", plural: "Deadlines", icon: CalendarClock, color: "#F59E0B" },
+  { id: "announcement", label: "Announcement", plural: "Announcements", icon: Megaphone, color: "#7C5CD6" },
+  { id: "notes", label: "Notes", plural: "Notes", icon: FileText, color: "#1F8A63" },
+  { id: "deadline", label: "Deadline", plural: "Deadlines", icon: CalendarClock, color: "#C27A0E" },
 ];
 const kindOf = (k: PostKind) => KINDS.find((x) => x.id === k)!;
 const SEEN_KEY = "vc_class_seen";
@@ -105,109 +105,128 @@ export default function ClassBoardPage() {
   const subjectsUsed = Array.from(new Set(list.map((p) => p.subjectId).filter(Boolean))) as string[];
   const newCount = seenAt ? list.filter((p) => p.createdAt > seenAt && p.authorUid !== firebaseUser?.uid).length : 0;
 
+  const deadlinesSoon = upcoming.slice(0, 6);
+  const kindCount = (id: PostKind | "all") => (id === "all" ? list.length : list.filter((p) => p.kind === id).length);
+
   return (
-    <div className="min-h-screen bg-app-bg">
-      <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
         {/* header */}
-        <header className="relative overflow-hidden rounded-3xl px-5 py-6 text-white sm:px-7" style={{ background: "radial-gradient(ellipse at 10% 0%, #2A2A30 0%, #16161A 50%, #0E0E10 100%)" }}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/60"><FlowerMark size={22} /> Shadan Women&apos;s College · Notes &amp; announcements</p>
-              <h1 className="mt-1 font-display text-[30px] font-semibold leading-tight sm:text-[36px]">{cfg?.name || "CSE-B Class Board"}</h1>
-              <p className="mt-1 text-sm text-white/70">
-                {list.length} post{list.length === 1 ? "" : "s"}
-                {newCount > 0 && <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">{newCount} new since your last visit</span>}
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-app-border pb-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <Sticker name="candybear" size={60} tilt={-6} className="hidden sm:block" />
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-app-ink-muted">Shadan Women&apos;s College · CSE-B</p>
+              <h1 className="truncate font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-app-ink sm:text-[34px]">{cfg?.name || "CSE-B Class Board"}</h1>
+              <p className="mt-0.5 text-[13px] text-app-ink-muted">
+                {list.length} post{list.length === 1 ? "" : "s"} · notes, announcements and deadlines
+                {newCount > 0 && <span className="ml-2 rounded-full bg-app-accent px-2 py-0.5 text-[11px] font-semibold text-white">{newCount} new</span>}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {firebaseUser ? (
-                <Link href="/" className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20"><ArrowLeft className="h-3.5 w-3.5" /> My app</Link>
-              ) : (
-                <button onClick={() => signInWithGoogle().catch(() => {})} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20" title="Only people allowed to post need to sign in"><LogIn className="h-3.5 w-3.5" /> Sign in to post</button>
-              )}
-              {canPost && (
-                <button onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#141416] hover:bg-white/90"><Plus className="h-3.5 w-3.5" /> New post</button>
-              )}
-            </div>
           </div>
-          {upcoming.length > 0 && (
-            <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-              {upcoming.slice(0, 6).map((p) => (
-                <a key={p.id} href={`#${p.id}`} className="shrink-0 rounded-2xl bg-white/10 px-3 py-2 text-xs hover:bg-white/15">
-                  <span className="flex items-center gap-1 font-semibold text-amber-200"><BellRing className="h-3 w-3" /> {dueText(p.due!)}</span>
-                  <span className="mt-0.5 block max-w-[200px] truncate text-white/85">{getSubject(p.subjectId ?? "")?.code ? `${getSubject(p.subjectId!)!.code} · ` : ""}{p.title}</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </header>
-
-        {/* set up / owner panel */}
-        {firebaseUser && cfg === null && <ClaimCard uid={firebaseUser.uid} email={email} />}
-        {isOwner && cfg && <OwnerPanel cfg={cfg} />}
-        {firebaseUser && cfg && !canPost && (
-          <p className="rounded-2xl bg-[var(--ctl-fill)] px-4 py-3 text-xs text-app-ink-muted">You&apos;re signed in as {email}. Only people the board owner added can post; you can read everything.</p>
-        )}
-
-        {editing && canPost && firebaseUser && (
-          <Composer
-            key={editing === "new" ? "new" : editing.id}
-            post={editing === "new" ? undefined : editing}
-            author={{ uid: firebaseUser.uid, email, name: myName || email.split("@")[0] }}
-            onDone={() => setEditing(null)}
-          />
-        )}
-
-        {/* filters */}
-        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex gap-1 rounded-full border border-app-border bg-app-surface p-1 text-xs">
-              {[{ id: "all" as const, plural: "All" }, ...KINDS].map((k) => (
-                <button key={k.id} onClick={() => setKind(k.id)} className={cn("rounded-full px-3 py-1 font-semibold transition-colors", kind === k.id ? "bg-app-accent text-white" : "text-app-ink-muted hover:text-app-ink")}>
-                  {k.plural} <span className="opacity-70">{k.id === "all" ? list.length : list.filter((p) => p.kind === k.id).length}</span>
-                </button>
-              ))}
-            </div>
-            <label className="flex min-w-[180px] flex-1 items-center gap-2 rounded-full border border-app-border bg-app-surface px-3 py-1.5">
-              <Search className="h-3.5 w-3.5 text-app-ink-muted" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, subjects, deadlines…" className="w-full bg-transparent text-sm text-app-ink outline-none placeholder:text-app-ink-muted/70" />
-            </label>
+            {firebaseUser ? (
+              <Link href="/" className="inline-flex items-center gap-1.5 rounded-full border border-app-border px-3.5 py-2 text-[13px] font-medium text-app-ink-muted hover:text-app-ink"><ArrowLeft className="h-3.5 w-3.5" /> My app</Link>
+            ) : (
+              <button onClick={() => signInWithGoogle().catch(() => {})} className="inline-flex items-center gap-1.5 rounded-full border border-app-border px-3.5 py-2 text-[13px] font-medium text-app-ink-muted hover:text-app-ink" title="Only people allowed to post need to sign in"><LogIn className="h-3.5 w-3.5" /> Sign in to post</button>
+            )}
+            {canPost && (
+              <button onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 rounded-full bg-app-ink px-4 py-2 text-[13px] font-semibold text-app-surface hover:opacity-90"><Plus className="h-4 w-4" /> New post</button>
+            )}
           </div>
-          {subjectsUsed.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => setSubject("")} className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", !subject ? "bg-app-ink text-app-surface" : "bg-[var(--ctl-fill)] text-app-ink-muted")}>All subjects</button>
-              {subjectsUsed.map((id) => {
-                const s = getSubject(id);
-                return (
-                  <button key={id} onClick={() => setSubject(subject === id ? "" : id)} title={s?.title} className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", subject === id ? "text-white" : "bg-[var(--ctl-fill)] text-app-ink-muted")} style={subject === id && s ? { background: subjectColor(s) } : undefined}>
-                    {s?.code ?? id}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
-        {/* posts */}
-        {posts === null ? (
-          <p className="py-10 text-center text-sm text-app-ink-muted">Loading the board…</p>
-        ) : error ? (
-          <p className="rounded-2xl bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">{error}</p>
-        ) : filtered.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-app-border py-12 text-center">
-            <p className="font-semibold text-app-ink">{list.length ? "Nothing matches that filter." : "No posts yet."}</p>
-            <p className="mt-1 text-sm text-app-ink-muted">{list.length ? "Try another subject or clear the search." : canPost ? "Paste the first WhatsApp message with New post." : "Check back soon."}</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((p) => (
-              <PostCard key={p.id} p={p} isNew={!!seenAt && p.createdAt > seenAt && p.authorUid !== firebaseUser?.uid} flash={flash === p.id}
-                canEdit={canPost && (isOwner || p.authorUid === firebaseUser?.uid)} onEdit={() => { setEditing(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
-            ))}
-          </div>
-        )}
+        {firebaseUser && cfg === null && <ClaimCard uid={firebaseUser.uid} email={email} />}
 
-        <p className="text-center text-[11px] text-app-ink-muted">Anyone with this link can read; only approved classmates can post.</p>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0 space-y-4">
+            {editing && canPost && firebaseUser && (
+              <Composer
+                key={editing === "new" ? "new" : editing.id}
+                post={editing === "new" ? undefined : editing}
+                author={{ uid: firebaseUser.uid, email, name: myName || email.split("@")[0] }}
+                onDone={() => setEditing(null)}
+              />
+            )}
+
+            {/* filters */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex rounded-xl bg-[var(--ctl-fill)] p-1 text-[13px]">
+                {[{ id: "all" as const, plural: "All" }, ...KINDS].map((k) => (
+                  <button key={k.id} onClick={() => setKind(k.id)} className={cn("rounded-lg px-3 py-1.5 font-medium transition-colors", kind === k.id ? "bg-app-surface text-app-ink shadow-sm" : "text-app-ink-muted hover:text-app-ink")}>
+                    {k.plural} <span className="ml-0.5 tabular-nums text-app-ink-muted">{kindCount(k.id)}</span>
+                  </button>
+                ))}
+              </div>
+              <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-app-border bg-app-surface px-3 py-2">
+                <Search className="h-4 w-4 text-app-ink-muted" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search posts" className="w-full bg-transparent text-sm text-app-ink outline-none placeholder:text-app-ink-muted/70" />
+              </label>
+            </div>
+
+            {posts === null ? (
+              <p className="py-16 text-center text-sm text-app-ink-muted">Loading the board…</p>
+            ) : error ? (
+              <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">{error}</p>
+            ) : filtered.length === 0 ? (
+              <div className="flex flex-col items-center rounded-2xl border border-dashed border-app-border py-14 text-center">
+                <Sticker name="sleeper" size={72} />
+                <p className="mt-3 font-semibold text-app-ink">{list.length ? "Nothing matches that filter." : "No posts yet."}</p>
+                <p className="mt-1 text-sm text-app-ink-muted">{list.length ? "Try another subject or clear the search." : canPost ? "Paste the first WhatsApp message with New post." : "Check back soon."}</p>
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-app-border bg-app-surface">
+                {filtered.map((p, i) => (
+                  <PostCard key={p.id} p={p} first={i === 0} isNew={!!seenAt && p.createdAt > seenAt && p.authorUid !== firebaseUser?.uid} flash={flash === p.id}
+                    canEdit={canPost && (isOwner || p.authorUid === firebaseUser?.uid)} onEdit={() => { setEditing(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+            <section className="rounded-2xl border border-app-border bg-app-surface p-4">
+              <p className="flex items-center gap-2 text-[13px] font-semibold text-app-ink"><BellRing className="h-4 w-4 text-amber-500" /> Coming up</p>
+              {deadlinesSoon.length ? (
+                <ul className="mt-3 space-y-3">
+                  {deadlinesSoon.map((p) => (
+                    <li key={p.id}>
+                      <a href={`#${p.id}`} className="block rounded-lg hover:bg-[var(--ctl-fill)]">
+                        <span className="block text-[12px] font-semibold text-amber-700 dark:text-amber-300">{dueText(p.due!)}</span>
+                        <span className="block truncate text-[13px] text-app-ink">{getSubject(p.subjectId ?? "")?.code ? `${getSubject(p.subjectId!)!.code} · ` : ""}{p.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-[13px] text-app-ink-muted">No upcoming deadlines.</p>
+              )}
+            </section>
+
+            {subjectsUsed.length > 0 && (
+              <section className="rounded-2xl border border-app-border bg-app-surface p-4">
+                <p className="text-[13px] font-semibold text-app-ink">Subjects</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <button onClick={() => setSubject("")} className={cn("rounded-lg px-2.5 py-1 text-[12px] font-medium", !subject ? "bg-app-ink text-app-surface" : "bg-[var(--ctl-fill)] text-app-ink-muted hover:text-app-ink")}>All</button>
+                  {subjectsUsed.map((id) => {
+                    const s = getSubject(id);
+                    return (
+                      <button key={id} onClick={() => setSubject(subject === id ? "" : id)} title={s?.title} className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium", subject === id ? "bg-app-ink text-app-surface" : "bg-[var(--ctl-fill)] text-app-ink-muted hover:text-app-ink")}>
+                        <span className="h-2 w-2 rounded-full" style={{ background: s ? subjectColor(s) : "#999" }} />{s?.code ?? id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {isOwner && cfg && <OwnerPanel cfg={cfg} />}
+            {firebaseUser && cfg && !canPost && (
+              <p className="rounded-2xl bg-[var(--ctl-fill)] px-4 py-3 text-[12px] text-app-ink-muted">Signed in as {email}. Only people the board owner added can post; everyone can read.</p>
+            )}
+            <p className="px-1 text-[12px] text-app-ink-muted">Anyone with this link can read. Only approved classmates can post.</p>
+          </div>
+        </div>
         <OwnershipFooter />
       </div>
     </div>
@@ -215,7 +234,7 @@ export default function ClassBoardPage() {
 }
 
 /* ---------------- one post ---------------- */
-function PostCard({ p, isNew, flash, canEdit, onEdit }: { p: ClassPost; isNew: boolean; flash: boolean; canEdit: boolean; onEdit: () => void }) {
+function PostCard({ p, first, isNew, flash, canEdit, onEdit }: { p: ClassPost; first: boolean; isNew: boolean; flash: boolean; canEdit: boolean; onEdit: () => void }) {
   const k = kindOf(p.kind);
   const s = p.subjectId ? getSubject(p.subjectId) : undefined;
   const [copied, setCopied] = React.useState(false);
@@ -238,38 +257,41 @@ function PostCard({ p, isNew, flash, canEdit, onEdit }: { p: ClassPost; isNew: b
   };
   const overdue = p.kind === "deadline" && p.due && p.due < todayStr();
   return (
-    <article id={p.id} className={cn("vc-tile scroll-mt-6 overflow-hidden p-0 transition-shadow", flash && "ring-2 ring-app-accent", overdue && "opacity-70")} style={{ boxShadow: `inset 3px 0 0 ${k.color}` }}>
-      <div className="space-y-2.5 px-4 py-3.5 sm:px-5">
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: `${k.color}22`, color: k.color }}><k.icon className="h-3 w-3" />{k.label}</span>
-          {s && <span className="rounded-full px-2 py-0.5 text-white" style={{ background: subjectColor(s) }} title={s.title}>{s.code}</span>}
-          {p.pinned && <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ctl-fill)] px-2 py-0.5 text-app-ink-muted"><Pin className="h-3 w-3" />Pinned</span>}
-          {isNew && <span className="rounded-full bg-app-accent px-2 py-0.5 text-white">New</span>}
-          {p.due && <span className={cn("rounded-full px-2 py-0.5", overdue ? "bg-[var(--ctl-fill)] text-app-ink-muted" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>{dueText(p.due)}</span>}
-          <span className="ml-auto font-normal text-app-ink-muted">{p.authorName} · {rel(p.createdAt)}{p.updatedAt !== p.createdAt ? " · edited" : ""}</span>
-        </div>
-        <h2 className="text-[17px] font-semibold leading-snug text-app-ink">{p.title}</h2>
-        {p.body.trim() && <Rich text={p.body} />}
-        {p.links.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {p.links.map((l) => (
-              <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-app-border bg-app-surface px-3 py-1.5 text-xs font-semibold text-app-ink hover:border-app-accent">
-                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-app-ink-muted" /><span className="truncate">{l.label}</span>
-              </a>
-            ))}
+    <article id={p.id} className={cn("group scroll-mt-24 px-5 py-4 transition-colors sm:px-6", !first && "border-t border-app-border", flash && "bg-[var(--accent-soft)]", overdue && "opacity-60")}>
+      <div className="flex gap-4">
+        <span className="mt-0.5 grid h-9 w-9 flex-none place-content-center rounded-xl" style={{ background: `${k.color}1f`, color: k.color }}><k.icon className="h-4 w-4" /></span>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+            <span className="font-semibold" style={{ color: k.color }}>{k.label}</span>
+            {s && <span className="inline-flex items-center gap-1 text-app-ink-muted" title={s.title}><span className="h-1.5 w-1.5 rounded-full" style={{ background: subjectColor(s) }} />{s.code}</span>}
+            {p.pinned && <span className="inline-flex items-center gap-1 text-app-ink-muted"><Pin className="h-3 w-3" />Pinned</span>}
+            {isNew && <span className="rounded-full bg-app-accent px-1.5 py-px text-[11px] font-semibold text-white">New</span>}
+            {p.due && <span className={cn("font-medium", overdue ? "text-app-ink-muted" : "text-amber-700 dark:text-amber-300")}>{dueText(p.due)}</span>}
+            <span className="ml-auto text-app-ink-muted">{p.authorName} · {rel(p.createdAt)}{p.updatedAt !== p.createdAt ? " · edited" : ""}</span>
           </div>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-1 border-t border-app-border px-3 py-1.5 text-xs">
-        <button onClick={share} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink"><Share2 className="h-3.5 w-3.5" />Share</button>
-        <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Copied" : "Copy link"}</button>
-        {canEdit && (
-          <span className="ml-auto flex items-center gap-1">
-            <button onClick={() => savePost({ ...p, pinned: !p.pinned }).catch(() => {})} title={p.pinned ? "Unpin" : "Pin to top"} className="rounded-full p-1.5 text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink">{p.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}</button>
-            <button onClick={onEdit} title="Edit" className="rounded-full p-1.5 text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink"><Pencil className="h-3.5 w-3.5" /></button>
-            <button onClick={() => window.confirm(`Delete "${p.title}" for everyone?`) && removePost(p.id)} title="Delete" className="rounded-full p-1.5 text-app-ink-muted hover:bg-red-500/10 hover:text-red-500"><Trash2 className="h-3.5 w-3.5" /></button>
-          </span>
-        )}
+          <h2 className="text-[16px] font-semibold leading-snug text-app-ink">{p.title}</h2>
+          {p.body.trim() && <Rich text={p.body} />}
+          {p.links.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              {p.links.map((l) => (
+                <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-2 rounded-lg border border-app-border px-3 py-1.5 text-[13px] font-medium text-app-ink hover:bg-[var(--ctl-fill)]">
+                  <FileText className="h-4 w-4 shrink-0 text-app-ink-muted" /><span className="truncate">{l.label}</span><ExternalLink className="h-3.5 w-3.5 shrink-0 text-app-ink-muted" />
+                </a>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-1 pt-1 text-[12px] opacity-80 group-hover:opacity-100">
+            <button onClick={share} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink"><Share2 className="h-3.5 w-3.5" />Share</button>
+            <button onClick={copy} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Copied" : "Copy link"}</button>
+            {canEdit && (
+              <span className="ml-auto flex items-center gap-0.5">
+                <button onClick={() => savePost({ ...p, pinned: !p.pinned }).catch(() => {})} title={p.pinned ? "Unpin" : "Pin to top"} className="rounded-md p-1.5 text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink">{p.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}</button>
+                <button onClick={onEdit} title="Edit" className="rounded-md p-1.5 text-app-ink-muted hover:bg-[var(--ctl-fill)] hover:text-app-ink"><Pencil className="h-3.5 w-3.5" /></button>
+                <button onClick={() => window.confirm(`Delete "${p.title}" for everyone?`) && removePost(p.id)} title="Delete" className="rounded-md p-1.5 text-app-ink-muted hover:bg-red-500/10 hover:text-red-500"><Trash2 className="h-3.5 w-3.5" /></button>
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -348,7 +370,7 @@ function Composer({ post, author, onDone }: { post?: ClassPost; author: { uid: s
   };
 
   return (
-    <section className="vc-tile space-y-3 p-4 sm:p-5">
+    <section className="space-y-3 rounded-2xl border border-app-border bg-app-surface p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-app-ink">{post ? "Edit post" : "New post"}</h3>
         <button onClick={onDone} aria-label="Close" className="rounded-full p-1 text-app-ink-muted hover:text-app-ink"><X className="h-4 w-4" /></button>
@@ -416,7 +438,7 @@ function ClaimCard({ uid, email }: { uid: string; email: string }) {
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState("");
   return (
-    <section className="vc-tile flex flex-wrap items-center gap-3 p-4">
+    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-app-border bg-app-surface p-4">
       <ShieldCheck className="h-5 w-5 text-app-accent" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-app-ink">This board has no owner yet</p>
@@ -442,7 +464,7 @@ function OwnerPanel({ cfg }: { cfg: BoardConfig }) {
     setAdd("");
   };
   return (
-    <section className="vc-tile p-4">
+    <section className="rounded-2xl border border-app-border bg-app-surface p-4">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 text-left">
         <ShieldCheck className="h-4 w-4 text-app-accent" />
         <span className="flex-1 text-sm font-semibold text-app-ink">You own this board · {cfg.posters.length} other poster{cfg.posters.length === 1 ? "" : "s"}</span>

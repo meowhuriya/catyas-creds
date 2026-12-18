@@ -39,12 +39,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Sticker, stickerForPath } from "@/components/brand/sticker";
 
 interface TopBarProps {
   onOpenCommand: () => void;
+  sidebarHidden?: boolean;
+  onToggleSidebar?: () => void;
 }
 
-export function TopBar({ onOpenCommand }: TopBarProps) {
+export function TopBar({ onOpenCommand, sidebarHidden, onToggleSidebar }: TopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const {
@@ -145,6 +149,18 @@ export function TopBar({ onOpenCommand }: TopBarProps) {
       <header className="vc-topbar h-14 w-full px-3 md:px-4 flex items-center justify-between gap-3 min-w-0 [&_nav]:font-sans [&_nav]:uppercase [&_nav]:tracking-[0.14em] [&_nav]:text-[11px]">
         {/* Left: Breadcrumbs */}
         <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+              title={`${sidebarHidden ? "Show" : "Hide"} sidebar  ⌘B`}
+              className="hidden h-9 w-9 items-center justify-center rounded-xl text-app-ink-muted hover:bg-app-surface-muted hover:text-app-ink md:flex"
+            >
+              {sidebarHidden ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
+            </button>
+          )}
+          <Sticker name={stickerForPath(pathname)} size={30} tilt={-6} className="hidden sm:block" />
           <Breadcrumbs items={breadcrumbItems} />
         </div>
 

@@ -37,6 +37,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const { isRealMode, isDemo, firebaseUser, authLoading } = useDataStore();
 
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const [sidebarHidden, setSidebarHidden] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
   const [shortcutOpen, setShortcutOpen] = React.useState(false);
   const { info, error: toastError } = useToast();
@@ -68,6 +69,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     if (saved) {
       setSidebarCollapsed(saved === "true");
     }
+    setSidebarHidden(localStorage.getItem("valerias_sidebar_hidden") === "true");
 
     const notified = localStorage.getItem("valerias_creds_syllabus_notified");
     // Visitors of the public pages (class board, terms) don't need the app's setup notices.
@@ -98,6 +100,27 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       }
     }
   }, [authLoading, isRealMode, firebaseUser, pathname, router]);
+
+  const toggleHidden = React.useCallback(() => {
+    setSidebarHidden((prev) => {
+      const next = !prev;
+      try { localStorage.setItem("valerias_sidebar_hidden", String(next)); } catch {}
+      return next;
+    });
+  }, []);
+  // Ctrl/Cmd + B or "\\" hides and shows the sidebar
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if ((e.key.toLowerCase() === "b" && (e.metaKey || e.ctrlKey)) || (e.key === "\\" && !e.metaKey && !e.ctrlKey)) {
+        e.preventDefault();
+        toggleHidden();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleHidden]);
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -160,15 +183,17 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Desktop Floating Left Sidebar (16px from edges, 264px wide, solid cream panel) */}
-      <div className="hidden md:block p-4 pr-0 shrink-0 select-none">
-        <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
-      </div>
+      {!sidebarHidden && (
+        <div className="hidden md:block p-4 pr-0 shrink-0 select-none">
+          <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} onHide={toggleHidden} />
+        </div>
+      )}
 
       {/* Main Content Viewport */}
       <div className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto">
         <div className="sticky top-4 z-40 px-4 md:px-8 pt-4 pb-0 pointer-events-none">
           <div className="pointer-events-auto">
-            <TopBar onOpenCommand={() => setCommandOpen(true)} />
+            <TopBar onOpenCommand={() => setCommandOpen(true)} sidebarHidden={sidebarHidden} onToggleSidebar={toggleHidden} />
           </div>
         </div>
 

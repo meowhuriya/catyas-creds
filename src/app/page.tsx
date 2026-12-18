@@ -1,7 +1,7 @@
 "use client";
 
 import { useDisplayName } from "@/lib/profile/store";
-import { FlowerMark } from "@/components/brand/flower-mark";
+import { HeroStickers } from "@/components/brand/sticker";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ClipboardList, NotebookPen, Plus, Target, Timer, Trophy } from "lucide-react";
@@ -100,7 +100,7 @@ export default function HomePage() {
           </div>
           <div className="relative mx-auto hidden h-[180px] w-[180px] items-center justify-center md:flex">
             <div aria-hidden className="absolute inset-10 rounded-full blur-2xl" style={{ background: "radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.3), transparent)" }} />
-            <FlowerMark size={150} className="vc-bloom-sway relative mx-auto vc-mark-float drop-shadow-[0_18px_30px_rgba(0,0,0,0.18)]" />
+            <HeroStickers size={130} />
           </div>
         </div>
       </section>

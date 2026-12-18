@@ -109,3 +109,9 @@ html .vc-reader input.rd-input.is-wrong { border-color: var(--r-bad) !important;
 .vc-reader .lesson-table th { border-bottom-color: var(--r-line); color: var(--r-muted); font-family: "Inter", system-ui, sans-serif; font-size: 13px; }
 .vc-reader .lesson-table td { border-bottom-color: var(--r-line); }
 .vc-reader sub, .vc-reader sup { font-size: 0.72em; }
+
+/* Stickers */
+.vc-sticker { filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12)); }
+.vc-sticker-float { animation: vcStickerFloat 6s ease-in-out infinite; }
+@keyframes vcStickerFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .vc-sticker-float { animation: none; } }
