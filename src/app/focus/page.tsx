@@ -396,7 +396,7 @@ export default function FocusPage() {
                           ? es.length === 1
                             ? [getSubject(es[0].subjectId)?.code, es[0].chapter, es[0].item.marks ? `${es[0].item.marks}M` : "", es[0].item.done ? "mastered ✓" : "question"].filter(Boolean).join(" · ")
                             : `${m}/${es.length} mastered`
-                          : t.title.startsWith("Quiz:") ? "Quiz" : t.title.startsWith("Lesson:") ? "Lesson" : t.title.startsWith("Revision:") ? "Revision" : "To-do"}
+                          : t.title.startsWith("Quiz:") ? "Quiz" : t.title.startsWith("PYQ:") ? "Past paper" : t.title.startsWith("Lesson:") ? "Lesson" : t.title.startsWith("Revision:") ? "Revision" : "To-do"}
                         {t.minutes ? ` · ${t.minutes} min` : ""}
                         {t.pomos ? ` · ${t.pomos} 🍅` : ""}
                         {t.why ? ` · ${t.why}` : ""}

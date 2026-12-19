@@ -324,11 +324,12 @@ export async function importFinalsPlan(saveNote: (n: SaveNoteInput) => Promise<V
     }
     for (const b of FINALS.blocks.filter((x) => x[0] === day.date && x[3] !== "lesson")) {
       const quiz = /^Quiz yourself: (.+?) Unit (I|II|III|IV|V) test in Lessons \((.+?)\)/.exec(b[4]);
-      const title = quiz ? `Quiz: ${quiz[1]} Unit ${quiz[2]} (${quiz[3]})` : `${label[b[3]]}: ${b[4]}`;
+      const pyq = b[4].startsWith("PYQ: ");
+      const title = quiz ? `Quiz: ${quiz[1]} Unit ${quiz[2]} (${quiz[3]})` : pyq ? b[4] : `${label[b[3]]}: ${b[4]}`;
       if (doneTitles.has(title)) continue;
       const s = b[5] ? subject.get(b[5]) : undefined;
       const unitNo = quiz ? ["I", "II", "III", "IV", "V"].indexOf(quiz[2]) + 1 : 0;
-      tasks.push(planTask({ title, subjectId: b[5] || undefined, start: b[1], end: b[2], href: quiz ? `/lessons?test=${b[5]}-${unitNo}` : undefined, why: quiz ? "your important questions of this unit + quick checks; redo only what you miss" : day.title }, s ? addDays(s.exam, -1) : lastExam));
+      tasks.push(planTask({ title, subjectId: b[5] || undefined, start: b[1], end: b[2], href: quiz ? `/lessons?test=${b[5]}-${unitNo}` : undefined, why: quiz ? "your important questions of this unit + quick checks; redo only what you miss" : pyq ? "from last year's papers; answer key in your plan PDF, worked steps in the lesson practice" : day.title }, s ? addDays(s.exam, -1) : lastExam));
     }
     for (const n of day.notes) {
       if (doneTitles.has(n)) continue;
