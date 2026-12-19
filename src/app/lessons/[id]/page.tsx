@@ -53,7 +53,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   const label = lesson.kind === "foundation" ? "Foundations" : `Lesson ${lesson.id.replace(/^\D+/, "")}`;
 
   const outline: [string, string][] = ready
-    ? [["top", "Overview"], ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
+    ? [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
     : [["top", "Overview"]];
   const active = useActive(outline.map(([x]) => x));
   const text = prefs.wide ? "" : "max-w-[68ch]";
@@ -125,6 +125,31 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
               <p className="rd-label mb-2">By the end you can</p>
               <ul className="space-y-1.5">{lesson.outcomes.map((o, i) => <li key={i} className="flex gap-2.5"><Check className="rd-accent mt-[0.35em] h-4 w-4 flex-none" /><span><Inline text={o} /></span></li>)}</ul>
             </section>
+
+            {lesson.recipe && (
+              <section id="rules" className={cn("rd-card scroll-mt-28 space-y-5 p-5 sm:p-7", text)}>
+                <div>
+                  <p className="rd-label">Rules &amp; recipe · read this first</p>
+                  <div className="rd-soft mt-3 p-4"><p className="rd-accent mb-1 text-[0.85em] font-semibold">Like you're 5</p><Inline text={lesson.recipe.like5} /></div>
+                </div>
+                <div>
+                  <p role="heading" aria-level={2} className="rd-h mb-3">The rules</p>
+                  <ol className="space-y-3">
+                    {lesson.recipe.rules.map(([r, w], i) => (
+                      <li key={i} className="flex gap-3">
+                        <span className="rd-stepn">{i + 1}</span>
+                        <div className="min-w-0 flex-1"><Inline text={r} />{w && <p className="rd-muted mt-1 text-[0.9em]"><span className="rd-accent font-semibold">Why: </span><Inline text={w} /></p>}</div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div>
+                  <p role="heading" aria-level={2} className="rd-h mb-3">The order to solve</p>
+                  <Steps steps={lesson.recipe.steps} />
+                </div>
+                <p className="rd-answer"><span className="font-semibold">In the exam: </span><Inline text={lesson.recipe.write} /></p>
+              </section>
+            )}
 
             <section id="words" className="scroll-mt-28 space-y-4">
               <p role="heading" aria-level={2} className="rd-h">Words you'll meet</p>

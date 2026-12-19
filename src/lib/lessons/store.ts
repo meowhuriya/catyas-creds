@@ -46,6 +46,8 @@ export interface Lesson {
   quick: QuickCheck[];
   formulas: [string, string][];
   syllabus: string;
+  /** plain-language rules + solving sequence (read first) */
+  recipe?: { like5: string; rules: [string, string][]; steps: [string, string][]; write: string };
   date?: string; // planned day (yyyy-mm-dd)
   start?: string; // planned time (HH:MM)
   /** false while the lesson is still being written (only its plan is shown) */
