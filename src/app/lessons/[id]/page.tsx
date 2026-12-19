@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, PanelLeftClose, PanelLeftOpen, Type, X } 
 import { cn } from "@/lib/utils";
 import { Inline, Rich } from "@/components/lessons/rich";
 import { PracticeCard, Steps, roman, when } from "@/components/lessons/practice";
+import { QuickRecall } from "@/components/lessons/recall";
 import { ReaderRoot, ReaderSettings, useReader } from "@/components/lessons/reader";
 import { LESSONS, Lesson, MASTERY_LABEL, Practice, RUNG_LABEL, UNIT_NAMES, answerQuick, lessonById, lessonScore, markOpened, markRead, mastery, useLessonStore } from "@/lib/lessons/store";
 
@@ -53,7 +54,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   const label = lesson.kind === "foundation" ? "Foundations" : `Lesson ${lesson.id.replace(/^\D+/, "")}`;
 
   const outline: [string, string][] = ready
-    ? [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
+    ? [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string], ["recall", "Quick recall"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
     : [["top", "Overview"]];
   const active = useActive(outline.map(([x]) => x));
   const text = prefs.wide ? "" : "max-w-[68ch]";
@@ -150,6 +151,8 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
                 <p className="rd-answer"><span className="font-semibold">In the exam: </span><Inline text={lesson.recipe.write} /></p>
               </section>
             )}
+
+            {lesson.recipe && <QuickRecall lesson={lesson} className={text} />}
 
             <section id="words" className="scroll-mt-28 space-y-4">
               <p role="heading" aria-level={2} className="rd-h">Words you'll meet</p>
