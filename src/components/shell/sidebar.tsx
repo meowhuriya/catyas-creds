@@ -28,6 +28,7 @@ import {
   Layers,
   BookOpenCheck as LessonsIcon,
   Network as BrainMapIcon,
+  ListChecks as CheckerIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
@@ -54,6 +55,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Lessons", href: "/lessons", icon: LessonsIcon },
       { label: "Flashcards", href: "/cards", icon: Layers },
       { label: "Brain map", href: "/brain", icon: BrainMapIcon },
+      { label: "Step checker", href: "/coach", icon: CheckerIcon },
       { label: "Grades & GPA", href: "/grades", icon: GraduationCap },
       { label: "Namaz & Quran", href: "/deen", icon: Moon },
       { label: "Class board", href: "/class", icon: Megaphone },

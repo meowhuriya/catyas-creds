@@ -23,6 +23,7 @@ import {
   Layers,
   BookOpenCheck as LessonsIcon,
   Network as BrainMapIcon,
+  ListChecks as CheckerIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export function MobileTabBar() {
     { label: "Lessons", href: "/lessons", icon: LessonsIcon },
     { label: "Flashcards", href: "/cards", icon: Layers },
       { label: "Brain map", href: "/brain", icon: BrainMapIcon },
+    { label: "Step checker", href: "/coach", icon: CheckerIcon },
     { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Class board", href: "/class", icon: Megaphone },
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },

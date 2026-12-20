@@ -117,3 +117,5 @@ html .vc-reader input.rd-input.is-wrong { border-color: var(--r-bad) !important;
 @media (prefers-reduced-motion: reduce) { .vc-sticker-float { animation: none; } }
 html .vc-reader .rd-ghost { display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 999px; padding: 0.6rem 1.15rem; font: 600 14px/1.2 "Inter", system-ui, sans-serif; background: transparent; color: var(--r-ink) !important; border: 1px solid var(--r-line); transition: background 120ms ease; }
 .vc-reader .rd-ghost:hover { background: var(--r-soft, rgba(0,0,0,0.04)); }
+html .vc-reader input.rd-input.ok { border: 2px solid var(--r-good) !important; }
+html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; }
