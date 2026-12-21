@@ -1,0 +1,63 @@
+
+/* ---------- Chemistry Tutor ---------- */
+.vc-reader .tu-stages { display: flex; gap: 4px; overflow-x: auto; padding: 4px; border-radius: 999px; background: var(--r-soft); scrollbar-width: none; }
+.vc-reader .tu-stages::-webkit-scrollbar { display: none; }
+.vc-reader .tu-stage { flex: 1 0 auto; white-space: nowrap; border-radius: 999px; padding: 0.5rem 0.9rem; font: 600 13.5px/1.2 "Inter", system-ui, sans-serif; color: var(--r-muted); transition: background-color 150ms ease, color 150ms ease; }
+.vc-reader .tu-stage:hover { color: var(--r-ink); }
+.vc-reader .tu-stage.is-on { background: var(--r-card); color: var(--r-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06), inset 0 0 0 1px var(--r-line); }
+.vc-reader .tu-answer p, .vc-reader .tu-answer li { line-height: 1.7; }
+.vc-reader .tu-h { font-family: var(--r-display); font-weight: 700; font-size: 1.08em; margin-top: 1.1em; padding-top: 0.6em; border-top: 1px solid var(--r-line); }
+.vc-reader .tu-answer > .tu-h:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.vc-reader .tu-eq { margin: 0.35rem 0 0.35rem 0.9rem; padding-left: 0.8rem; border-left: 2px solid color-mix(in srgb, var(--r-accent) 40%, var(--r-line)); font-variant-numeric: tabular-nums; }
+.vc-reader .tu-ul { list-style: disc; padding-left: 1.3em; display: grid; gap: 0.35rem; }
+.vc-reader .tu-ul li::marker { color: var(--r-accent); }
+.vc-reader .tu-blur { cursor: pointer; border-radius: 6px; padding: 0 0.2em; background: color-mix(in srgb, var(--r-accent) 14%, var(--r-card)); color: transparent; text-shadow: 0 0 9px color-mix(in srgb, var(--r-ink) 70%, transparent); transition: color 150ms ease, text-shadow 150ms ease, background-color 150ms ease; user-select: none; }
+.vc-reader .tu-blur sub, .vc-reader .tu-blur sup, .vc-reader .tu-blur strong { color: inherit; }
+.vc-reader .tu-blur.is-block { display: inline-block; padding: 0.05em 0.45em; }
+.vc-reader .tu-blur.is-shown { color: inherit; text-shadow: none; background: color-mix(in srgb, var(--r-good) 12%, var(--r-card)); }
+.vc-reader .tu-fig { margin: 1rem 0; display: grid; gap: 0.5rem; justify-items: center; }
+.vc-reader .tu-fig-imgs { display: flex; gap: 0.75rem; justify-content: center; align-items: flex-end; width: 100%; }
+.vc-reader .tu-fig-imgs img { max-width: 100%; max-height: 360px; border-radius: 10px; background: #fff; }
+.vc-reader .tu-fig-imgs.is-pair img { max-width: 48%; }
+.vc-reader .tu-fig figcaption { font: italic 14px/1.4 "Inter", system-ui, sans-serif; text-align: center; }
+.vc-reader .tu-labels { width: 100%; display: grid; gap: 0.4rem; }
+.vc-reader .tu-markbar { display: flex; gap: 3px; height: 8px; }
+.vc-reader .tu-markbar span { border-radius: 999px; background: var(--r-accent); opacity: 0.85; }
+.vc-reader .tu-markbar span:nth-child(2n) { opacity: 0.5; }
+.vc-reader .tu-gap { display: inline-block; min-width: 4em; border-bottom: 2px dashed var(--r-muted); color: var(--r-muted); text-align: center; }
+.vc-reader .tu-clock { font: 700 clamp(48px, 12vw, 84px)/1 "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.vc-reader .tu-dot { flex: none; width: 10px; height: 10px; border-radius: 999px; background: var(--r-line); }
+.vc-reader .tu-dot.is-learning { background: var(--r-warn); }
+.vc-reader .tu-dot.is-ready { background: var(--r-good); }
+.vc-reader .tu-dot.is-illusion { background: var(--r-bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--r-bad) 25%, transparent); }
+@media (prefers-reduced-motion: reduce) { .vc-reader .tu-blur, .vc-reader .tu-stage { transition: none; } }
+/* plan */
+.vc-reader .tu-plan { display: grid; gap: 6px; }
+.vc-reader .tu-pblock { display: flex; gap: 14px; align-items: flex-start; padding: 0.7rem 0.9rem; border-radius: 14px; background: var(--r-card); box-shadow: inset 0 0 0 1px var(--r-line); }
+.vc-reader .tu-pblock.k-break { background: transparent; box-shadow: none; padding-block: 0.35rem; color: var(--r-muted); }
+.vc-reader .tu-pblock.k-break p { font-weight: 500; }
+.vc-reader .tu-pblock.is-now { box-shadow: inset 0 0 0 2px var(--r-accent); }
+.vc-reader .tu-pblock.is-done { opacity: 0.6; }
+.vc-reader .tu-ptime { flex: none; width: 4.6em; padding-top: 0.15em; font: 600 13px/1.4 "Inter", system-ui, sans-serif; color: var(--r-muted); white-space: nowrap; }
+.vc-reader .tu-pblock .rd-pill { padding: 0.25rem 0.6rem; font-size: 13px; }
+/* mind maps */
+.vc-reader .tu-map { width: 100%; }
+.vc-reader .tu-link { fill: none; stroke: color-mix(in srgb, var(--r-accent) 45%, var(--r-line)); stroke-width: 2; }
+.vc-reader .tu-link.is-thin { stroke-width: 1.2; stroke: var(--r-line); }
+.vc-reader .tu-node { display: block; border-radius: 12px; padding: 0.4rem 0.7rem; background: var(--r-card); box-shadow: inset 0 0 0 1.5px var(--r-line); font: 600 14px/1.3 "Inter", system-ui, sans-serif; color: var(--r-ink); transition: box-shadow 120ms ease; }
+.vc-reader a.tu-node:hover { box-shadow: inset 0 0 0 2px var(--r-accent); }
+.vc-reader .tu-node.is-root { background: var(--r-accent); color: var(--r-on); box-shadow: none; padding: 0.7rem 0.9rem; font-size: 16px; }
+.vc-reader .tu-node.is-root .rd-label { color: color-mix(in srgb, var(--r-on) 80%, transparent) !important; }
+.vc-reader .tu-node.st-learning { box-shadow: inset 0 0 0 1.5px var(--r-warn); }
+.vc-reader .tu-node.st-ready { box-shadow: inset 0 0 0 1.5px var(--r-good); background: color-mix(in srgb, var(--r-good) 9%, var(--r-card)); }
+.vc-reader .tu-node.st-illusion { box-shadow: inset 0 0 0 2px var(--r-bad); }
+.vc-reader .tu-leaf { display: flex; align-items: center; gap: 8px; height: 24px; font: 13.5px/1.2 "Inter", system-ui, sans-serif; color: var(--r-ink); }
+.vc-reader .tu-m { flex: none; font-weight: 700; font-size: 12px; color: var(--r-accent); background: color-mix(in srgb, var(--r-accent) 11%, transparent); border-radius: 999px; padding: 0.05rem 0.45rem; }
+.vc-reader .tu-tree { list-style: none; margin: 0; padding-left: 16px; border-left: 2px solid var(--r-line); display: grid; gap: 6px; }
+.vc-reader .tu-tree > li { position: relative; }
+.vc-reader .tu-tree > li::before { content: ""; position: absolute; left: -16px; top: 18px; width: 12px; border-top: 2px solid var(--r-line); }
+.vc-reader .tu-tree .tu-tree { margin-top: 6px; }
+.vc-reader .tu-tree .tu-leaf { height: auto; min-height: 24px; }
+.vc-reader .tu-amap { display: grid; gap: 8px; }
+.vc-reader .tu-amap-legs { display: grid; gap: 6px; padding-left: 14px; border-left: 2px solid color-mix(in srgb, var(--r-accent) 45%, var(--r-line)); }
+.vc-reader .tu-amap .tu-leaf { height: auto; }

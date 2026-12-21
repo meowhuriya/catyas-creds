@@ -22,6 +22,7 @@ import {
   Megaphone,
   Layers,
   BookOpenCheck as LessonsIcon,
+  FlaskConical as TutorIcon,
   Network as BrainMapIcon,
   ListChecks as CheckerIcon,
 } from "lucide-react";
@@ -40,6 +41,7 @@ export function MobileTabBar() {
   ];
 
   const moreItems = [
+    { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
     { label: "Lessons", href: "/lessons", icon: LessonsIcon },
     { label: "Flashcards", href: "/cards", icon: Layers },
       { label: "Brain map", href: "/brain", icon: BrainMapIcon },

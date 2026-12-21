@@ -27,6 +27,7 @@ import {
   Megaphone,
   Layers,
   BookOpenCheck as LessonsIcon,
+  FlaskConical as TutorIcon,
   Network as BrainMapIcon,
   ListChecks as CheckerIcon,
 } from "lucide-react";
@@ -52,6 +53,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Exams", href: "/prep", icon: Target },
       { label: "Assignments", href: "/assignments", icon: ClipboardList },
       { label: "Focus", href: "/focus", icon: Timer },
+      { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
       { label: "Lessons", href: "/lessons", icon: LessonsIcon },
       { label: "Flashcards", href: "/cards", icon: Layers },
       { label: "Brain map", href: "/brain", icon: BrainMapIcon },
