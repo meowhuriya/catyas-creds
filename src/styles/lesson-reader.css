@@ -137,3 +137,8 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .les-check-ans.is-got { background: color-mix(in srgb, var(--r-good) 11%, var(--r-card)); }
 .vc-reader .les-check-ans.is-miss { background: color-mix(in srgb, var(--r-bad) 9%, var(--r-card)); }
 .vc-reader .les-lockbox { border-radius: 18px; padding: 1.2rem 1.3rem; background: repeating-linear-gradient(135deg, var(--r-soft) 0 12px, var(--r-card) 12px 24px); border: 1px solid var(--r-line); }
+.vc-reader .les-exam { border-radius: 18px; background: var(--r-card); border: 1px solid var(--r-line); border-left: 3px solid var(--r-accent); }
+.vc-reader .les-step { display: flex; gap: 10px; align-items: flex-start; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--r-soft); }
+.vc-reader .les-step.is-got { background: color-mix(in srgb, var(--r-good) 10%, var(--r-card)); }
+.vc-reader .les-step.is-miss { background: color-mix(in srgb, var(--r-bad) 8%, var(--r-card)); }
+.vc-reader .les-bottom { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }

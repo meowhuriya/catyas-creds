@@ -11,6 +11,7 @@ import { QuickRecall } from "@/components/lessons/recall";
 import { ReaderRoot, ReaderSettings, useReader } from "@/components/lessons/reader";
 import { LESSONS, Lesson, MASTERY_LABEL, Practice, RUNG_LABEL, UNIT_NAMES, answerQuick, clearSectionChecks, lessonById, lessonScore, markOpened, markRead, markSectionCheck, mastery, useLessonStore } from "@/lib/lessons/store";
 import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
+import { ExamWrite, lessonExamQs } from "@/components/lessons/exam-write";
 
 const RUNGS: Practice["rung"][] = ["warm", "build", "saq", "exam"];
 
@@ -55,10 +56,11 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   const label = lesson.kind === "foundation" ? "Foundations" : `Lesson ${lesson.id.replace(/^\D+/, "")}`;
 
   const outline: [string, string][] = ready
-    ? [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string], ["recall", "Quick recall"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
+    ? [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string], ["recall", "Quick recall"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ...(lessonExamQs(lesson.subject, lesson.unit, lesson.qbank).length ? [["exam", "Write it in the exam"] as [string, string]] : []), ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
     : [["top", "Overview"]];
   const active = useActive(outline.map(([x]) => x));
   const text = prefs.wide ? "" : "max-w-[68ch]";
+  const examQs = React.useMemo(() => lessonExamQs(lesson.subject, lesson.unit, lesson.qbank), [lesson]);
   let n = 0;
   // "Test your knowledge" after every section, with an optional focus lock on what comes next
   const checks = React.useMemo(() => lesson.sections.map((s) => buildSectionChecks(s.body, s.h)), [lesson]);
@@ -219,6 +221,8 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
               <p className="rd-answer"><Inline text={lesson.example.answer} /></p>
             </section>
 
+            <ExamWrite qs={examQs} className={text} />
+
             <section id="mistakes" className={cn("les-mistakes scroll-mt-28 space-y-3 p-5 sm:p-6", text)}>
               <p role="heading" aria-level={2} className="rd-h">Mistakes that cost marks</p>
               <ul className="space-y-2">{lesson.mistakes.map((x, i) => <li key={i} className="flex gap-2.5"><X className="rd-bad mt-[0.3em] h-4 w-4 flex-none" /><span><Inline text={x} /></span></li>)}</ul>
@@ -282,14 +286,18 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
             </section>
 
             <p className={cn("rd-muted text-[0.9em]", text)}>{lesson.syllabus}{lesson.qbank.length > 0 && <> Unlocks <span className="rd-ink font-semibold">{lesson.qbank.join(", ")}</span>.</>}</p>
-            <div className="lg:hidden">{doneBtn}</div>
             </>}
           </>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
           {prev ? <Link href={`/lessons/${prev.id}`} className="rd-card rd-hover p-4"><span className="rd-muted flex items-center gap-1 text-[13px]"><ArrowLeft className="h-3.5 w-3.5" /> Previous</span><span className="font-semibold">{prev.title}</span></Link> : <span className="hidden sm:block" />}
-          {next && <Link href={`/lessons/${next.id}`} className="rd-card rd-hover p-4 sm:text-right"><span className="rd-muted flex items-center gap-1 text-[13px] sm:justify-end">Next <ArrowRight className="h-3.5 w-3.5" /></span><span className="font-semibold">{next.title}</span></Link>}
+          {ready ? (
+            <button onClick={() => markRead(lesson.id, !p?.read)} className={cn("min-h-[3.5rem] justify-center px-6", p?.read ? "rd-pill" : "rd-primary")}>
+              <Check className="h-4 w-4" /> {p?.read ? "Done · undo" : "Mark lesson done"}
+            </button>
+          ) : <span className="hidden sm:block" />}
+          {next ? <Link href={`/lessons/${next.id}`} className="rd-card rd-hover p-4 sm:text-right"><span className="rd-muted flex items-center gap-1 text-[13px] sm:justify-end">Next <ArrowRight className="h-3.5 w-3.5" /></span><span className="font-semibold">{next.title}</span></Link> : <span className="hidden sm:block" />}
         </div>
       </article>
     </div>
