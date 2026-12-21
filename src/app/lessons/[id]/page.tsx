@@ -9,7 +9,8 @@ import { Inline, Rich } from "@/components/lessons/rich";
 import { PracticeCard, Steps, roman, when } from "@/components/lessons/practice";
 import { QuickRecall } from "@/components/lessons/recall";
 import { ReaderRoot, ReaderSettings, useReader } from "@/components/lessons/reader";
-import { LESSONS, Lesson, MASTERY_LABEL, Practice, RUNG_LABEL, UNIT_NAMES, answerQuick, lessonById, lessonScore, markOpened, markRead, mastery, useLessonStore } from "@/lib/lessons/store";
+import { LESSONS, Lesson, MASTERY_LABEL, Practice, RUNG_LABEL, UNIT_NAMES, answerQuick, clearSectionChecks, lessonById, lessonScore, markOpened, markRead, markSectionCheck, mastery, useLessonStore } from "@/lib/lessons/store";
+import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
 
 const RUNGS: Practice["rung"][] = ["warm", "build", "saq", "exam"];
 
@@ -59,6 +60,23 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   const active = useActive(outline.map(([x]) => x));
   const text = prefs.wide ? "" : "max-w-[68ch]";
   let n = 0;
+  // "Test your knowledge" after every section, with an optional focus lock on what comes next
+  const checks = React.useMemo(() => lesson.sections.map((s) => buildSectionChecks(s.body, s.h)), [lesson]);
+  const sec = p?.sec ?? {};
+  const markOf = (i: number, j: number) => sec[`${i}-${j}`];
+  const firstOpen = checks.findIndex((items, i) => items.some((_, j) => !markOf(i, j)));
+  const [lockOn, setLockOn] = React.useState(true);
+  React.useEffect(() => { try { setLockOn(localStorage.getItem("vc_focus_lock") !== "0"); } catch {} }, []);
+  const toggleLock = () => { const v = !lockOn; setLockOn(v); try { localStorage.setItem("vc_focus_lock", v ? "1" : "0"); } catch {} };
+  const allItems = checks.flatMap((items, i) => items.map((_, j) => markOf(i, j)));
+  const doneChecks = allItems.filter(Boolean).length;
+  const gotChecks = allItems.filter((x) => x === "got").length;
+  let streak = 0;
+  for (let i = allItems.length - 1; i >= 0; i--) { if (!allItems[i]) continue; if (allItems[i] === "got") streak++; else break; }
+  const locked = lockOn && firstOpen >= 0;
+  const checkStat = (
+    <span className="tabular-nums">Checks {doneChecks}/{allItems.length}{doneChecks > 0 && <> · {gotChecks} right</>}{streak >= 2 && <> · streak {streak}</>}</span>
+  );
 
   const doneBtn = ready && (
     <button onClick={() => markRead(lesson.id, !p?.read)} className={cn("w-full justify-center", p?.read ? "rd-pill py-2.5" : "rd-primary")}>
@@ -79,6 +97,16 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
             <div className="space-y-2">
               <div className="flex items-baseline justify-between"><span className="rd-label">Practice</span><span className="tabular-nums">{sc.tried}/{sc.total}{sc.tried > 0 && <span className="rd-muted"> · {sc.pct}%</span>}</span></div>
               <div className="rd-track"><div style={{ width: `${(sc.tried / Math.max(1, sc.total)) * 100}%` }} /></div>
+            </div>
+          )}
+          {ready && (
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between"><span className="rd-label">Test your knowledge</span>{checkStat}</div>
+              <div className="rd-track"><div style={{ width: `${(doneChecks / Math.max(1, allItems.length)) * 100}%` }} /></div>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" onClick={toggleLock} className={cn("rd-pill", lockOn && "is-on")} title="Hide what comes next until you answer the check">{lockOn ? "Focus lock: on" : "Focus lock: off"}</button>
+                {doneChecks > 0 && <button type="button" onClick={() => clearSectionChecks(lesson.id)} className="rd-pill">Redo checks</button>}
+              </div>
             </div>
           )}
           <div className="rd-outline max-h-[42vh] overflow-y-auto pr-1">
@@ -115,6 +143,8 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
             {when(lesson) && <span>Planned {when(lesson)}</span>}
             {ready && <span className="rd-ink font-semibold">{p?.read ? "Done" : MASTERY_LABEL[m]}</span>}
             {ready && <span className="lg:hidden">Practice {sc.tried}/{sc.total}{sc.tried ? ` · ${sc.pct}%` : ""}</span>}
+            {ready && <span className="lg:hidden">{checkStat}</span>}
+            {ready && <button type="button" onClick={toggleLock} className="rd-pill lg:hidden !py-0.5 !text-[13px]">{lockOn ? "Focus lock: on" : "Focus lock: off"}</button>}
           </p>
         </div>
 
@@ -122,7 +152,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
           <div className="rd-soft p-6">This lesson is being written. It will be here before its planned time{when(lesson) ? ` (${when(lesson)})` : ""}. It covers {lesson.qbank.join(", ") || "the basics of this unit"}.</div>
         ) : (
           <>
-            <section className={cn("rd-soft p-5 sm:p-6", text)}>
+            <section className={cn("les-outcomes p-5 sm:p-6", text)}>
               <p className="rd-label mb-2">By the end you can</p>
               <ul className="space-y-1.5">{lesson.outcomes.map((o, i) => <li key={i} className="flex gap-2.5"><Check className="rd-accent mt-[0.35em] h-4 w-4 flex-none" /><span><Inline text={o} /></span></li>)}</ul>
             </section>
@@ -166,22 +196,30 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
               </dl>
             </section>
 
-            {lesson.sections.map((s, i) => (
+            {lesson.sections.map((s, i) => (locked && i > firstOpen ? null : (
               <section key={i} id={`s${i}`} className={cn("scroll-mt-28 space-y-3", text)}>
                 <p className="rd-accent text-[14px] font-semibold tabular-nums">{String(i + 1).padStart(2, "0")}</p>
                 <p role="heading" aria-level={2} className="rd-h">{s.h}</p>
                 <Rich text={s.body} className="rd-prose" />
+                <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, markOf(i, j)]))} onMark={(j, m) => markSectionCheck(lesson.id, `${i}-${j}`, m)} />
               </section>
-            ))}
-
-            <section id="example" className={cn("rd-card scroll-mt-28 space-y-4 p-5 sm:p-7", text)}>
+            )))}
+            {locked && (
+              <div className={cn("les-lockbox", text)}>
+                <p className="rd-h !text-[1.1em]">Answer the check above to unlock the rest</p>
+                <p className="rd-muted text-[0.95em]">{lesson.sections.length - firstOpen - 1 > 0 ? `${lesson.sections.length - firstOpen - 1} more section${lesson.sections.length - firstOpen - 1 > 1 ? "s" : ""}, then` : "Then"} the worked example, practice and formula box. Focus lock keeps you on one idea at a time.</p>
+                <button type="button" className="rd-pill mt-2" onClick={toggleLock}>Turn focus lock off</button>
+              </div>
+            )}
+            {!locked && <>
+            <section id="example" className={cn("les-example scroll-mt-28 space-y-4 p-5 sm:p-7", text)}>
               <p className="rd-label">Worked example</p>
               <div className="font-semibold"><Rich text={lesson.example.q} /></div>
               <Steps steps={lesson.example.steps} />
               <p className="rd-answer"><Inline text={lesson.example.answer} /></p>
             </section>
 
-            <section id="mistakes" className={cn("scroll-mt-28 space-y-3", text)}>
+            <section id="mistakes" className={cn("les-mistakes scroll-mt-28 space-y-3 p-5 sm:p-6", text)}>
               <p role="heading" aria-level={2} className="rd-h">Mistakes that cost marks</p>
               <ul className="space-y-2">{lesson.mistakes.map((x, i) => <li key={i} className="flex gap-2.5"><X className="rd-bad mt-[0.3em] h-4 w-4 flex-none" /><span><Inline text={x} /></span></li>)}</ul>
             </section>
@@ -196,12 +234,12 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
                 if (!items.length) return null;
                 const wide = r === "warm" || r === "build";
                 return (
-                  <div key={r} className="space-y-3">
-                    <p className="flex items-baseline gap-2 text-[15px] font-semibold"><span className="rd-accent tabular-nums">{ri + 1}</span>{RUNG_LABEL[r]}{items.length > 1 ? "s" : ""}<span className="rd-muted font-normal">{items.filter((x) => p?.practice[x.id]).length}/{items.length} done</span></p>
+                  <details key={r} className="les-rung space-y-3" open={items.some((x) => !p?.practice[x.id])}>
+                    <summary className="flex cursor-pointer items-baseline gap-2 text-[15px] font-semibold"><span className="rd-accent tabular-nums">{ri + 1}</span>{RUNG_LABEL[r]}{items.length > 1 ? "s" : ""}<span className="rd-muted font-normal">{items.filter((x) => p?.practice[x.id]).length}/{items.length} done</span></summary>
                     <div className={cn("grid items-start gap-4", wide && "xl:grid-cols-2")}>
                       {items.map((x) => <PracticeCard key={x.id} lesson={lesson} p={x} n={++n} />)}
                     </div>
-                  </div>
+                  </details>
                 );
               })}
             </section>
@@ -231,7 +269,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
               </section>
             )}
 
-            <section id="formulas" className="rd-soft scroll-mt-28 space-y-1 p-5 sm:p-7">
+            <section id="formulas" className="les-formula scroll-mt-28 space-y-1 p-5 sm:p-7">
               <p className="rd-label mb-2">Formula box · also in your flashcards</p>
               <div className="grid gap-x-8 sm:grid-cols-2">
                 {lesson.formulas.map(([f, w], i) => (
@@ -245,6 +283,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
 
             <p className={cn("rd-muted text-[0.9em]", text)}>{lesson.syllabus}{lesson.qbank.length > 0 && <> Unlocks <span className="rd-ink font-semibold">{lesson.qbank.join(", ")}</span>.</>}</p>
             <div className="lg:hidden">{doneBtn}</div>
+            </>}
           </>
         )}
 

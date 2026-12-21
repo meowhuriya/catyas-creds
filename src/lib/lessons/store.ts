@@ -59,6 +59,8 @@ export interface LessonProgress {
   read?: boolean;
   practice: Record<string, Attempt>;
   quick: Record<string, number>; // index -> chosen option
+  /** "Test your knowledge" checks after each section: key `${section}-${item}` */
+  sec?: Record<string, "got" | "miss">;
 }
 export type LessonStore = Record<string, LessonProgress>;
 
@@ -91,6 +93,18 @@ export function markRead(id: string, read = true) {
   const l = LESSONS.find((x) => x.id === id);
   // marking a lesson done ticks its to-do when it has no questions left to do (basics lessons)
   if (read && l) tickTasksWhere((t) => t.planId !== undefined && !t.refs?.length && isLessonTask(l, t.title));
+}
+export function markSectionCheck(id: string, key: string, mark: "got" | "miss") {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  const p = all[id] ?? blank();
+  all[id] = { ...p, sec: { ...(p.sec ?? {}), [key]: mark } };
+  writeKey(LESSONS_KEY, all);
+}
+export function clearSectionChecks(id: string) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  const p = all[id] ?? blank();
+  all[id] = { ...p, sec: {} };
+  writeKey(LESSONS_KEY, all);
 }
 export function answerQuick(id: string, i: number, choice: number) {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };

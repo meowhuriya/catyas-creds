@@ -52,6 +52,14 @@ function Table({ lines }: { lines: string[] }) {
   );
 }
 
+/** A line that is a reaction or a stand-alone equation: shown as its own indented block. */
+export function isEq(l: string) {
+  const t = l.trim();
+  if (t.length > 170 || /[.?!]\s+[A-Z]/.test(t)) return false;
+  if (/→|⇌|⟶|⇒/.test(t)) return !/^[A-Z][a-z]+( [a-z]+){4,}/.test(t) || /^\S+.{0,40}→/.test(t);
+  return /^[A-Za-zΔ°εE][\w°₀-₉⁰-⁹^{}()+\-−×/·∝ ]{0,40}=\s*\S/.test(t) && !/\b(is|are|the|and|so|of)\b/i.test(t.split("=")[0]);
+}
+
 function Blocks({ text }: { text: string }) {
   const blocks = text.split(/\n\s*\n/);
   return (
@@ -74,9 +82,11 @@ function Blocks({ text }: { text: string }) {
           );
         return (
           <p key={i}>
-            {lines.map((l, j) => (
+            {lines.map((l, j) => isEq(l) ? (
+              <span key={j} className="lesson-eq"><Inline text={l.trim()} /></span>
+            ) : (
               <React.Fragment key={j}>
-                {j > 0 && <br />}
+                {j > 0 && !isEq(lines[j - 1]) && <br />}
                 <Inline text={l} />
               </React.Fragment>
             ))}
