@@ -23,6 +23,7 @@ import {
   Layers,
   BookOpenCheck as LessonsIcon,
   FlaskConical as TutorIcon,
+  ListChecks as TrackerIcon,
   Network as BrainMapIcon,
   ListChecks as CheckerIcon,
 } from "lucide-react";
@@ -36,11 +37,12 @@ export function MobileTabBar() {
     { label: "Today", href: "/", icon: LayoutDashboard },
     { label: "Courses", href: "/notes", icon: NotebookPen },
     { label: "Exams", href: "/prep", icon: Target },
-    { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
+    { label: "Tracker", href: "/tracker", icon: TrackerIcon },
     { label: "Focus", href: "/focus", icon: Timer },
   ];
 
   const moreItems = [
+    { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
     { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
     { label: "Lessons", href: "/lessons", icon: LessonsIcon },
     { label: "Flashcards", href: "/cards", icon: Layers },

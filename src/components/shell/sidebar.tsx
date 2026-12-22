@@ -28,6 +28,7 @@ import {
   Layers,
   BookOpenCheck as LessonsIcon,
   FlaskConical as TutorIcon,
+  ListChecks as TrackerIcon,
   Network as BrainMapIcon,
   ListChecks as CheckerIcon,
 } from "lucide-react";
@@ -53,6 +54,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Exams", href: "/prep", icon: Target },
       { label: "Assignments", href: "/assignments", icon: ClipboardList },
       { label: "Focus", href: "/focus", icon: Timer },
+      { label: "Question tracker", href: "/tracker", icon: TrackerIcon },
       { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
       { label: "Lessons", href: "/lessons", icon: LessonsIcon },
       { label: "Flashcards", href: "/cards", icon: Layers },
