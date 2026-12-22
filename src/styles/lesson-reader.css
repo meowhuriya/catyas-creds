@@ -143,3 +143,10 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .les-step.is-miss { background: color-mix(in srgb, var(--r-bad) 8%, var(--r-card)); }
 .vc-reader .les-bottom { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
 .vc-reader .les-answer { border-radius: 14px; background: var(--r-card); border: 1px dashed var(--r-line); }
+.vc-reader .les-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vc-reader .les-ladder-step { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 99px; background: var(--r-soft); color: var(--r-muted); font-weight: 600; font-size: 0.9em; }
+.vc-reader .les-ladder-step > span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: var(--r-card); font-size: 12px; }
+.vc-reader .les-ladder-step.is-on { background: var(--r-accent); color: #fff; }
+.vc-reader .les-ladder-step.is-on > span { color: var(--r-accent); }
+.vc-reader .les-ladder-step.is-done > span { background: var(--r-good); color: #fff; }
+.vc-reader .les-ladder-step:disabled { opacity: .45; cursor: not-allowed; }
