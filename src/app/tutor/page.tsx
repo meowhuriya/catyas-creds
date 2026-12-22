@@ -9,6 +9,7 @@ import { Figure, TI } from "@/components/tutor/answer";
 import { QuickTest, Recall, mmss, useCountdown } from "@/components/tutor/stages";
 import { PlanView } from "@/components/tutor/plan";
 import { UnitMindMap } from "@/components/tutor/mindmap";
+import { StructuresCard } from "@/components/lessons/structure";
 import {
   STATUS_LABEL, Status, TQS, TUTOR, TestItem, TutorQ, buildTest, fmtDue, sinceCheckpoint, lastScore, markLabel, masterEquations, qLabel, statusOf, unitStats, useTutor, vaultList,
 } from "@/lib/tutor/store";
@@ -160,6 +161,7 @@ function Sheet() {
   const [u, setU] = React.useState(0);
   return (
     <div className="space-y-6">
+      <StructuresCard />
       <section className="rd-card p-5 space-y-3">
         <h2 className="rd-h">Your leaks</h2>
         <p className="rd-muted text-[15px]">Every point you missed or only partly got, most-missed first. Read these on exam morning.</p>

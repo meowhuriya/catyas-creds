@@ -7,6 +7,7 @@ import { AnswerView, Figure, TI } from "@/components/tutor/answer";
 import { MarkMap } from "@/components/tutor/stages";
 import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
 import { AnswerFrame } from "@/components/lessons/answer-frame";
+import { SectionChecklist, SkeletonDrill, TypeBadge } from "@/components/lessons/structure";
 import { RubricItem, TQS, TutorQ, markLabel, markQuiz, qLabel, useTutor } from "@/lib/tutor/store";
 
 /** Tutor questions this lesson prepares (Chemistry lessons map "SAQ 1" / "LAQ 3" in a unit to the slip). */
@@ -91,7 +92,7 @@ function piecesOf(text: string): { h: string; body: string }[] {
   return out.filter((p) => p.lines.length).map((p) => ({ h: p.h, body: p.lines.join("\n") }));
 }
 
-type QState = { m: Record<string, "got" | "miss">; big?: boolean };
+type QState = { m: Record<string, "got" | "miss" | "part">; big?: boolean };
 const STATE_KEY = "vc_examwrite_v3";
 function useQState() {
   const [st, setSt] = React.useState<Record<string, QState>>({});
@@ -136,11 +137,12 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
   const [showAns, setShowAns] = React.useState(false);
   const done = (i: number) => checks[i].length ? checks[i].every((_, j) => st.m[`${i}-${j}`]) : !!st.m[`${i}-ok`];
   const open = (() => { let i = 0; while (i < pieces.length && done(i)) i++; return i; })();
-  const mark = (k: string, v: "got" | "miss") => update((s) => ({ ...s, m: { ...s.m, [k]: v } }));
+  const mark = (k: string, v: "got" | "miss" | "part") => update((s) => ({ ...s, m: { ...s.m, [k]: v } }));
   const eqs = q.rubric.filter((r) => r.k === "eq" && r.sp);
   const figs = figsOf(q);
   return (
     <div className="space-y-6">
+      <TypeBadge q={q} />
       <ol className="les-map" aria-label="Lesson map">
         {pieces.map((p, i) => (
           <li key={i} className={cn("les-map-chip", i < open && "is-done", i === open && "is-now", i >= firstExtra && "is-ten")}>
@@ -168,7 +170,7 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
           <p className="rd-h2 les-sech"><span className={cn("les-secno", i >= firstExtra && "is-ten")}>{i + 1}</span><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
           <AnswerView text={story || i >= firstExtra ? p.body : withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
           {checks[i].length > 0
-            ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
+            ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`] as "got" | "miss" | undefined]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
             : !done(i) && <button type="button" className="rd-pill" onClick={() => mark(`${i}-ok`, "got")}>Got it, keep reading</button>}
         </div>
       ))}
@@ -179,6 +181,7 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
           <p className="rd-label">Now the big question · {q.marks} marks</p>
           <p className="text-[1.1em] font-semibold"><TI text={q.q} noBlur /></p>
           <p className="rd-muted">Scroll up so the lesson is out of sight. Write the whole answer on paper by yourself{figs.length ? ", with the diagram" : ""}. About {q.kind === "saq" ? "1 minute" : "4 minutes"}.</p>
+          <SkeletonDrill q={q} done={st.m["drill"] === "got"} onDone={() => mark("drill", "got")} />
           <MarkMap q={q} />
           <AnswerFrame q={q} />
           {eqs.length > 0 && (
@@ -191,9 +194,8 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
             ? <button type="button" className="rd-primary" onClick={() => setShowAns(true)}>I&apos;ve written it. Check my answer</button>
             : (
               <div className="space-y-3">
-                <p className="rd-label">Check against this. Tick off each part of the mark map you got.</p>
-                <AnswerView text={q.answer} labels={q.labels} onLabel={(f, l, g) => markLabel(q.id, f, l, g ? "got" : "miss")} />
-                {q.ext && <details className="les-rung"><summary className="font-semibold">If it comes for 10 marks, also write</summary><div className="mt-2"><AnswerView text={q.ext} labels={q.labels} /></div></details>}
+                <SectionChecklist q={q} marks={st.m as Record<string, "got" | "miss" | "part" | undefined>} onMark={(k, m) => mark(k, m)} />
+                <details className="les-rung"><summary className="font-semibold">See the whole model answer</summary><div className="mt-2 space-y-3"><AnswerView text={q.answer} labels={q.labels} onLabel={(f, l, g) => markLabel(q.id, f, l, g ? "got" : "miss")} />{q.ext && <><p className="rd-label">For 10 marks, also</p><AnswerView text={q.ext} labels={q.labels} /></>}</div></details>
               </div>
             )}
         </div>
