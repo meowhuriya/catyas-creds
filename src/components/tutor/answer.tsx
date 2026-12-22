@@ -123,7 +123,9 @@ export function AnswerView({ text, blur, labels, onLabel }: { text: string; blur
       const files = f.split(",").map((x) => x.trim());
       const labs = files.flatMap((x) => labels?.[x] ?? []);
       nodes.push(<Figure key={k++} files={files} cap={(cap ?? "").trim()} labels={labs} onLabel={onLabel ? (l, g) => onLabel(files[0], l, g) : undefined} />);
-    } else nodes.push(<p key={k++}><TI text={s} /></p>);
+    } else if (s.startsWith("**What happens:**")) nodes.push(<p key={k++} className="tu-happen"><span className="tu-happen-ic" aria-hidden>⚗️</span><span><TI text={s} /></span></p>);
+    else if (/^(\*\*)?(Memory trick|Quick check|Easy way to remember|Think of it|Verdict|Pattern|Remember)/.test(s)) nodes.push(<p key={k++} className="tu-tip"><span className="tu-happen-ic" aria-hidden>💡</span><span><TI text={s} /></span></p>);
+    else nodes.push(<p key={k++}><TI text={s} /></p>);
     i++;
   }
   return <BlurCtx.Provider value={!!blur}><div className="tu-answer space-y-3">{nodes}</div></BlurCtx.Provider>;

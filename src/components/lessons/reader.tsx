@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** Reading settings for lessons. They sit on top of the app theme, so a lesson
  *  always looks the way she chose, whatever the app theme is. */
-export type ReaderTheme = "rose" | "paper" | "sepia" | "mint" | "night";
+export type ReaderTheme = "white" | "rose" | "paper" | "sepia" | "mint" | "night";
 export type ReaderFont = "serif" | "sans" | "easy";
 export interface ReaderPrefs { theme: ReaderTheme; size: number; font: ReaderFont; wide: boolean; rail: boolean }
 
@@ -14,6 +14,7 @@ const KEY = "vc_reader_v1";
 const DEF: ReaderPrefs = { theme: "rose", size: 18, font: "serif", wide: false, rail: true };
 export const READER_SIZES = [15, 16.5, 18, 19.5, 21, 23];
 export const READER_THEMES: { id: ReaderTheme; name: string; bg: string; dot: string }[] = [
+  { id: "white", name: "White", bg: "#ffffff", dot: "#2563eb" },
   { id: "rose", name: "Rose", bg: "#fdf3f4", dot: "#c2466a" },
   { id: "paper", name: "Paper", bg: "#fbf8f3", dot: "#b4532a" },
   { id: "sepia", name: "Sepia", bg: "#f3e9d2", dot: "#8c5a2b" },

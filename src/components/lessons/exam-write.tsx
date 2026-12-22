@@ -140,6 +140,14 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
   const figs = figsOf(q);
   return (
     <div className="space-y-6">
+      <ol className="les-map" aria-label="Lesson map">
+        {pieces.map((p, i) => (
+          <li key={i} className={cn("les-map-chip", i < open && "is-done", i === open && "is-now", i >= firstExtra && "is-ten")}>
+            <span>{i < open ? "✓" : i + 1}</span>{p.h.replace(/^For 10 marks · /, "").replace(/^\d+\.\s*/, "").replace(/\*\*/g, "").slice(0, 34) || (i === 0 ? "What it is" : "More")}
+          </li>
+        ))}
+        <li className={cn("les-map-chip is-big", open >= pieces.length && "is-now")}><span>★</span>Big question</li>
+      </ol>
       {!story && q.chunks.length > 0 && (
         <div className="space-y-3">
           <p className="rd-h2">The idea first</p>
@@ -156,7 +164,7 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
       {pieces.slice(0, Math.min(open + 1, pieces.length)).map((p, i) => (
         <div key={i} className="space-y-3">
           {q.ext && i === firstExtra && <p className="les-tenbar">Extra for a 10-mark essay: learn these too, so a full-question LAQ doesn&apos;t catch you out.</p>}
-          <p className="rd-h2"><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
+          <p className="rd-h2 les-sech"><span className={cn("les-secno", i >= firstExtra && "is-ten")}>{i + 1}</span><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
           <AnswerView text={story || i >= firstExtra ? p.body : withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
           {checks[i].length > 0
             ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
@@ -199,7 +207,7 @@ export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string 
   return (
     <section id="exam" className={cn("scroll-mt-28 space-y-10", className)}>
       {qs.map((q) => (
-        <div key={q.id} className="space-y-5">
+        <div key={q.id} className="les-q space-y-5" data-unit={q.unit}>
           <div>
             <p className="rd-label">Slip question · {qLabel(q)}{q.est ? ` · about ${q.est.learn + q.est.ten} min` : ""}</p>
             <p role="heading" aria-level={2} className="rd-h">{q.chunks[0]?.t ? q.chunks[0].t.replace(/^What /, "").replace(/^\w/, (c) => c.toUpperCase()) : "Learn it"}</p>
