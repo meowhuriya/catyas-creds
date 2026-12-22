@@ -90,98 +90,91 @@ function piecesOf(text: string): { h: string; body: string }[] {
   return out.filter((p) => p.lines.length).map((p) => ({ h: p.h, body: p.lines.join("\n") }));
 }
 
-type LadderState = { m: Record<string, "got" | "miss">; lvl: number };
-const LADDER_KEY = "vc_examwrite_v2";
-function useLadder() {
-  const [st, setSt] = React.useState<Record<string, LadderState>>({});
-  React.useEffect(() => { try { setSt(JSON.parse(localStorage.getItem(LADDER_KEY) || "{}")); } catch { /* ignore */ } }, []);
-  const update = (id: string, f: (s: LadderState) => LadderState) => setSt((all) => {
-    const n = { ...all, [id]: f(all[id] ?? { m: {}, lvl: 1 }) };
-    try { localStorage.setItem(LADDER_KEY, JSON.stringify(n)); } catch { /* ignore */ }
+type QState = { m: Record<string, "got" | "miss">; big?: boolean };
+const STATE_KEY = "vc_examwrite_v3";
+function useQState() {
+  const [st, setSt] = React.useState<Record<string, QState>>({});
+  React.useEffect(() => { try { setSt(JSON.parse(localStorage.getItem(STATE_KEY) || "{}")); } catch { /* ignore */ } }, []);
+  const update = (id: string, f: (s: QState) => QState) => setSt((all) => {
+    const n = { ...all, [id]: f(all[id] ?? { m: {} }) };
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(n)); } catch { /* ignore */ }
     return n;
   });
   return [st, update] as const;
 }
 
-const LEVELS = ["", "Level 1 · Learn it piece by piece", "Level 2 · Build it up from memory", "Level 3 · Exam level: write the whole answer"];
+/** "Calgon dissolves in the boiler water. What does it break into?" → "Calgon dissolves in the boiler water." */
+function leadOf(sp?: string) {
+  if (!sp) return "";
+  const keep = sp.split(/(?<=[.?!])\s+/).filter((x) => !x.trim().endsWith("?") && !/^(write|add|now write|simplify|find|put|now put|complete|minus)\b/i.test(x.trim()));
+  return keep.join(" ").trim();
+}
 
-/** Basic → advanced ladder for one slip question. */
-function Ladder({ q, st, update }: { q: TutorQ; st: LadderState; update: (f: (s: LadderState) => LadderState) => void }) {
+/** Put a plain "what's happening" line before every reaction, so each equation is explained, not just shown. */
+function withLeads(body: string, q: TutorQ) {
+  const leads = new Map(q.rubric.filter((r) => r.k === "eq").map((r) => [r.t.replace(/\s+/g, " ").trim(), leadOf(r.sp)]));
+  return body.split("\n").map((l) => {
+    if (!l.startsWith("= ")) return l;
+    const lead = leads.get(l.slice(2).replace(/\s+/g, " ").trim());
+    return lead ? `**What happens:** ${lead}\n${l}` : l;
+  }).join("\n");
+}
+
+/** A proper lesson for one slip question: the idea, then the content part by part with a small test after each, then the big question. */
+function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QState) => QState) => void }) {
   const pieces = React.useMemo(() => piecesOf(q.answer), [q]);
   const checks = React.useMemo(() => pieces.map((p) => buildSectionChecks(p.body, p.h)), [pieces]);
-  const [showFull, setShowFull] = React.useState(false);
-  const pieceDone = (i: number) => checks[i].length ? checks[i].every((_, j) => st.m[`${i}-${j}`]) : !!st.m[`${i}-ok`];
-  const openUpTo = (() => { let i = 0; while (i < pieces.length && pieceDone(i)) i++; return i; })();
-  const allLearnt = openUpTo >= pieces.length;
-  const right = Object.values(st.m).filter((x) => x === "got").length, tot = Object.keys(st.m).length;
+  const [showAns, setShowAns] = React.useState(false);
+  const done = (i: number) => checks[i].every((_, j) => st.m[`${i}-${j}`]);
+  const open = (() => { let i = 0; while (i < pieces.length && done(i)) i++; return i; })();
   const mark = (k: string, v: "got" | "miss") => update((s) => ({ ...s, m: { ...s.m, [k]: v } }));
+  const eqs = q.rubric.filter((r) => r.k === "eq" && r.sp);
   const figs = figsOf(q);
   return (
-    <div className="space-y-4">
-      <div className="les-ladder" aria-label="Your level">
-        {[1, 2, 3].map((l) => (
-          <button key={l} type="button" disabled={l > 1 && !allLearnt} onClick={() => update((s) => ({ ...s, lvl: l }))} className={cn("les-ladder-step", st.lvl === l && "is-on", l < st.lvl && "is-done")}>
-            <span>{l}</span>{["", "Learn", "Build up", "Exam"][l]}
-          </button>
-        ))}
-        {tot > 0 && <span className="rd-muted ml-auto text-[12px] tabular-nums">{right}/{tot} right</span>}
-      </div>
-      <p className="rd-label">{LEVELS[st.lvl]}</p>
-
-      {st.lvl === 1 && (
-        <div className="space-y-4">
-          {q.chunks.length > 0 && (
-            <div className="space-y-2">
-              {q.chunks.map((c, i) => (
-                <div key={i} className="rd-soft space-y-1 px-4 py-3">
-                  <p className="font-semibold"><TI text={c.t} noBlur /></p>
-                  <p><TI text={c.simple} noBlur /></p>
-                  {c.why && <p className="rd-muted text-[0.95em]"><b>Why:</b> <TI text={c.why} noBlur /></p>}
-                </div>
-              ))}
-            </div>
-          )}
-          {pieces.slice(0, Math.min(openUpTo + 1, pieces.length)).map((p, i) => (
-            <div key={i} className="space-y-2">
-              <div className="les-answer px-4 py-3">
-                <p className="rd-muted text-[12px]">Piece {i + 1} of {pieces.length}{p.h ? ` · ${p.h.replace(/\*\*/g, "")}` : ""}</p>
-                <AnswerView text={p.body} labels={q.labels} />
-              </div>
-              {checks[i].length > 0
-                ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
-                : !pieceDone(i) && <button type="button" className="rd-pill" onClick={() => mark(`${i}-ok`, "got")}>Read it, next piece</button>}
+    <div className="space-y-6">
+      {q.chunks.length > 0 && (
+        <div className="space-y-3">
+          <p className="rd-h2">The idea first</p>
+          {q.chunks.map((c, i) => (
+            <div key={i} className="space-y-1">
+              <p className="font-semibold"><TI text={c.t} noBlur /></p>
+              <p><TI text={c.simple} noBlur /></p>
+              {c.why && <p className="rd-muted"><b>Why:</b> <TI text={c.why} noBlur /></p>}
+              {c.ex && <p className="rd-muted"><b>For example:</b> <TI text={c.ex} noBlur /></p>}
             </div>
           ))}
-          {allLearnt && <button type="button" className="rd-primary" onClick={() => update((s) => ({ ...s, lvl: 2 }))}>All pieces learnt. Level 2: build it up →</button>}
         </div>
       )}
-
-      {st.lvl === 2 && (
-        <div className="space-y-3">
-          <p className="rd-muted text-[0.93em]">The answer is hidden now. Each step asks one part of it, in the order you write it.</p>
-          <ol className="grid gap-2">{q.rubric.map((it, i) => <StepRow key={it.id} q={q} it={it} n={i + 1} />)}</ol>
-          <button type="button" className="rd-primary" onClick={() => update((s) => ({ ...s, lvl: 3 }))}>Level 3: write the whole answer →</button>
+      {pieces.slice(0, Math.min(open + 1, pieces.length)).map((p, i) => (
+        <div key={i} className="space-y-3">
+          <p className="rd-h2"><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
+          <AnswerView text={withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
+          <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
         </div>
-      )}
+      ))}
+      {open < pieces.length && <p className="les-lockbox">Answer the test above to keep reading.</p>}
 
-      {st.lvl === 3 && (
-        <div className="space-y-4">
-          <p className="font-semibold">Close everything. On paper, write the full answer to: <TI text={q.q} noBlur /></p>
-          <p className="rd-muted text-[0.93em]">Aim for about {q.kind === "saq" ? "1 minute" : "4 minutes"}. Use the mark map so you don't miss a part.</p>
+      {open >= pieces.length && (
+        <div className="les-big space-y-4 p-5">
+          <p className="rd-label">Now the big question · {q.marks} marks</p>
+          <p className="text-[1.1em] font-semibold"><TI text={q.q} noBlur /></p>
+          <p className="rd-muted">Scroll up so the lesson is out of sight. Write the whole answer on paper by yourself{figs.length ? ", with the diagram" : ""}. About {q.kind === "saq" ? "1 minute" : "4 minutes"}.</p>
           <MarkMap q={q} />
-          {figs.length > 0 && (
+          {eqs.length > 0 && (
             <div className="space-y-2">
-              <p className="rd-label">Draw from memory, then check</p>
-              {showFull && figs.map((f, i) => <Figure key={i} files={f.files} cap={f.cap} labels={f.labels} onLabel={(l, g) => markLabel(q.id, f.files[0], l, g ? "got" : "miss")} />)}
+              <p className="rd-label">The reactions in this answer · write each one</p>
+              <ol className="grid gap-2">{eqs.map((it, i) => <StepRow key={it.id} q={q} it={it} n={i + 1} />)}</ol>
             </div>
           )}
-          {!showFull
-            ? <button type="button" className="rd-primary" onClick={() => setShowFull(true)}>I&apos;ve written it. Show the full answer</button>
-            : <div className="les-answer px-4 py-3"><AnswerView text={q.answer} labels={q.labels} /></div>}
-          {showFull && q.ext && (
-            <details className="les-rung"><summary className="font-semibold">If it comes for 10 marks, also write</summary><div className="mt-2"><AnswerView text={q.ext} labels={q.labels} /></div></details>
-          )}
-          <Link href={`/tutor/${q.id}#recall`} className="rd-pill">Timed recall with marking in Chemistry Tutor →</Link>
+          {!showAns
+            ? <button type="button" className="rd-primary" onClick={() => setShowAns(true)}>I&apos;ve written it. Check my answer</button>
+            : (
+              <div className="space-y-3">
+                <p className="rd-label">Check against this. Tick off each part of the mark map you got.</p>
+                <AnswerView text={q.answer} labels={q.labels} onLabel={(f, l, g) => markLabel(q.id, f, l, g ? "got" : "miss")} />
+                {q.ext && <details className="les-rung"><summary className="font-semibold">If it comes for 10 marks, also write</summary><div className="mt-2"><AnswerView text={q.ext} labels={q.labels} /></div></details>}
+              </div>
+            )}
         </div>
       )}
     </div>
@@ -189,22 +182,18 @@ function Ladder({ q, st, update }: { q: TutorQ; st: LadderState; update: (f: (s:
 }
 
 export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string }) {
-  useTutor(); // keep in sync with tutor progress
-  const [st, update] = useLadder();
+  useTutor();
+  const [st, update] = useQState();
   if (!qs.length) return null;
   return (
-    <section id="exam" className={cn("scroll-mt-28 space-y-6", className)}>
-      <div>
-        <p role="heading" aria-level={2} className="rd-h">Learn and write your slip questions</p>
-        <p className="rd-muted mt-1 text-[0.93em]">Each question goes basic to advanced: learn it in small pieces with a quick test after each, then build it up step by step from memory, then write the whole answer like the exam.</p>
-      </div>
+    <section id="exam" className={cn("scroll-mt-28 space-y-10", className)}>
       {qs.map((q) => (
-        <div key={q.id} className="les-exam space-y-4 p-5 sm:p-6">
+        <div key={q.id} className="space-y-5">
           <div>
-            <p className="rd-label">{qLabel(q)} · {q.marks} marks</p>
-            <p className="font-semibold mt-1"><TI text={q.q} noBlur /></p>
+            <p className="rd-label">Slip question · {qLabel(q)}</p>
+            <p role="heading" aria-level={2} className="rd-h">{q.chunks[0]?.t ? q.chunks[0].t.replace(/^What /, "").replace(/^\w/, (c) => c.toUpperCase()) : "Learn it"}</p>
           </div>
-          <Ladder q={q} st={st[q.id] ?? { m: {}, lvl: 1 }} update={(f) => update(q.id, f)} />
+          <QLesson q={q} st={st[q.id] ?? { m: {} }} update={(f) => update(q.id, f)} />
         </div>
       ))}
     </section>
