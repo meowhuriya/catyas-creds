@@ -122,17 +122,18 @@ function withLeads(body: string, q: TutorQ) {
 
 /** A proper lesson for one slip question: the idea, then the content part by part with a small test after each, then the big question. */
 function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QState) => QState) => void }) {
-  const pieces = React.useMemo(() => piecesOf(q.answer), [q]);
-  const checks = React.useMemo(() => pieces.map((p) => buildSectionChecks(p.body, p.h)), [pieces]);
+  const story = !!q.lesson?.length;
+  const pieces = React.useMemo(() => q.lesson?.length ? q.lesson : piecesOf(q.answer), [q]);
+  const checks = React.useMemo(() => pieces.map((p) => buildSectionChecks(p.body, p.h).filter((c) => !/(^|\s)T:/.test(c.answer) && !c.prompt.startsWith("_____"))), [pieces]);
   const [showAns, setShowAns] = React.useState(false);
-  const done = (i: number) => checks[i].every((_, j) => st.m[`${i}-${j}`]);
+  const done = (i: number) => checks[i].length ? checks[i].every((_, j) => st.m[`${i}-${j}`]) : !!st.m[`${i}-ok`];
   const open = (() => { let i = 0; while (i < pieces.length && done(i)) i++; return i; })();
   const mark = (k: string, v: "got" | "miss") => update((s) => ({ ...s, m: { ...s.m, [k]: v } }));
   const eqs = q.rubric.filter((r) => r.k === "eq" && r.sp);
   const figs = figsOf(q);
   return (
     <div className="space-y-6">
-      {q.chunks.length > 0 && (
+      {!story && q.chunks.length > 0 && (
         <div className="space-y-3">
           <p className="rd-h2">The idea first</p>
           {q.chunks.map((c, i) => (
@@ -148,8 +149,10 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
       {pieces.slice(0, Math.min(open + 1, pieces.length)).map((p, i) => (
         <div key={i} className="space-y-3">
           <p className="rd-h2"><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
-          <AnswerView text={withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
-          <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
+          <AnswerView text={story ? p.body : withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
+          {checks[i].length > 0
+            ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
+            : !done(i) && <button type="button" className="rd-pill" onClick={() => mark(`${i}-ok`, "got")}>Got it, keep reading</button>}
         </div>
       ))}
       {open < pieces.length && <p className="les-lockbox">Answer the test above to keep reading.</p>}

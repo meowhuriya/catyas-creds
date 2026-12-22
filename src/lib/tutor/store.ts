@@ -17,6 +17,7 @@ export interface TutorQ {
   id: string; unit: number; unitName: string; kind: "saq" | "laq"; no: number; marks: number; q: string;
   type: "theory" | "reaction" | "diagram" | "numerical" | "comparison";
   answer: string; ext: string | null;
+  lesson?: { h: string; body: string }[];
   chunks: Chunk[]; hooks: string[]; markmap: [string, number][];
   order: { t: string; steps: string[] } | null;
   why: { q: string; a: string }[];
