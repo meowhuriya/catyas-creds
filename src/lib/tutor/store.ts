@@ -10,7 +10,7 @@ export type Mark = "got" | "part" | "miss";
 export type Conf = "low" | "med" | "high";
 export interface Check { q: string; options: string[]; answer: number; why: string }
 export interface Chunk { t: string; simple: string; why?: string | null; ex?: string | null; check?: Check }
-export interface RubricItem { id: string; k: "def" | "head" | "eq" | "fig" | "table" | "final" | "point"; t: string }
+export interface RubricItem { id: string; k: "def" | "head" | "eq" | "fig" | "table" | "final" | "point"; t: string; sp?: string; hint?: string }
 export interface Cloze { p: string; a: string }
 export interface NumVariant { given: string; steps: [string, string][]; answer: string }
 export interface TutorQ {

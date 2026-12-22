@@ -20,31 +20,48 @@ function figsOf(q: TutorQ) {
   });
 }
 
-/** One question per step of the exam answer: definition, each section, each reaction, each diagram, each table. */
-function stepPrompt(it: RubricItem): { q: string; a: string } {
+/** Lines written under a "## heading" in the answer, for "what goes in this part?" */
+function underHead(q: TutorQ, head: string) {
+  const lines = (q.answer + "\n" + (q.ext ?? "")).split("\n");
+  const i = lines.findIndex((l) => l.replace(/^#+\s*/, "").replace(/\*\*/g, "").replace(/:$/, "").trim() === head.replace(/:$/, "").trim());
+  if (i < 0) return "";
+  const out: string[] = [];
+  for (const l of lines.slice(i + 1)) { if (/^#|^\*\*[^*]+:\*\*\s*$/.test(l.trim())) break; if (l.trim() && !l.startsWith("FIG:")) out.push(l.replace(/^[-=]\s*/, "").replace(/^T:\s*/, "").trim()); }
+  return out.join("\n");
+}
+
+/** One question per step: a "what happens if…" scenario for reactions, a real question for each point. */
+function stepPrompt(q: TutorQ, it: RubricItem): { q: string; a: string; hint?: string } {
   const t = it.t;
-  if (it.k === "def") return { q: "How do you open the answer? Write the first line (definition / what it is).", a: t };
-  if (it.k === "head") return { q: `Write the part "${t}". What goes in it?`, a: `Section: ${t}. Check the exam answer above for its points.` };
-  if (it.k === "eq") { const m = t.match(/^(.*?)\s→\s(.*)$/); return m ? { q: `Complete the reaction: ${m[1]} → ?`, a: m[2] } : { q: `Write this equation: ${t.split("=")[0].trim()} = ?`, a: t }; }
-  if (it.k === "fig") return { q: `Draw it: ${t.replace(/^Diagram: /, "")}.`, a: "Compare with the figure above and tick the labels you got." };
-  if (it.k === "table") return { q: "Write the comparison table from memory (headings first).", a: t.replace(/^Table: /, "") };
+  if (it.sp) return { q: it.sp, a: t, hint: it.hint };
+  if (it.k === "head") { const body = underHead(q, t); return { q: `Next part of your answer: "${t}". What do you write here? Say it out loud first.`, a: body || t }; }
+  if (it.k === "fig") return { q: `Draw it from memory: ${t.replace(/^Diagram: /, "")}. Label every part.`, a: "Compare with the figure above and tick the labels you got." };
+  if (it.k === "table") return { q: "Write the comparison table from memory (headings first, then each row).", a: t.replace(/^Table: /, "") };
   if (it.k === "final") return { q: "What is the final answer (with units)?", a: t };
-  return { q: "Recall this point.", a: t };
+  if (it.k === "def") return { q: "How do you open the answer? Write the first line.", a: t };
+  return { q: "What's this point?", a: t };
 }
 
 function StepRow({ q, it, n }: { q: TutorQ; it: RubricItem; n: number }) {
   const [open, setOpen] = React.useState(false);
+  const [hint, setHint] = React.useState(false);
   const [mark, setMark] = React.useState<"got" | "miss" | null>(null);
-  const p = stepPrompt(it);
+  const p = stepPrompt(q, it);
   const set = (m: "got" | "miss") => { setMark(m); markQuiz(q.id, `step:${it.id}`, it.t, it.k, m); };
   return (
     <li className={cn("les-step", mark === "got" && "is-got", mark === "miss" && "is-miss")}>
       <span className="rd-stepn">{n}</span>
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="font-semibold"><TI text={p.q} noBlur /></p>
-        {!open ? <button type="button" className="rd-pill" onClick={() => setOpen(true)}>Write it, then check</button> : (
+        {hint && p.hint && !open && <p className="rd-muted text-[0.92em]">Hint: <TI text={p.hint} noBlur /></p>}
+        {!open ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="rd-pill" onClick={() => setOpen(true)}>I&apos;ve written it, check</button>
+            {p.hint && !hint && <button type="button" className="rd-pill" onClick={() => setHint(true)}>Hint</button>}
+          </div>
+        ) : (
           <>
-            <p className="rd-soft px-3 py-2"><TI text={p.a} noBlur /></p>
+            <p className="rd-soft whitespace-pre-line px-3 py-2"><TI text={p.a} noBlur /></p>
             {!mark && <div className="flex gap-2"><button type="button" className="rd-pill is-good" onClick={() => set("got")}>I had it</button><button type="button" className="rd-pill is-bad" onClick={() => set("miss")}>Missed</button></div>}
           </>
         )}
