@@ -142,3 +142,4 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .les-step.is-got { background: color-mix(in srgb, var(--r-good) 10%, var(--r-card)); }
 .vc-reader .les-step.is-miss { background: color-mix(in srgb, var(--r-bad) 8%, var(--r-card)); }
 .vc-reader .les-bottom { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.vc-reader .les-answer { border-radius: 14px; background: var(--r-card); border: 1px dashed var(--r-line); }

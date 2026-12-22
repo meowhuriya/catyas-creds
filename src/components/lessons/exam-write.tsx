@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Figure, TI } from "@/components/tutor/answer";
+import { AnswerView, Figure, TI } from "@/components/tutor/answer";
 import { MarkMap } from "@/components/tutor/stages";
 import { RubricItem, TQS, TutorQ, markLabel, markQuiz, qLabel, useTutor } from "@/lib/tutor/store";
 
@@ -70,14 +70,55 @@ function StepRow({ q, it, n }: { q: TutorQ; it: RubricItem; n: number }) {
   );
 }
 
+const READ_KEY = "vc_examwrite_read";
+function useRead() {
+  const [read, setRead] = React.useState<Record<string, boolean>>({});
+  React.useEffect(() => { try { setRead(JSON.parse(localStorage.getItem(READ_KEY) || "{}")); } catch { /* ignore */ } }, []);
+  const set = (id: string, v: boolean) => setRead((r) => { const n = { ...r, [id]: v }; try { localStorage.setItem(READ_KEY, JSON.stringify(n)); } catch { /* ignore */ } return n; });
+  return [read, set] as const;
+}
+
+/** Teach the whole answer before testing it: the idea in simple words, then the exact answer to write. */
+function LearnFirst({ q }: { q: TutorQ }) {
+  return (
+    <div className="space-y-4">
+      {q.chunks.length > 0 && (
+        <div className="space-y-3">
+          <p className="rd-label">1 · Understand it</p>
+          {q.chunks.map((c, i) => (
+            <div key={i} className="rd-soft space-y-1.5 px-4 py-3">
+              <p className="font-semibold"><TI text={c.t} noBlur /></p>
+              <p><TI text={c.simple} noBlur /></p>
+              {c.why && <p className="rd-muted text-[0.95em]"><b>Why:</b> <TI text={c.why} noBlur /></p>}
+              {c.ex && <p className="rd-muted text-[0.95em]"><b>Example:</b> <TI text={c.ex} noBlur /></p>}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2">
+        <p className="rd-label">2 · The answer you write in the exam</p>
+        <p className="rd-muted text-[0.93em]">Read it slowly. Every line here is something the steps below will ask you.</p>
+        <div className="les-answer px-4 py-3"><AnswerView text={q.answer} labels={q.labels} /></div>
+        {q.ext && (
+          <details className="les-rung">
+            <summary className="font-semibold">If it comes for 10 marks, also write</summary>
+            <div className="mt-2"><AnswerView text={q.ext} labels={q.labels} /></div>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string }) {
   useTutor(); // keep in sync with tutor progress
+  const [read, setRead] = useRead();
   if (!qs.length) return null;
   return (
     <section id="exam" className={cn("scroll-mt-28 space-y-6", className)}>
       <div>
         <p role="heading" aria-level={2} className="rd-h">Write it in the exam</p>
-        <p className="rd-muted mt-1 text-[0.93em]">For each slip question: where the marks come from, the diagrams to draw, then one question for every step of the answer. Misses go to your Chemistry Tutor morning sheet.</p>
+        <p className="rd-muted mt-1 text-[0.93em]">For each slip question: first learn the whole answer, then close it and answer one question for every step. Misses go to your Chemistry Tutor morning sheet.</p>
       </div>
       {qs.map((q) => {
         const figs = figsOf(q);
@@ -87,6 +128,17 @@ export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string 
             <div>
               <p className="rd-label">{qLabel(q)} · {q.marks} marks</p>
               <p className="font-semibold mt-1"><TI text={q.q} noBlur /></p>
+            </div>
+            {!read[q.id] ? (
+              <>
+                <LearnFirst q={q} />
+                <button type="button" className="rd-primary" onClick={() => setRead(q.id, true)}>I&apos;ve learnt it. Hide the answer and test me</button>
+              </>
+            ) : (
+            <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="rd-label">3 · Now from memory</p>
+              <button type="button" className="rd-pill" onClick={() => setRead(q.id, false)}>Show the lesson again</button>
             </div>
             <MarkMap q={q} />
             {figs.length > 0 && (
@@ -99,6 +151,8 @@ export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string 
               <p className="rd-label">Step by step · {steps.length} steps to write</p>
               <ol className="grid gap-2">{steps.map((it, i) => <StepRow key={it.id} q={q} it={it} n={i + 1} />)}</ol>
             </div>
+            </>
+            )}
             <Link href={`/tutor/${q.id}`} className="rd-pill">Full answer and timed recall in Chemistry Tutor →</Link>
           </div>
         );
