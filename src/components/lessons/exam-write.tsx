@@ -201,9 +201,10 @@ export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string 
       {qs.map((q) => (
         <div key={q.id} className="space-y-5">
           <div>
-            <p className="rd-label">Slip question · {qLabel(q)}</p>
+            <p className="rd-label">Slip question · {qLabel(q)}{q.est ? ` · about ${q.est.learn + q.est.ten} min` : ""}</p>
             <p role="heading" aria-level={2} className="rd-h">{q.chunks[0]?.t ? q.chunks[0].t.replace(/^What /, "").replace(/^\w/, (c) => c.toUpperCase()) : "Learn it"}</p>
           </div>
+          {q.est && <p className="les-est">⏱ About {q.est.learn + q.est.ten} min: {q.est.learn} min to learn and write the {q.marks}-mark answer{q.est.ten ? `, ${q.est.ten} min for the 10-mark extra` : ""}. Start a timer and see if you beat it.</p>}
           <QLesson q={q} st={st[q.id] ?? { m: {} }} update={(f) => update(q.id, f)} />
         </div>
       ))}

@@ -19,6 +19,7 @@ export interface TutorQ {
   answer: string; ext: string | null;
   lesson?: { h: string; body: string }[];
   extLesson?: { h: string; body: string }[];
+  est?: { learn: number; ten: number };
   chunks: Chunk[]; hooks: string[]; markmap: [string, number][];
   order: { t: string; steps: string[] } | null;
   why: { q: string; a: string }[];

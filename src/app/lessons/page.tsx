@@ -150,7 +150,7 @@ function Index() {
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-medium">{l.title}</p>
-                              <p className="rd-muted truncate text-[13px]">{when(l) || `${l.minutes} min`}{l.qbank.length ? ` · ${l.qbank.join(", ")}` : " · basics"}</p>
+                              <p className="rd-muted truncate text-[13px]">{when(l) ? `${when(l)} · ~${l.minutes} min` : `~${l.minutes} min`}{l.qbank.length ? ` · ${l.qbank.join(", ")}` : " · basics"}</p>
                             </div>
                             <span className={cn("rd-chip hidden sm:inline", `m-${off ? "new" : isDone ? "mastered" : m}`)}>{off ? "Being written" : isDone ? "Done" : MASTERY_LABEL[m]}</span>
                             {sc.tried > 0 && <span className="w-10 flex-none text-right text-[14px] font-semibold tabular-nums">{sc.pct}%</span>}

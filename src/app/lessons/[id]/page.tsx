@@ -141,7 +141,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
           <p role="heading" aria-level={1} className={cn("rd-title text-[clamp(2rem,4.2vw,3.1rem)]", text)}>{lesson.title}</p>
           <p className={cn("rd-muted text-[1.12em] leading-snug", text)}>{lesson.promise}</p>
           <p className="rd-muted flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
-            <span>{lesson.minutes} min</span>
+            <span>about {lesson.minutes} min</span>
             {when(lesson) && <span>Planned {when(lesson)}</span>}
             {ready && <span className="rd-ink font-semibold">{p?.read ? "Done" : MASTERY_LABEL[m]}</span>}
             {ready && <span className="lg:hidden">Practice {sc.tried}/{sc.total}{sc.tried ? ` · ${sc.pct}%` : ""}</span>}

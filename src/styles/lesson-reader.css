@@ -153,3 +153,4 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .rd-h2 { font-family: var(--r-display); font-weight: 700; font-size: 1.15em; line-height: 1.3; }
 .vc-reader .les-big { border-radius: 18px; background: var(--r-card); border: 1px solid var(--r-line); border-top: 3px solid var(--r-accent); }
 .vc-reader .les-tenbar { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--r-accent) 12%, var(--r-card)); font-weight: 600; }
+.vc-reader .les-est { padding: 8px 12px; border-radius: 10px; background: var(--r-soft); font-size: 0.93em; }
