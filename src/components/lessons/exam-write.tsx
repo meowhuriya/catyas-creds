@@ -123,7 +123,14 @@ function withLeads(body: string, q: TutorQ) {
 /** A proper lesson for one slip question: the idea, then the content part by part with a small test after each, then the big question. */
 function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QState) => QState) => void }) {
   const story = !!q.lesson?.length;
-  const pieces = React.useMemo(() => q.lesson?.length ? q.lesson : piecesOf(q.answer), [q]);
+  const pieces = React.useMemo(() => {
+    const main = q.lesson?.length ? q.lesson : piecesOf(q.answer);
+    const extra = q.extLesson?.length
+      ? q.extLesson.map((p) => ({ h: `For 10 marks · ${p.h}`, body: p.body }))
+      : q.ext ? piecesOf(q.ext).map((p) => ({ h: `For 10 marks · ${p.h || "extra points"}`, body: p.body })) : [];
+    return [...main, ...extra];
+  }, [q]);
+  const firstExtra = q.lesson?.length ? q.lesson.length : piecesOf(q.answer).length;
   const checks = React.useMemo(() => pieces.map((p) => buildSectionChecks(p.body, p.h).filter((c) => !/(^|\s)T:/.test(c.answer) && !c.prompt.startsWith("_____"))), [pieces]);
   const [showAns, setShowAns] = React.useState(false);
   const done = (i: number) => checks[i].length ? checks[i].every((_, j) => st.m[`${i}-${j}`]) : !!st.m[`${i}-ok`];
@@ -148,8 +155,9 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
       )}
       {pieces.slice(0, Math.min(open + 1, pieces.length)).map((p, i) => (
         <div key={i} className="space-y-3">
+          {q.ext && i === firstExtra && <p className="les-tenbar">Extra for a 10-mark essay: learn these too, so a full-question LAQ doesn&apos;t catch you out.</p>}
           <p className="rd-h2"><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
-          <AnswerView text={story ? p.body : withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
+          <AnswerView text={story || i >= firstExtra ? p.body : withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
           {checks[i].length > 0
             ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`]]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />
             : !done(i) && <button type="button" className="rd-pill" onClick={() => mark(`${i}-ok`, "got")}>Got it, keep reading</button>}

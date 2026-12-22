@@ -18,6 +18,7 @@ export interface TutorQ {
   type: "theory" | "reaction" | "diagram" | "numerical" | "comparison";
   answer: string; ext: string | null;
   lesson?: { h: string; body: string }[];
+  extLesson?: { h: string; body: string }[];
   chunks: Chunk[]; hooks: string[]; markmap: [string, number][];
   order: { t: string; steps: string[] } | null;
   why: { q: string; a: string }[];
