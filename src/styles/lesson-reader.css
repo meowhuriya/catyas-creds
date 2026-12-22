@@ -218,3 +218,12 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .str-row-q { display: flex; justify-content: space-between; gap: 10px; text-align: left; width: 100%; }
 .vc-reader .str-model { border-left: 3px solid var(--u, var(--r-accent)); padding-left: 10px; }
 .vc-reader .str-score { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 14px; border-radius: 12px; background: var(--r-card); border: 1px solid var(--r-line); }
+
+/* ===== Clean Chemistry lesson ===== */
+.vc-reader .les-qfold { border-radius: 18px; background: var(--r-card); border: 1px solid var(--r-line); border-left: 4px solid var(--u); padding: 16px 18px; }
+.vc-reader .les-qsum { cursor: pointer; list-style: none; display: grid; gap: 4px; }
+.vc-reader .les-qsum::-webkit-details-marker { display: none; }
+.vc-reader .les-qfold:not([open]) .les-qsum .rd-h { font-size: 1.1em; }
+.vc-reader .big-step { display: grid; gap: 12px; padding-top: 14px; border-top: 1px dashed var(--r-line); }
+.vc-reader .big-step-h { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.08em; }
+.vc-reader .big-step-h > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; background: var(--u, var(--r-accent)); color: #fff; font: 700 14px/1 "Inter", system-ui, sans-serif; }

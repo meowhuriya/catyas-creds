@@ -55,9 +55,10 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   const ready = lesson.ready !== false;
   const label = lesson.kind === "foundation" ? "Foundations" : `Lesson ${lesson.id.replace(/^\D+/, "")}`;
 
-  const outline: [string, string][] = ready
-    ? [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string], ["recall", "Quick recall"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ...(lessonExamQs(lesson.subject, lesson.unit, lesson.qbank).length ? [["exam", "Write it in the exam"] as [string, string]] : []), ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]]
-    : [["top", "Overview"]];
+  const clean = lesson.subject === "CH102BS" && lessonExamQs(lesson.subject, lesson.unit, lesson.qbank).length > 0;
+  const outline: [string, string][] = !ready ? [["top", "Overview"]] : clean
+    ? [["top", "Overview"], ["exam", "Your questions"], ["formulas", "Formula box"]]
+    : [["top", "Overview"], ...(lesson.recipe ? [["rules", "Rules & recipe"] as [string, string], ["recall", "Quick recall"] as [string, string]] : []), ["words", "Words you'll meet"], ...lesson.sections.map((s, i) => [`s${i}`, s.h] as [string, string]), ["example", "Worked example"], ...(lessonExamQs(lesson.subject, lesson.unit, lesson.qbank).length ? [["exam", "Write it in the exam"] as [string, string]] : []), ["mistakes", "Mistakes"], ["practice", "Practice"], ...(lesson.quick.length ? [["check", "Quick check"] as [string, string]] : []), ["formulas", "Formula box"]];
   const active = useActive(outline.map(([x]) => x));
   const text = prefs.wide ? "" : "max-w-[68ch]";
   const examQs = React.useMemo(() => lessonExamQs(lesson.subject, lesson.unit, lesson.qbank), [lesson]);
@@ -75,7 +76,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
   const gotChecks = allItems.filter((x) => x === "got").length;
   let streak = 0;
   for (let i = allItems.length - 1; i >= 0; i--) { if (!allItems[i]) continue; if (allItems[i] === "got") streak++; else break; }
-  const locked = lockOn && firstOpen >= 0;
+  const locked = !clean && lockOn && firstOpen >= 0;
   const checkStat = (
     <span className="tabular-nums">Checks {doneChecks}/{allItems.length}{doneChecks > 0 && <> · {gotChecks} right</>}{streak >= 2 && <> · streak {streak}</>}</span>
   );
@@ -95,13 +96,13 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
             <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
             <button onClick={() => setPrefs({ rail: false })} className="rd-pill px-2 py-1.5" title="Hide this panel" aria-label="Hide side panel"><PanelLeftClose className="h-4 w-4" /></button>
           </div>
-          {ready && (
+          {ready && !clean && (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between"><span className="rd-label">Practice</span><span className="tabular-nums">{sc.tried}/{sc.total}{sc.tried > 0 && <span className="rd-muted"> · {sc.pct}%</span>}</span></div>
               <div className="rd-track"><div style={{ width: `${(sc.tried / Math.max(1, sc.total)) * 100}%` }} /></div>
             </div>
           )}
-          {ready && (
+          {ready && !clean && (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between"><span className="rd-label">Test your knowledge</span>{checkStat}</div>
               <div className="rd-track"><div style={{ width: `${(doneChecks / Math.max(1, allItems.length)) * 100}%` }} /></div>
@@ -125,7 +126,7 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
           <div className="hidden items-center justify-between lg:flex">
             <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> All lessons</Link>
             <span className="flex items-center gap-3">
-              <span className="rd-muted text-[13px] tabular-nums">Practice {sc.tried}/{sc.total}</span>
+              {!clean && <span className="rd-muted text-[13px] tabular-nums">Practice {sc.tried}/{sc.total}</span>}
               <button onClick={() => setPrefs({ rail: true })} className="rd-pill" title="Show contents, progress and reading settings"><PanelLeftOpen className="h-4 w-4" /> Show panel</button>
             </span>
           </div>
@@ -144,9 +145,9 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
             <span>about {lesson.minutes} min</span>
             {when(lesson) && <span>Planned {when(lesson)}</span>}
             {ready && <span className="rd-ink font-semibold">{p?.read ? "Done" : MASTERY_LABEL[m]}</span>}
-            {ready && <span className="lg:hidden">Practice {sc.tried}/{sc.total}{sc.tried ? ` · ${sc.pct}%` : ""}</span>}
-            {ready && <span className="lg:hidden">{checkStat}</span>}
-            {ready && <button type="button" onClick={toggleLock} className="rd-pill lg:hidden !py-0.5 !text-[13px]">{lockOn ? "Focus lock: on" : "Focus lock: off"}</button>}
+            {ready && !clean && <span className="lg:hidden">Practice {sc.tried}/{sc.total}{sc.tried ? ` · ${sc.pct}%` : ""}</span>}
+            {ready && !clean && <span className="lg:hidden">{checkStat}</span>}
+            {ready && !clean && <button type="button" onClick={toggleLock} className="rd-pill lg:hidden !py-0.5 !text-[13px]">{lockOn ? "Focus lock: on" : "Focus lock: off"}</button>}
           </p>
         </div>
 
@@ -154,6 +155,8 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
           <div className="rd-soft p-6">This lesson is being written. It will be here before its planned time{when(lesson) ? ` (${when(lesson)})` : ""}. It covers {lesson.qbank.join(", ") || "the basics of this unit"}.</div>
         ) : (
           <>
+            {clean && <p className={cn("rd-soft px-4 py-3 text-[0.95em]", text)}>Each question below is a full lesson: learn it part by part with small tests, then plan, write and check the big answer. Open one at a time.</p>}
+            {!clean && <>
             <section className={cn("les-outcomes p-5 sm:p-6", text)}>
               <p className="rd-label mb-2">By the end you can</p>
               <ul className="space-y-1.5">{lesson.outcomes.map((o, i) => <li key={i} className="flex gap-2.5"><Check className="rd-accent mt-[0.35em] h-4 w-4 flex-none" /><span><Inline text={o} /></span></li>)}</ul>
@@ -213,16 +216,18 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
                 <button type="button" className="rd-pill mt-2" onClick={toggleLock}>Turn focus lock off</button>
               </div>
             )}
+            </>}
             {!locked && <>
-            <section id="example" className={cn("les-example scroll-mt-28 space-y-4 p-5 sm:p-7", text)}>
+            {!clean && <section id="example" className={cn("les-example scroll-mt-28 space-y-4 p-5 sm:p-7", text)}>
               <p className="rd-label">Worked example</p>
               <div className="font-semibold"><Rich text={lesson.example.q} /></div>
               <Steps steps={lesson.example.steps} />
               <p className="rd-answer"><Inline text={lesson.example.answer} /></p>
-            </section>
+            </section>}
 
             <ExamWrite qs={examQs} className={text} />
 
+            {!clean && <>
             <section id="mistakes" className={cn("les-mistakes scroll-mt-28 space-y-3 p-5 sm:p-6", text)}>
               <p role="heading" aria-level={2} className="rd-h">Mistakes that cost marks</p>
               <ul className="space-y-2">{lesson.mistakes.map((x, i) => <li key={i} className="flex gap-2.5"><X className="rd-bad mt-[0.3em] h-4 w-4 flex-none" /><span><Inline text={x} /></span></li>)}</ul>
@@ -272,6 +277,8 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
                 </div>
               </section>
             )}
+
+            </>}
 
             <section id="formulas" className="les-formula scroll-mt-28 space-y-1 p-5 sm:p-7">
               <p className="rd-label mb-2">Formula box · also in your flashcards</p>

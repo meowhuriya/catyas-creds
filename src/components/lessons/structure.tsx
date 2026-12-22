@@ -93,7 +93,7 @@ function sectionsOf(text: string) {
   }
   return out.filter((x) => x.lines.length);
 }
-export function SectionChecklist({ q, marks, onMark }: { q: TutorQ; marks: Record<string, "got" | "miss" | "part" | undefined>; onMark: (k: string, m: "got" | "miss" | "part") => void }) {
+export function SectionChecklist({ q, marks, onMark, onScore }: { q: TutorQ; marks: Record<string, "got" | "miss" | "part" | undefined>; onMark: (k: string, m: "got" | "miss" | "part") => void; onScore?: (outOf10: number) => void }) {
   const secs: Sec[] = React.useMemo(() => {
     const main = sectionsOf(q.answer); const ext = q.ext ? sectionsOf(q.ext) : [];
     const w5 = q.marks / Math.max(1, main.length);
@@ -106,7 +106,17 @@ export function SectionChecklist({ q, marks, onMark }: { q: TutorQ; marks: Recor
   const n5 = secs.filter((s) => !s.ten).length, d5 = secs.filter((s, i) => !s.ten && marks[`sec-${i}`]).length;
   const fmt = (x: number) => (Math.round(x * 2) / 2).toString();
   void fmt;
-  const set = (i: number, m: "got" | "miss" | "part") => { onMark(`sec-${i}`, m); if (m !== "got") markQuiz(q.id, `sec:${i}`, `Section: ${secs[i].title}`, "head", m === "part" ? "miss" : "miss"); };
+  const set = (i: number, m: "got" | "miss" | "part") => {
+    onMark(`sec-${i}`, m);
+    if (m !== "got") markQuiz(q.id, `sec:${i}`, `Section: ${secs[i].title}`, "head", "miss");
+    // once every 5-mark section is marked, grade the question (counts in the Q-bank and tracker)
+    const next = { ...marks, [`sec-${i}`]: m };
+    const main = secs.map((x, j) => ({ x, j })).filter(({ x }) => !x.ten);
+    if (onScore && main.every(({ j }) => next[`sec-${j}`])) {
+      const got = main.reduce((a, { x, j }) => a + (next[`sec-${j}`] === "got" ? x.w : next[`sec-${j}`] === "part" ? x.w / 2 : 0), 0);
+      onScore(Math.round((got / q.marks) * 10));
+    }
+  };
   return (
     <div className="space-y-2">
       <p className="rd-label">Check yourself, section by section. Tap a row to see what it should say.</p>

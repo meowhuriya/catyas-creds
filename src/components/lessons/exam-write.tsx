@@ -8,6 +8,7 @@ import { MarkMap } from "@/components/tutor/stages";
 import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
 import { AnswerFrame } from "@/components/lessons/answer-frame";
 import { SectionChecklist, SkeletonDrill, TypeBadge } from "@/components/lessons/structure";
+import { LESSONS, recordAttempt } from "@/lib/lessons/store";
 import { RubricItem, TQS, TutorQ, markLabel, markQuiz, qLabel, useTutor } from "@/lib/tutor/store";
 
 /** Tutor questions this lesson prepares (Chemistry lessons map "SAQ 1" / "LAQ 3" in a unit to the slip). */
@@ -92,6 +93,16 @@ function piecesOf(text: string): { h: string; body: string }[] {
   return out.filter((p) => p.lines.length).map((p) => ({ h: p.h, body: p.lines.join("\n") }));
 }
 
+/** Count a self-checked big answer as an attempt on the lesson's practice item, so the Q-bank and tracker update. */
+function gradeInQbank(q: TutorQ, score: number) {
+  const qno = `${q.kind === "saq" ? "SAQ" : "LAQ"} ${q.no}`;
+  for (const l of LESSONS) {
+    if (l.subject !== "CH102BS" || l.unit !== q.unit) continue;
+    const p = l.practice.find((x) => x.qno === qno && (x.rung === "saq" || x.rung === "exam"));
+    if (p) { recordAttempt(l.id, p, score); return; }
+  }
+}
+
 type QState = { m: Record<string, "got" | "miss" | "part">; big?: boolean };
 const STATE_KEY = "vc_examwrite_v3";
 function useQState() {
@@ -142,7 +153,6 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
   const figs = figsOf(q);
   return (
     <div className="space-y-6">
-      <TypeBadge q={q} />
       <ol className="les-map" aria-label="Lesson map">
         {pieces.map((p, i) => (
           <li key={i} className={cn("les-map-chip", i < open && "is-done", i === open && "is-now", i >= firstExtra && "is-ten")}>
@@ -177,27 +187,39 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
       {open < pieces.length && <p className="les-lockbox">Answer the test above to keep reading.</p>}
 
       {open >= pieces.length && (
-        <div className="les-big space-y-4 p-5">
-          <p className="rd-label">Now the big question · {q.marks} marks</p>
-          <p className="text-[1.1em] font-semibold"><TI text={q.q} noBlur /></p>
-          <p className="rd-muted">Scroll up so the lesson is out of sight. Write the whole answer on paper by yourself{figs.length ? ", with the diagram" : ""}. About {q.kind === "saq" ? "1 minute" : "4 minutes"}.</p>
-          <SkeletonDrill q={q} done={st.m["drill"] === "got"} onDone={() => mark("drill", "got")} />
-          <MarkMap q={q} />
-          <AnswerFrame q={q} />
-          {eqs.length > 0 && (
-            <div className="space-y-2">
-              <p className="rd-label">The reactions in this answer · write each one</p>
-              <ol className="grid gap-2">{eqs.map((it, i) => <StepRow key={it.id} q={q} it={it} n={i + 1} />)}</ol>
+        <div className="les-big space-y-5 p-5">
+          <div>
+            <p className="rd-label">Now the big question · {q.marks} marks{q.ext ? " (or 10 as an essay)" : ""}</p>
+            <p className="mt-1 text-[1.1em] font-semibold"><TI text={q.q} noBlur /></p>
+          </div>
+
+          <div className="big-step">
+            <p className="big-step-h"><span>1</span>Plan the skeleton</p>
+            <SkeletonDrill q={q} done={st.m["drill"] === "got"} onDone={() => mark("drill", "got")} />
+            {st.m["drill"] === "got" && <TypeBadge q={q} />}
+          </div>
+
+          <div className="big-step">
+            <p className="big-step-h"><span>2</span>Write it on paper</p>
+            <p className="rd-muted">Scroll the lesson out of sight. Write the whole answer by yourself{figs.length ? ", with the diagram" : ""}, about {q.kind === "saq" ? "1–2 minutes" : "4–5 minutes"}. Use the mark map so no part is missed.</p>
+            <MarkMap q={q} />
+            <AnswerFrame q={q} />
+            {!showAns && <button type="button" className="rd-primary" onClick={() => setShowAns(true)}>I&apos;ve written it. Check myself</button>}
+          </div>
+
+          {showAns && (
+            <div className="big-step">
+              <p className="big-step-h"><span>3</span>Check yourself</p>
+              {eqs.length > 0 && (
+                <details className="les-rung" open>
+                  <summary className="font-semibold">The reactions: did you write each one right?</summary>
+                  <ol className="mt-2 grid gap-2">{eqs.map((it, i) => <StepRow key={it.id} q={q} it={it} n={i + 1} />)}</ol>
+                </details>
+              )}
+              <SectionChecklist q={q} marks={st.m as Record<string, "got" | "miss" | "part" | undefined>} onMark={(k, m) => mark(k, m)} onScore={(sc) => gradeInQbank(q, sc)} />
+              <details className="les-rung"><summary className="font-semibold">See the whole model answer</summary><div className="mt-2 space-y-3"><AnswerView text={q.answer} labels={q.labels} onLabel={(f, l, g) => markLabel(q.id, f, l, g ? "got" : "miss")} />{q.ext && <><p className="rd-label">For 10 marks, also</p><AnswerView text={q.ext} labels={q.labels} /></>}</div></details>
             </div>
           )}
-          {!showAns
-            ? <button type="button" className="rd-primary" onClick={() => setShowAns(true)}>I&apos;ve written it. Check my answer</button>
-            : (
-              <div className="space-y-3">
-                <SectionChecklist q={q} marks={st.m as Record<string, "got" | "miss" | "part" | undefined>} onMark={(k, m) => mark(k, m)} />
-                <details className="les-rung"><summary className="font-semibold">See the whole model answer</summary><div className="mt-2 space-y-3"><AnswerView text={q.answer} labels={q.labels} onLabel={(f, l, g) => markLabel(q.id, f, l, g ? "got" : "miss")} />{q.ext && <><p className="rd-label">For 10 marks, also</p><AnswerView text={q.ext} labels={q.labels} /></>}</div></details>
-              </div>
-            )}
         </div>
       )}
     </div>
@@ -208,17 +230,21 @@ export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string 
   useTutor();
   const [st, update] = useQState();
   if (!qs.length) return null;
+  const finished = (id: string) => Object.keys(st[id]?.m ?? {}).some((k) => k.startsWith("sec-"));
+  const firstOpen = qs.findIndex((q) => !finished(q.id));
   return (
-    <section id="exam" className={cn("scroll-mt-28 space-y-10", className)}>
-      {qs.map((q) => (
-        <div key={q.id} className="les-q space-y-5" data-unit={q.unit}>
-          <div>
-            <p className="rd-label">Slip question · {qLabel(q)}{q.est ? ` · about ${q.est.learn + q.est.ten} min` : ""}</p>
-            <p role="heading" aria-level={2} className="rd-h">{q.chunks[0]?.t ? q.chunks[0].t.replace(/^What /, "").replace(/^\w/, (c) => c.toUpperCase()) : "Learn it"}</p>
+    <section id="exam" className={cn("scroll-mt-28 space-y-4", className)}>
+      {qs.map((q, i) => (
+        <details key={q.id} className="les-q les-qfold" data-unit={q.unit} open={qs.length === 1 || i === (firstOpen < 0 ? 0 : firstOpen)}>
+          <summary className="les-qsum">
+            <span className="rd-label">{qLabel(q)} · {q.marks} marks{q.est ? ` · about ${q.est.learn + q.est.ten} min` : ""}{finished(q.id) ? " · ✓ checked" : ""}</span>
+            <span className="rd-h block"><TI text={q.q} noBlur /></span>
+          </summary>
+          <div className="mt-4 space-y-5">
+            {q.est && <p className="les-est">⏱ About {q.est.learn} min for the {q.marks}-mark answer{q.est.ten ? ` + ${q.est.ten} min for the 10-mark part` : ""}.</p>}
+            <QLesson q={q} st={st[q.id] ?? { m: {} }} update={(f) => update(q.id, f)} />
           </div>
-          {q.est && <p className="les-est">⏱ About {q.est.learn + q.est.ten} min: {q.est.learn} min to learn and write the {q.marks}-mark answer{q.est.ten ? `, ${q.est.ten} min for the 10-mark extra` : ""}. Start a timer and see if you beat it.</p>}
-          <QLesson q={q} st={st[q.id] ?? { m: {} }} update={(f) => update(q.id, f)} />
-        </div>
+        </details>
       ))}
     </section>
   );

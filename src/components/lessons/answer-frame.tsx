@@ -94,8 +94,8 @@ export function AnswerFrame({ q }: { q: TutorQ }) {
     ? [...main, ...extra, { kind: "close", title: "Conclusion: 1–2 lines that answer the question directly", starter: "Hence, …  /  Thus, …", model: [] }]
     : main;
   return (
-    <details className="frm" open>
-      <summary className="frm-sum">📝 How to frame this answer {can10 ? "(5 or 10 marks)" : `(${q.marks} marks)`}</summary>
+    <details className="frm">
+      <summary className="frm-sum">📝 Stuck on how to phrase it? How to frame this answer {can10 ? "(5 or 10 marks)" : `(${q.marks} marks)`}</summary>
       <div className="mt-3 space-y-4">
         {can10 && (
           <div className="rd-seg" role="tablist" aria-label="Answer size">
