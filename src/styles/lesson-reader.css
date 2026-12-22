@@ -183,3 +183,16 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .tu-tip { background: color-mix(in srgb, #f2c230 16%, var(--r-card)); }
 .vc-reader .tu-happen-ic { flex: none; line-height: 1.6; }
 .vc-reader .les-q .lesson-table th { background: color-mix(in srgb, var(--u) 12%, var(--r-card)); }
+
+/* ===== Answer framing ===== */
+.vc-reader .frm { border-radius: 16px; background: var(--r-card); border: 1px solid var(--r-line); padding: 12px 16px; }
+.vc-reader .frm-sum { cursor: pointer; font-weight: 700; }
+.vc-reader .frm-rules { border-radius: 12px; padding: 10px 14px; background: color-mix(in srgb, #f2c230 14%, var(--r-card)); }
+.vc-reader .frm-rules ul { margin: 6px 0 0; padding-left: 1.2em; list-style: disc; }
+.vc-reader .frm-part { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--r-soft); }
+.vc-reader .frm-part.is-head { background: color-mix(in srgb, var(--u, var(--r-accent)) 9%, var(--r-card)); }
+.vc-reader .frm-part.is-eq { background: color-mix(in srgb, var(--u, var(--r-accent)) 6%, var(--r-card)); }
+.vc-reader .frm-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--u, var(--r-accent)); color: #fff; font-size: 12px; font-family: "Inter", system-ui, sans-serif; }
+.vc-reader .frm-starter { color: var(--r-muted); font-size: 0.95em; }
+.vc-reader .frm-model { border-left: 3px solid var(--u, var(--r-accent)); padding-left: 10px; font-size: 0.95em; }
+.vc-reader .frm-divider { list-style: none; font-weight: 700; padding: 6px 2px; color: var(--u, var(--r-accent)); }

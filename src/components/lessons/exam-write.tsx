@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { AnswerView, Figure, TI } from "@/components/tutor/answer";
 import { MarkMap } from "@/components/tutor/stages";
 import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
+import { AnswerFrame } from "@/components/lessons/answer-frame";
 import { RubricItem, TQS, TutorQ, markLabel, markQuiz, qLabel, useTutor } from "@/lib/tutor/store";
 
 /** Tutor questions this lesson prepares (Chemistry lessons map "SAQ 1" / "LAQ 3" in a unit to the slip). */
@@ -179,6 +180,7 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
           <p className="text-[1.1em] font-semibold"><TI text={q.q} noBlur /></p>
           <p className="rd-muted">Scroll up so the lesson is out of sight. Write the whole answer on paper by yourself{figs.length ? ", with the diagram" : ""}. About {q.kind === "saq" ? "1 minute" : "4 minutes"}.</p>
           <MarkMap q={q} />
+          <AnswerFrame q={q} />
           {eqs.length > 0 && (
             <div className="space-y-2">
               <p className="rd-label">The reactions in this answer · write each one</p>
