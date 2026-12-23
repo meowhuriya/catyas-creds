@@ -5,14 +5,16 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AnswerView, Figure, TI } from "@/components/tutor/answer";
 import { MarkMap } from "@/components/tutor/stages";
-import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
+import { SectionCheck, buildSectionChecks, cleanChecks } from "@/components/lessons/section-check";
 import { AnswerFrame } from "@/components/lessons/answer-frame";
 import { SectionChecklist, SkeletonDrill, TypeBadge } from "@/components/lessons/structure";
-import { LESSONS, recordAttempt } from "@/lib/lessons/store";
+import { LESSONS, recordAttempt, recordRecall } from "@/lib/lessons/store";
+import { edcLabel, edcQ } from "@/lib/tutor/edc";
 import { RubricItem, TQS, TutorQ, markLabel, markQuiz, qLabel, useTutor } from "@/lib/tutor/store";
 
 /** Tutor questions this lesson prepares (Chemistry lessons map "SAQ 1" / "LAQ 3" in a unit to the slip). */
 export function lessonExamQs(subject: string, unit: number, qbank: string[]): TutorQ[] {
+  if (subject === "EC104ES") return qbank.map((x) => edcQ(unit, x)).filter(Boolean) as TutorQ[];
   if (subject !== "CH102BS") return [];
   return qbank.map((x) => { const [k, n] = x.split(" "); return TQS.find((q) => q.id === `ch-${k === "SAQ" ? "s" : "l"}${unit}-${n}`); }).filter(Boolean) as TutorQ[];
 }
@@ -95,6 +97,15 @@ function piecesOf(text: string): { h: string; body: string }[] {
 
 /** Count a self-checked big answer as an attempt on the lesson's practice item, so the Q-bank and tracker update. */
 function gradeInQbank(q: TutorQ, score: number) {
+  if (q.id.startsWith("edc-")) {
+    const label = edcLabel(q);
+    const l = LESSONS.find((x) => x.subject === "EC104ES" && x.unit === q.unit && x.qbank.includes(label));
+    if (!l) return;
+    recordRecall(l.id, q.id, score);
+    const p = l.practice.find((x) => x.qno === label);
+    if (p) recordAttempt(l.id, p, score);
+    return;
+  }
   const qno = `${q.kind === "saq" ? "SAQ" : "LAQ"} ${q.no}`;
   for (const l of LESSONS) {
     if (l.subject !== "CH102BS" || l.unit !== q.unit) continue;
@@ -114,6 +125,11 @@ function useQState() {
     return n;
   });
   return [st, update] as const;
+}
+
+/** Bold terms in an answer piece: the words examiners look for. */
+function keywordsOf(body: string) {
+  return Array.from(new Set([...body.matchAll(/\*\*([^*]{2,40})\*\*/g)].map((m) => m[1].replace(/:$/, "")).filter((t) => !/^(Circuit|Operation|Types|Working|Advantages|Disadvantages|Construction)$/i.test(t)))).slice(0, 8);
 }
 
 /** "Calgon dissolves in the boiler water. What does it break into?" → "Calgon dissolves in the boiler water." */
@@ -144,7 +160,7 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
     return [...main, ...extra];
   }, [q]);
   const firstExtra = q.lesson?.length ? q.lesson.length : piecesOf(q.answer).length;
-  const checks = React.useMemo(() => pieces.map((p) => buildSectionChecks(p.body, p.h).filter((c) => !/(^|\s)T:/.test(c.answer) && !c.prompt.startsWith("_____"))), [pieces]);
+  const checks = React.useMemo(() => pieces.map((p) => { const cs = buildSectionChecks(p.body, p.h).filter((c) => !/(^|\s)T:/.test(c.answer) && !c.prompt.startsWith("_____")); return q.id.startsWith("edc-") ? cleanChecks(cs) : cs; }), [pieces, q.id]);
   const [showAns, setShowAns] = React.useState(false);
   const done = (i: number) => checks[i].length ? checks[i].every((_, j) => st.m[`${i}-${j}`]) : !!st.m[`${i}-ok`];
   const open = (() => { let i = 0; while (i < pieces.length && done(i)) i++; return i; })();
@@ -178,6 +194,8 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
         <div key={i} className="space-y-3">
           {q.ext && i === firstExtra && <p className="les-tenbar">Extra for a 10-mark essay: learn these too, so a full-question LAQ doesn&apos;t catch you out.</p>}
           <p className="rd-h2 les-sech"><span className={cn("les-secno", i >= firstExtra && "is-ten")}>{i + 1}</span><TI text={p.h ? p.h.replace(/^\d+\.\s*/, "") : i === 0 ? "What it is" : "More on this"} noBlur /></p>
+          {q.notes?.[p.h] && <p className="les-note"><b>In the exam:</b> <TI text={q.notes[p.h]} noBlur /></p>}
+          {q.notes && keywordsOf(p.body).length > 0 && <p className="les-keys"><span className="rd-label">Keywords</span>{keywordsOf(p.body).map((k) => <span key={k} className="les-key"><TI text={k} noBlur /></span>)}</p>}
           <AnswerView text={story || i >= firstExtra ? p.body : withLeads(p.h ? p.body.replace(new RegExp("^\\*\\*" + p.h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":\\*\\*\\s*"), "") : p.body, q)} labels={q.labels} />
           {checks[i].length > 0
             ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, st.m[`${i}-${j}`] as "got" | "miss" | undefined]))} onMark={(j, m) => mark(`${i}-${j}`, m)} />

@@ -27,6 +27,8 @@ export interface TutorQ {
   rubric: RubricItem[]; extRubric: RubricItem[]; clozes: Cloze[];
   num?: { steps: [string, string][]; variants: NumVariant[] };
   figs: string[]; ready: boolean;
+  /** per answer section (heading or bold label, "" = opening): why the part is there */
+  notes?: Record<string, string>;
 }
 interface TutorFile { subject: string; name: string; exam: string; units: Record<string, string>; questions: TutorQ[] }
 const FILE = raw as unknown as TutorFile;

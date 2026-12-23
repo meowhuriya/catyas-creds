@@ -6,7 +6,7 @@ import { AnswerView, TI } from "@/components/tutor/answer";
 import { markQuiz, type TutorQ } from "@/lib/tutor/store";
 
 /* ---------- Answer types and their skeletons ---------- */
-export type QType = "process" | "device" | "technique" | "material" | "compare" | "factors" | "numerical" | "define";
+export type QType = "process" | "device" | "technique" | "material" | "compare" | "factors" | "numerical" | "define" | "edevice" | "ederive" | "ebias" | "echar";
 
 export const TYPES: Record<QType, { name: string; spot: string; five: string[]; hook: string }> = {
   process:   { name: "Process / method", spot: "explain the process, technique, mechanism, steps", five: ["Definition", "Principle", "Steps (numbered)", "Reactions", "Diagram", "Advantages"], hook: "Do Proper Steps, Reactions, Draw, Advantages" },
@@ -16,6 +16,10 @@ export const TYPES: Record<QType, { name: string; spot: string; five: string[]; 
   compare:   { name: "Compare / classify", spot: "differentiate, compare, classify", five: ["One line on each", "Table (4–5 rows)", "Examples", "Verdict"], hook: "Line, table, examples" },
   factors:   { name: "Factors / reasons / why", spot: "factors affecting, why does, justify, analyse", five: ["One-line answer", "Each factor/reason as a heading", "Example for each", "Final line"], hook: "Answer first, then each reason with an example" },
   numerical: { name: "Numerical", spot: "numbers are given", five: ["Given", "Formula", "Substitute", "Solve line by line", "Boxed answer + units", "What it means"], hook: "Given, Formula, Put, Solve, Box" },
+  edevice:   { name: "Device: construction and working", spot: "explain the construction / structure and working, with neat diagrams", five: ["Definition", "Construction / structure", "Diagram + symbol", "Working (step by step)", "Characteristics", "Applications"], hook: "Say what it is, build it, draw it, run it, graph it, use it" },
+  ederive:   { name: "Derivation", spot: "derive expressions for…", five: ["Output waveform / circuit", "Quantity 1: integral → boxed result", "Quantity 2: integral → boxed result", "Quantity 3: formula → boxed result", "Values to remember"], hook: "Write what you start from, one step per line, box each result" },
+  ebias:     { name: "Bias circuit", spot: "explain the … bias method, with circuit and analysis", five: ["Circuit (drawn)", "KVL analysis", "Stability factor S", "Advantages / why it's stable", "Disadvantages or comparison"], hook: "Draw, KVL, S, then say why it's good or bad" },
+  echar:     { name: "Characteristics", spot: "draw and explain input and output characteristics", five: ["Configuration + circuit", "Input characteristics (graph)", "Output characteristics (graph)", "Regions / resistances", "Use"], hook: "Circuit, input graph, output graph, regions" },
   define:    { name: "Define + explain", spot: "define, state, what is", five: ["Definition", "Explanation / terms", "Significance or example"], hook: "Say it, explain it, why it matters" },
 };
 export const BEA = [
@@ -25,6 +29,11 @@ export const BEA = [
 ];
 
 const TYPE_OF: Record<string, QType> = {
+  "edc-l1-1": "echar", "edc-l1-2": "edevice", "edc-l1-3": "compare", "edc-l1-4": "ederive", "edc-l1-5": "factors", "edc-l1-6": "ederive", "edc-l1-7": "edevice", "edc-l1-8": "edevice",
+  "edc-l2-1": "edevice", "edc-l2-2": "echar", "edc-l2-3": "echar", "edc-l2-4": "compare", "edc-l2-5": "echar", "edc-l2-6": "edevice", "edc-l2-7": "ederive", "edc-l2-8": "edevice",
+  "edc-l3-1": "factors", "edc-l3-2": "define", "edc-l3-3": "ebias", "edc-l3-4": "ebias", "edc-l3-5": "ebias", "edc-l3-6": "define", "edc-l3-7": "ederive", "edc-l3-8": "ebias",
+  "edc-l4-1": "echar", "edc-l4-2": "edevice", "edc-l4-3": "edevice", "edc-l4-4": "edevice", "edc-l4-5": "edevice", "edc-l4-6": "edevice", "edc-l4-7": "edevice",
+  "edc-l5-1": "edevice", "edc-l5-2": "edevice", "edc-l5-3": "compare", "edc-l5-4": "edevice", "edc-l5-5": "compare", "edc-l5-6": "edevice", "edc-l5-7": "edevice", "edc-l5-8": "edevice",
   "ch-s1-1": "factors", "ch-s1-2": "define", "ch-l1-1": "process", "ch-l1-2": "process", "ch-l1-3": "numerical", "ch-l1-4": "process", "ch-l1-5": "process", "ch-l1-6": "factors",
   "ch-s2-2": "factors", "ch-s2-3": "define", "ch-l2-1": "numerical", "ch-l2-2": "factors", "ch-l2-3": "device", "ch-l2-4": "compare", "ch-l2-5": "device",
   "ch-s3-1": "compare", "ch-s3-2": "compare", "ch-l3-1": "device", "ch-l3-2": "device", "ch-l3-3": "process", "ch-l3-4": "process", "ch-l3-5": "material",
@@ -37,7 +46,7 @@ export const typeOf = (q: TutorQ): QType => TYPE_OF[q.id] ?? (q.kind === "saq" ?
 export function TypeBadge({ q }: { q: TutorQ }) {
   const t = TYPES[typeOf(q)];
   const [ten, setTen] = React.useState(false);
-  const can10 = q.kind === "laq";
+  const can10 = q.kind === "laq" && !!q.ext;
   return (
     <div className="str-box space-y-2">
       <p className="flex flex-wrap items-center gap-2">

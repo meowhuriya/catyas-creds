@@ -63,10 +63,10 @@ export function Figure({ files, cap, labels, onLabel }: { files: string[]; cap: 
       <div className={cn("tu-fig-imgs", files.length > 1 && "is-pair")}>
         {files.map((f) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={f} src={FIG_BASE + f} alt={cap} loading="lazy" />
+          <img key={f} src={f.startsWith("/") ? f : FIG_BASE + f} alt={cap} loading="lazy" />
         ))}
       </div>
-      <figcaption className="rd-muted">{cap}</figcaption>
+      <figcaption className="rd-muted"><TI text={cap} noBlur /></figcaption>
       {labels && labels.length > 0 && (
         <div className="tu-labels">
           <p className="rd-label">Must-draw labels</p>

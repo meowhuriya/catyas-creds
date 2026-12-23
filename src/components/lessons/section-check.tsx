@@ -31,6 +31,19 @@ export function matches(given: string, answer: string) {
 }
 
 const NUM = /(\d[\d.,]*(?:\s?[–-]\s?\d[\d.,]*)?\s?(?:ppm|°C|˚C|kcal\/kg|kJ\/kg|nm|mV|V|atm|%|hours|mA|kΩ|Ω|Hz|microns))/;
+/** Drops checks that blank part of an equation or table, and repeats of the same sentence. */
+export function cleanChecks(cs: CheckItem[]): CheckItem[] {
+  const seen = new Set<string>();
+  return cs.filter((c) => {
+    const p = c.prompt.trim();
+    if (/(^|\s)T:/.test(c.answer) || p.startsWith("_____") || p.startsWith("= ") || p.startsWith("! ") || p.includes("FIG:") || /_____[_{^]|[_^]\{[^}]*_____/.test(p)) return false;
+    const k = p.replace(/_____/g, "").replace(/\s+/g, " ");
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 export function buildSectionChecks(body: string, heading: string): CheckItem[] {
   const out: CheckItem[] = [];
   const text = body.replace(/```[\s\S]*?```/g, "\n");

@@ -12,6 +12,7 @@ import { ReaderRoot, ReaderSettings, useReader } from "@/components/lessons/read
 import { LESSONS, Lesson, MASTERY_LABEL, Practice, RUNG_LABEL, UNIT_NAMES, answerQuick, clearSectionChecks, lessonById, lessonScore, markOpened, markRead, markSectionCheck, mastery, useLessonStore } from "@/lib/lessons/store";
 import { SectionCheck, buildSectionChecks } from "@/components/lessons/section-check";
 import { ExamWrite, lessonExamQs } from "@/components/lessons/exam-write";
+import { EdcLessonView, isEdcCourse } from "@/components/lessons/edc-course";
 
 const RUNGS: Practice["rung"][] = ["warm", "build", "saq", "exam"];
 
@@ -22,7 +23,7 @@ export default function LessonPage() {
   if (!lesson) return <p className="p-6">Lesson not found. <Link href="/lessons" className="underline">All lessons</Link></p>;
   return (
     <ReaderRoot className="-mx-2 sm:mx-0">
-      <LessonBody lesson={lesson} />
+      {isEdcCourse(lesson) ? <EdcLessonView lesson={lesson} /> : <LessonBody lesson={lesson} />}
     </ReaderRoot>
   );
 }

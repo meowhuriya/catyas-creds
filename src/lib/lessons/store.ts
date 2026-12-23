@@ -39,7 +39,7 @@ export interface Lesson {
   qbank: string[];
   outcomes: string[];
   terms: [string, string][];
-  sections: { h: string; body: string }[];
+  sections: { h: string; body: string; stage?: LessonStage }[];
   example: { q: string; steps: Step[]; answer: string };
   mistakes: string[];
   practice: Practice[];
@@ -52,7 +52,13 @@ export interface Lesson {
   start?: string; // planned time (HH:MM)
   /** false while the lesson is still being written (only its plan is shown) */
   ready?: boolean;
+  /** EDC course (v2): place in the learning order, lessons to finish first, and what a foundation serves */
+  order?: number;
+  prereqs?: string[];
+  supports?: string[];
+  why?: string;
 }
+export type LessonStage = "foundation" | "concept" | "technical" | "visual" | "apps";
 export interface Attempt { score: number; tries: number; at: string; given?: string }
 export interface LessonProgress {
   opened?: string;
@@ -61,6 +67,8 @@ export interface LessonProgress {
   quick: Record<string, number>; // index -> chosen option
   /** "Test your knowledge" checks after each section: key `${section}-${item}` */
   sec?: Record<string, "got" | "miss">;
+  /** self-marked full-answer recalls per exam question: score out of 10 */
+  recall?: Record<string, { at: string; score: number }[]>;
 }
 export type LessonStore = Record<string, LessonProgress>;
 
@@ -110,6 +118,15 @@ export function answerQuick(id: string, i: number, choice: number) {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
   const p = all[id] ?? blank();
   all[id] = { ...p, quick: { ...p.quick, [i]: choice } };
+  writeKey(LESSONS_KEY, all);
+}
+
+/** Keeps every self-checked full answer, so recall and readiness can be tracked over days. */
+export function recordRecall(lessonId: string, qid: string, score: number) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  const p = all[lessonId] ?? blank();
+  const prev = p.recall?.[qid] ?? [];
+  all[lessonId] = { ...p, recall: { ...(p.recall ?? {}), [qid]: [...prev, { at: new Date().toISOString(), score }].slice(-20) } };
   writeKey(LESSONS_KEY, all);
 }
 

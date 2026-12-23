@@ -6,6 +6,7 @@ import { ArrowRight, ClipboardCheck, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PracticeCard, UNIT_COLOR, roman, when } from "@/components/lessons/practice";
 import { ReaderRoot, ReaderSettings } from "@/components/lessons/reader";
+import { EDC_LESSONS, EdcCourseMap } from "@/components/lessons/edc-course";
 import { LESSONS, LESSON_SUBJECTS, Lesson, MASTERY_LABEL, Practice, UNIT_NAMES, lessonScore, mastery, missedItems, nextLesson, unitTest, useLessonStore } from "@/lib/lessons/store";
 
 const SHORT: Record<string, string> = { MA101BS: "M&C", CH102BS: "Chemistry", EC104ES: "EDC", CS105ES: "PPS" };
@@ -103,6 +104,7 @@ function Index() {
         ))}
       </div>
 
+      {SUBJ.code === "EC104ES" && EDC_LESSONS.length > 0 ? <EdcCourseMap /> : (
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_250px]">
         <div className="min-w-0 space-y-8">
           {next && (
@@ -173,6 +175,7 @@ function Index() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
