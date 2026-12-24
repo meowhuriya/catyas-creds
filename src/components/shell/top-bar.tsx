@@ -135,6 +135,7 @@ export function TopBar({ onOpenCommand, sidebarHidden, onToggleSidebar }: TopBar
         named[seg] ??
         (prev === "notes" ? getSubject(decodeURIComponent(seg))?.title : undefined) ??
         (prev === "prep" ? "Exam plan" : undefined) ??
+        (prev === "lessons" ? "Lesson" : undefined) ??
         seg.charAt(0).toUpperCase() + seg.slice(1).replace("-", " ");
       items.push({
         label: formatted,

@@ -243,3 +243,9 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .les-key.is-done { color: var(--r-good); background: color-mix(in srgb, var(--r-good) 12%, transparent); }
 .vc-reader .les-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vc-reader .les-note { padding: 10px 14px; border-left: 3px solid var(--r-accent); background: color-mix(in srgb, var(--r-accent) 7%, transparent); border-radius: 0 10px 10px 0; }
+
+/* EDC stage bar (side panel) */
+.vc-reader .edc-stagebar { display: flex; gap: 4px; }
+.vc-reader .edc-stagebar span { flex: 1; height: 6px; border-radius: 99px; background: var(--r-line); }
+.vc-reader .edc-stagebar span.is-done { background: color-mix(in srgb, var(--r-accent) 45%, transparent); }
+.vc-reader .edc-stagebar span.is-now { background: var(--r-accent); }

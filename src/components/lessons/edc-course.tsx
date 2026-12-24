@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ReaderSettings, useReader } from "@/components/lessons/reader";
 import { cn } from "@/lib/utils";
 import { AnswerView, TI } from "@/components/tutor/answer";
 import { SectionCheck, buildSectionChecks, cleanChecks, type CheckItem } from "@/components/lessons/section-check";
@@ -71,13 +72,30 @@ function Meter({ label, v, note }: { label: string; v: number | null; note?: str
   );
 }
 
-function StageLadder({ stage, foundation }: { stage: number; foundation: boolean }) {
+function StageBar({ stage, foundation }: { stage: number; foundation: boolean }) {
   const steps = foundation ? [0, 1, 2, 3, 5, 6] : [0, 1, 2, 3, 4, 5, 6];
+  const at = Math.max(0, steps.indexOf(stage));
   return (
-    <ol className="edc-ladder" aria-label="Learning stage">
-      {steps.map((s) => <li key={s} className={cn(s < stage && "is-done", s === stage && "is-now")}>{foundation && s === 5 ? "Recall check" : EDC_STAGES[s]}</li>)}
-    </ol>
+    <div className="space-y-1.5">
+      <p className="flex items-baseline justify-between gap-2"><span className="rd-label">Stage</span><span className="rd-muted text-[12px] tabular-nums">{at + 1} of {steps.length}</span></p>
+      <p className="font-semibold">{foundation && stage === 5 ? "Recall check" : EDC_STAGES[stage]}</p>
+      <div className="edc-stagebar" aria-hidden>{steps.map((x, i) => <span key={x} className={cn(i < at && "is-done", i === at && "is-now")} />)}</div>
+    </div>
   );
+}
+
+function useActiveId(ids: string[]) {
+  const [on, setOn] = React.useState(ids[0]);
+  React.useEffect(() => {
+    const els = ids.map((x) => document.getElementById(x)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver((es) => {
+      const vis = es.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top);
+      if (vis[0]) setOn(vis[0].target.id);
+    }, { rootMargin: "-90px 0px -60% 0px" });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, [ids.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  return on;
 }
 
 const lessonNo = (l: Lesson) => EDC_LESSONS.indexOf(l) + 1;
@@ -86,6 +104,7 @@ const qName = (q: TutorQ) => `U${q.unit} ${q.kind === "saq" ? "SA" : "Essay"} ${
 /* ------------------------------------------------------------------ lesson page */
 export function EdcLessonView({ lesson }: { lesson: Lesson }) {
   const store = useLessonStore();
+  const [prefs, setPrefs] = useReader();
   const lp = store[lesson.id];
   const checks = React.useMemo(() => sectionChecks(lesson), [lesson]);
   const s = edcStatus(lesson, lp, checks);
@@ -99,6 +118,10 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
   const pre = (lesson.prereqs ?? []).map((id) => LESSONS.find((x) => x.id === id)).filter(Boolean) as Lesson[];
   const supports = (lesson.supports ?? []).map((x) => { const m = /^U(\d) (.+)$/.exec(x); return m ? edcQ(Number(m[1]), m[2]) : undefined; }).filter(Boolean) as TutorQ[];
 
+  const outline: [string, string][] = [["top", "Overview"], ...lesson.sections.slice(0, shown).map((x, i) => [`s${i}`, x.h] as [string, string]),
+    ...(s.firstOpen < 0 && lesson.quick.length ? [["check", "Knowledge check"] as [string, string]] : []), ...(s.qs.length ? [["exam", "In your exam"] as [string, string]] : []), ["where", "Where you are"]];
+  const active = useActiveId(outline.map(([x]) => x));
+  const col = prefs.wide ? "" : "max-w-[880px]";
   if (lesson.ready === false) return (
     <div className="mx-auto max-w-3xl space-y-4 px-5 py-10">
       <Link href="/lessons" className="rd-muted inline-flex items-center gap-1 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
@@ -107,16 +130,44 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
     </div>
   );
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-5 py-7 sm:px-8 sm:py-10">
-      <div className="space-y-3">
-        <Link href="/lessons" className="rd-muted inline-flex items-center gap-1 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
-        <p className="rd-accent text-[14px] font-semibold">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`} · Lesson {lessonNo(lesson)} of {EDC_LESSONS.length} · about {lesson.minutes} min</p>
-        <h1 className="rd-title text-[clamp(2rem,4.2vw,3rem)]">{lesson.title}</h1>
-        <p className="rd-muted text-[1.05em]"><TI text={lesson.promise} noBlur /></p>
-        <StageLadder stage={s.stage} foundation={foundation} />
-      </div>
+    <div className={cn("grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:gap-12 xl:px-12", prefs.rail && "lg:grid-cols-[260px_minmax(0,1fr)]")}>
+      <aside className={cn("hidden", prefs.rail && "lg:block")}>
+        <div className="sticky top-24 space-y-6 text-[14px]">
+          <div className="flex items-center justify-between">
+            <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
+            <button type="button" onClick={() => setPrefs({ rail: false })} className="rd-pill px-2 py-1.5" title="Hide this panel" aria-label="Hide side panel"><PanelLeftClose className="h-4 w-4" /></button>
+          </div>
+          <StageBar stage={s.stage} foundation={foundation} />
+          <div className="space-y-3">
+            <Meter label="Understanding" v={s.understanding} />
+            <Meter label="Recall" v={s.recall} />
+            {s.qs.length > 0 && <Meter label="Exam readiness" v={s.readiness} />}
+          </div>
+          <nav className="rd-outline max-h-[38vh] overflow-y-auto pr-1" aria-label="Contents">
+            {outline.map(([x, t]) => <a key={x} href={`#${x}`} className={cn(active === x && "is-on")}><TI text={t} noBlur /></a>)}
+          </nav>
+          <ReaderSettings />
+        </div>
+      </aside>
 
-      <section className="rd-card space-y-4 p-5">
+      <article className={cn("min-w-0 space-y-10", col)}>
+        {!prefs.rail && (
+          <div className="hidden items-center justify-between lg:flex">
+            <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
+            <button type="button" onClick={() => setPrefs({ rail: true })} className="rd-pill"><PanelLeftOpen className="h-4 w-4" /> Show panel</button>
+          </div>
+        )}
+        <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] lg:hidden"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
+
+        <header id="top" className="scroll-mt-28 space-y-3">
+          <p className="rd-accent text-[14px] font-semibold">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`} · Lesson {lessonNo(lesson)} of {EDC_LESSONS.length} · about {lesson.minutes} min</p>
+          <h1 className="rd-title text-[clamp(1.9rem,3.2vw,2.6rem)]">{lesson.title}</h1>
+          <p className="rd-muted text-[1.05em]"><TI text={lesson.promise} noBlur /></p>
+          <div className={cn("max-w-xs pt-1", prefs.rail && "lg:hidden")}><StageBar stage={s.stage} foundation={foundation} /></div>
+        </header>
+
+      <section className="rd-card grid gap-6 p-5 sm:p-6 md:grid-cols-2">
+        <div className="space-y-4">
         <div>
           <p className="rd-label">Before you start</p>
           {pre.length ? (
@@ -134,12 +185,13 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
             {supports.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{supports.map((q) => <span key={q.id} className="les-key" title={q.q}>{qName(q)}</span>)}</p>}
           </div>
         )}
+        </div>
         <div>
           <p className="rd-label">By the end you can</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[0.95em]">{lesson.outcomes.map((o, i) => <li key={i}><TI text={o} noBlur /></li>)}</ul>
         </div>
         {lesson.terms.length > 0 && (
-          <details>
+          <details className="md:col-span-2 border-t border-[var(--r-line)] pt-4">
             <summary className="cursor-pointer text-[0.95em] font-semibold">Words you&apos;ll meet ({lesson.terms.length})</summary>
             <dl className="mt-2 grid gap-1.5 text-[0.95em]">{lesson.terms.map(([t, d]) => <div key={t}><dt className="inline font-semibold"><TI text={t} noBlur />: </dt><dd className="inline"><TI text={d} noBlur /></dd></div>)}</dl>
           </details>
@@ -147,7 +199,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
       </section>
 
       {lesson.sections.slice(0, shown).map((sec, i) => (
-        <section key={i} className="space-y-3">
+        <section key={i} id={`s${i}`} className="scroll-mt-28 space-y-3">
           <p className="flex flex-wrap items-center gap-2"><span className="edc-stage">{STAGE_LABEL[sec.stage ?? "technical"]}</span><span className="rd-h2"><TI text={sec.h} noBlur /></span></p>
           <AnswerView text={sec.body} />
           {checks[i].length > 0
@@ -158,7 +210,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
       {s.firstOpen >= 0 && <p className="les-lockbox">Answer the test above to open the next part.</p>}
 
       {s.firstOpen < 0 && lesson.quick.length > 0 && (
-        <section className="rd-card space-y-4 p-5">
+        <section id="check" className="rd-card scroll-mt-28 space-y-4 p-5">
           <p className="rd-h2">Knowledge check</p>
           <p className="rd-muted text-[0.95em]">Answer without scrolling up.</p>
           {lesson.quick.map((qq, i) => { const ch = lp?.quick?.[i]; return (
@@ -173,7 +225,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
       )}
 
       {s.qs.length > 0 && (
-        <section className="space-y-4">
+        <section id="exam" className="scroll-mt-28 space-y-4">
           <div>
             <p className="rd-h2">In your exam</p>
             <p className="rd-muted mt-1 text-[0.95em]">{s.understood ? "Each question: learn the answer section by section, plan its skeleton, write it on paper by yourself, then check every section." : "Finish the lesson and the knowledge check first. These are the questions it prepares you for:"}</p>
@@ -188,7 +240,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
         </section>
       )}
 
-      <section className="rd-card space-y-4 p-5">
+      <section id="where" className="rd-card scroll-mt-28 space-y-4 p-5">
         <p className="rd-h2">Where you are</p>
         <div className="grid gap-4 sm:grid-cols-3">
           <Meter label="Understanding" v={s.understanding} note="Tests in the lesson + knowledge check" />
@@ -201,6 +253,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
           {next && <Link href={`/lessons/${next.id}`} className={s.understood ? "rd-primary" : "rd-pill"}>Next: {next.title} <ArrowRight className="h-4 w-4" /></Link>}
         </div>
       </section>
+      </article>
     </div>
   );
 }
