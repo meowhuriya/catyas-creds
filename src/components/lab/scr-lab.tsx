@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { PartInfo, Prim, Scene3D } from "@/components/lab/scene3d";
 import { Plot, range } from "@/components/lab/plot";
 
@@ -14,7 +14,7 @@ import { Plot, range } from "@/components/lab/plot";
 const RL = 1000, IH = 0.01, VRBO = -450, VON = 1;
 const vbo = (ig: number) => Math.max(20, 400 - 190 * Math.min(2, ig));
 
-export function ScrLab() {
+export function ScrLab({ cue }: { cue?: Cue } = {}) {
   const [vs, setVs] = React.useState(100);
   const [ig, setIg] = React.useState(0);
   const [on, setOn] = React.useState(false);
@@ -24,6 +24,7 @@ export function ScrLab() {
   const [t] = useClock(playing, slow);
   const dots = React.useRef<{ x: number; y: number; z: number }[]>([]); const last = React.useRef(0);
 
+  React.useEffect(() => { if (!cue) return; if (typeof cue.vs === "number") setVs(cue.vs); if (typeof cue.ig === "number") setIg(cue.ig); if (typeof cue.sel === "string") setSel(cue.sel); if (cue.off) setOn(false); }, [cue]);
   const igNow = pulse > 0 ? 2.5 : ig;
   React.useEffect(() => { if (pulse <= 0) return; const id = setTimeout(() => setPulse(0), 600); return () => clearTimeout(id); }, [pulse]);
 
@@ -104,6 +105,7 @@ export function ScrLab() {
         science={<ul><li>Reverse blocking: J1, J3 reverse; small leakage; avalanche at V<sub>RBO</sub>.</li><li>Forward blocking: J1, J3 forward, J2 reverse; small leakage until V<sub>BO</sub>.</li><li>Forward conduction: at V<sub>BO</sub> (or with gate trigger), J2 breaks down; voltage falls to about 1 V; current limited by the load.</li><li>Higher I<sub>G</sub> → lower V<sub>BO</sub>. Holding current I<sub>H</sub>: minimum anode current to stay ON. Latching current I<sub>L</sub>: minimum to latch at turn-on.</li></ul>}
         exam={<p><b>U4 Essay 1</b>: structure (PNPN, J1-J2-J3, A-K-G) → V-I graph like the one here → (i) reverse blocking, (ii) forward blocking, (iii) forward conduction, with V<sub>BO</sub>, effect of I<sub>G</sub>, I<sub>H</sub> and I<sub>L</sub>.</p>}
       />
+<RealCheck rows={[["Turn-on time", "instant", "a few microseconds"], ["Break-over voltage", "400 V", "tens of volts to several kV, depending on the SCR"], ["Holding current", "10 mA", "a few mA to tens of mA"], ["Layers", "equal sizes", "the layers have different thicknesses and doping"]]} />
       <Note>a bar model of the four layers; the V-I graph is drawn with a squeezed current scale so the μA leakage and the mA ON current both show; V_BO, I_H and V_RBO are typical values.</Note>
     </LabFrame>
   );

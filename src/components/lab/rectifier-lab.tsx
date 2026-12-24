@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Coil, Controls, Diode, Flow, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, Wave, fmtV, useClock } from "@/components/lab/lab-kit";
+import { Coil, Controls, Diode, Flow, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, Wave, fmtV, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 
 /*
  * Visual Lab · Rectifiers (half-wave, centre-tap full-wave, bridge).
@@ -14,7 +14,7 @@ type Mode = "half" | "ct" | "bridge";
 type P = [number, number];
 const TAU = Math.PI * 2;
 
-export function RectifierLab({ initial = "half" }: { initial?: Mode }) {
+export function RectifierLab({ initial = "half", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [playing, setPlaying] = React.useState(true);
   const [slow, setSlow] = React.useState(false);
@@ -33,6 +33,7 @@ export function RectifierLab({ initial = "half" }: { initial?: Mode }) {
   const vdc = mode === "half" ? (vm - drop) / Math.PI : (2 * (vm - nD * drop)) / Math.PI;
   const phase = Math.abs(v) < Math.max(0.15, nD * drop) && !(posOn || (mode !== "half" && negOn)) ? "zero" : v > 0 ? "pos" : "neg";
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) setMode(cue.mode as Mode); if (cue.step === "pos") { setPlaying(false); setT(Math.PI / 2); } else if (cue.step === "neg") { setPlaying(false); setT(1.5 * Math.PI); } else setPlaying(true); if (typeof cue.electrons === "boolean") setElectrons(cue.electrons); }, [cue]); // eslint-disable-line react-hooks/exhaustive-deps
   const next = () => { setPlaying(false); const k = Math.floor((th - Math.PI / 2) / Math.PI + 1e-6) + 1; setT(k * Math.PI + Math.PI / 2); };
 
   const on: Record<string, boolean> = mode === "half" ? { D: posOn } : mode === "ct" ? { D1: posOn, D2: negOn } : { D1: posOn, D3: posOn, D2: negOn, D4: negOn };
@@ -83,6 +84,7 @@ export function RectifierLab({ initial = "half" }: { initial?: Mode }) {
         science={SCIENCE[mode]}
         exam={EXAM[mode]}
       />
+<RealCheck rows={[["One input cycle", "4 seconds", "20 ms (50 Hz mains): about 200 times faster"], ["Diode switching ON/OFF", "instant", "a few nanoseconds: still instant compared with 20 ms"], ["Current around the loop", "moving dashes", "starts everywhere at once; the electrons themselves only drift about 0.1 mm/s"], ["Output shape", "exact formulas", "same shape on an oscilloscope, a little lower because of the 0.7 V diode drop"]]} />
       <Note>ideal diodes (or a fixed 0.7 V drop), an ideal transformer and a resistive load with no filter capacitor. The wave is slowed from 50 Hz to one cycle every 4 seconds. V_dc, γ and PIV use the standard formulas from your answers.</Note>
     </LabFrame>
   );

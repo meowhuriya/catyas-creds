@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { Plot, range } from "@/components/lab/plot";
 
 /*
@@ -38,7 +38,7 @@ function Symbol({ common }: { common: "B" | "E" | "C" }) {
   );
 }
 
-export function BjtCurvesLab({ initial = "ce" }: { initial?: Mode }) {
+export function BjtCurvesLab({ initial = "ce", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   // CB
   const [ie, setIe] = React.useState(3); const [vcb, setVcb] = React.useState(5); const [veb, setVeb] = React.useState(0.75);
@@ -50,6 +50,7 @@ export function BjtCurvesLab({ initial = "ce" }: { initial?: Mode }) {
   const [playing, setPlaying] = React.useState(true); const [slow, setSlow] = React.useState(false);
   const [t] = useClock(playing, slow, Math.PI * 2 / 3);
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) setMode(cue.mode as Mode); if (typeof cue.vce === "number") setVce(cue.vce); if (typeof cue.ib === "number") setIb(cue.ib); if (typeof cue.vcb === "number") setVcb(cue.vcb); if (typeof cue.ie === "number") setIe(cue.ie); if (typeof cue.vin === "number") setVin(cue.vin); if (typeof cue.ibq === "number") setIbq(cue.ibq); }, [cue]);
   let body: React.ReactNode = null, cap: [string, React.ReactNode] = ["", ""], stages: React.ReactNode = null;
 
   if (mode === "cb") {
@@ -165,6 +166,7 @@ export function BjtCurvesLab({ initial = "ce" }: { initial?: Mode }) {
       {body}
       <StepBox t={cap[0]} d={cap[1]} />
       {stages}
+<RealCheck rows={[["Curve shapes", "smooth model", "same shapes as a curve tracer shows for a silicon NPN"], ["β", "exactly 100", "varies from transistor to transistor (20–500) and with temperature"], ["Amplifier input", "20 mV at 1 cycle per 3 s", "mV signals at audio or radio frequencies"]]} />
       <Note>smooth model curves for a silicon NPN with β = 100 and cut-in near 0.6 V; the amplifier uses r_i = 1 kΩ and V_CC = 12 V and ignores the coupling capacitors.</Note>
     </LabFrame>
   );

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Controls, Diode, Flow, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, Wave, fmtV, useClock } from "@/components/lab/lab-kit";
+import { Controls, Diode, Flow, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, Wave, fmtV, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 
 /*
  * Visual Lab · Series positive clipper and positive clamper (U1 Essays 7, 8).
@@ -27,7 +27,7 @@ function simClamper(vm: number, rcCycles: number, drop: number) {
   return { out, vc, on, N, dth };
 }
 
-export function WaveShaperLab({ initial = "clip" }: { initial?: Mode }) {
+export function WaveShaperLab({ initial = "clip", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [playing, setPlaying] = React.useState(true);
   const [slow, setSlow] = React.useState(false);
@@ -47,6 +47,7 @@ export function WaveShaperLab({ initial = "clip" }: { initial?: Mode }) {
   const vc = mode === "clamp" ? sim.vc[idx(t)] : 0;
   const first = t < TAU;
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) { setMode(cue.mode as Mode); setT(0); } if (cue.step === "pos") { setPlaying(false); setT(cue.mode === "clamp" ? 2 * Math.PI + Math.PI / 2 : Math.PI / 2); } else if (cue.step === "neg") { setPlaying(false); setT(1.5 * Math.PI); } else setPlaying(true); if (typeof cue.smallRC === "boolean") setBigRC(!cue.smallRC); }, [cue]); // eslint-disable-line react-hooks/exhaustive-deps
   const next = () => { setPlaying(false); const k = Math.floor((t - Math.PI / 2) / Math.PI + 1e-6) + 1; setT(k * Math.PI + Math.PI / 2); };
   const cap = mode === "clip" ? (vin >= -drop ? CLIP.pos : CLIP.neg) : dOn ? CLAMP.charge : vin > 0 ? (first && vc < 0.5 * vm ? CLAMP.first : CLAMP.pos) : CLAMP.hold;
   let flow: P[] = [];
@@ -119,6 +120,7 @@ export function WaveShaperLab({ initial = "clip" }: { initial?: Mode }) {
           ? <p><b>U1 Essay 7.</b> Write: definition → circuit (diode in series, cathode to input, R<sub>L</sub> across output) → positive half (reverse, V<sub>o</sub> = 0) → negative half (forward, V<sub>o</sub> ≈ V<sub>in</sub>) → draw the input and output waves you see here → applications.</p>
           : <p><b>U1 Essay 8.</b> Write: definition (DC restorer) → circuit (series C, diode across output pointing up, large RC) → negative half (C charges to V<sub>m</sub>) → positive half (V<sub>o</sub> = V<sub>in</sub> + V<sub>C</sub> = 2V<sub>m</sub>) → output 0 to 2V<sub>m</sub>, drawn like the graph here → applications.</p>}
       />
+<RealCheck rows={[["Input frequency", "1 cycle per 4 s", "usually kHz to MHz signals"], ["Capacitor charging", "in one quarter-cycle", "charges through the ON diode in microseconds"], ["RC", "20 periods", "designers choose RC ≫ T, often 10–100 periods, exactly like this"]]} />
       <Note>{mode === "clip" ? "an ideal diode (or a 0.7 V drop) and a sine input, slowed to one cycle every 4 seconds." : "an ideal diode that charges C instantly, a sine input slowed to one cycle every 4 seconds, and RC set to 20 periods (or 0.15 with the small-RC button)."}</Note>
     </LabFrame>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { PartInfo, Prim, Scene3D, V3 } from "@/components/lab/scene3d";
 
 /*
@@ -17,7 +17,7 @@ type Car = { x: number; y: number; z: number; s: number; rec: boolean; up: numbe
 const N_COL = "#93c5fd", P_COL = "#f9a8d4", METAL = "#9ca3af";
 const EX: [number, number] = [-3.2, -0.9], BX: [number, number] = [-0.9, -0.45], CX: [number, number] = [-0.45, 3.2];
 
-export function BjtLab() {
+export function BjtLab({ cue }: { cue?: Cue } = {}) {
   const [kind, setKind] = React.useState<Kind>("npn");
   const [ib, setIb] = React.useState(20); // μA
   const [beta, setBeta] = React.useState(100);
@@ -28,6 +28,7 @@ export function BjtLab() {
   const [t] = useClock(playing, slow);
   const cars = React.useRef<Car[]>([]); const last = React.useRef(0); const acc = React.useRef(0); const flashes = React.useRef<{ p: V3; t: number }[]>([]);
 
+  React.useEffect(() => { if (!cue) return; if (cue.kind) setKind(cue.kind as Kind); if (typeof cue.ib === "number") setIb(cue.ib); if (typeof cue.beta === "number") setBeta(cue.beta); if (typeof cue.sel === "string") setSel(cue.sel); if (typeof cue.dep === "boolean") setShowDep(cue.dep); }, [cue]);
   const ic = (beta * ib) / 1000, ie = ic + ib / 1000, alpha = ic / ie; // mA
   const npn = kind === "npn";
   const carCol = npn ? "#1d4ed8" : "#db2777";
@@ -43,7 +44,10 @@ export function BjtLab() {
     for (const c of cars.current) {
       if (c.rec && c.x > BX[0] + 0.15) { if (c.up === 0) flashes.current.push({ p: [c.x, c.y, c.z], t: 0 }); c.up += dt; c.x = (BX[0] + BX[1]) / 2; c.y += dt * 1.6; continue; }
       const inDep = c.x > BX[1] - 0.05 && c.x < CX[0] + 0.5; // swept across the C-B junction
-      c.x += dt * c.s * (inDep ? 2.2 : 1);
+      const inBase = c.x > BX[0] && c.x <= BX[1] - 0.05;
+      const mu = npn ? 1 : 0.4; // holes are slower than electrons
+      c.x += dt * c.s * mu * (inDep ? 2.6 : inBase ? 0.45 : 1);
+      if (inBase) { c.y = Math.max(-0.5, Math.min(0.5, c.y + (Math.random() - 0.5) * 0.12)); c.z = Math.max(-0.5, Math.min(0.5, c.z + (Math.random() - 0.5) * 0.12)); } // diffusion: a random walk
     }
     cars.current = cars.current.filter((c) => c.x < CX[1] - 0.05 && c.y < 1.6).slice(-160);
     flashes.current.forEach((f) => (f.t += dt)); flashes.current = flashes.current.filter((f) => f.t < 0.5);
@@ -106,6 +110,7 @@ export function BjtLab() {
         science={<ul><li>Active region: E-B forward biased, C-B reverse biased.</li><li>I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub>; α = I<sub>C</sub>/I<sub>E</sub> (0.95–0.995); β = I<sub>C</sub>/I<sub>B</sub> (20–300).</li><li>β = α/(1 − α) and α = β/(1 + β).</li><li>Doping: emitter heaviest, base lightest and thinnest, collector moderate and largest.</li></ul>}
         exam={<ul><li><b>U2 SA 1</b> (draw NPN and label): the three regions here, E-B-C, with the symbol arrow on the emitter pointing out for NPN.</li><li><b>U2 Essay 1 / Essay 6</b> (construction and operation): regions and doping → biasing → carrier flow exactly as animated → I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub>.</li><li><b>U2 Essay 7</b> (α, β): use the meters to check β = α/(1−α).</li></ul>}
       />
+<RealCheck rows={[["Base width", "about ⅙ of the bar", "about 1 μm, more than 100 times thinner than the collector"], ["Carrier path in the base", "wobbly (diffusion)", "diffusion: a random walk with a drift towards the collector"], ["Speed across the C-B junction", "a burst of speed", "swept by a strong field at up to ~10⁵ m/s"], ["Recombining in the base", "1 in 20", "about 1 in β (1 in 100 for β = 100)"], ["Holes vs electrons", "PNP holes move slower", "same: holes are about 3 times slower, so NPN transistors are faster"]]} />
       <Note>a 1-D bar instead of a real planar transistor; the base is drawn thicker than it really is so you can see inside it; about 1 carrier in 20 recombines on screen instead of 1 in β.</Note>
     </LabFrame>
   );

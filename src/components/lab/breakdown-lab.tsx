@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, fmtA, fmtV, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, fmtA, fmtV, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 
 /*
  * Visual Lab · Zener and avalanche breakdown (U1 Essay 5).
@@ -18,7 +18,7 @@ type Flash = { x: number; y: number; t: number };
 const R = 1000;
 const ATOMS_ROWS = 5;
 
-export function BreakdownLab({ initial = "zener" }: { initial?: Mode }) {
+export function BreakdownLab({ initial = "zener", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [vs, setVs] = React.useState(3);
   const [hot, setHot] = React.useState(false);
@@ -27,6 +27,7 @@ export function BreakdownLab({ initial = "zener" }: { initial?: Mode }) {
   const [t] = useClock(playing, slow);
   const sim = React.useRef<{ ps: Part[]; fl: Flash[]; last: number; acc: number }>({ ps: [], fl: [], last: 0, acc: 0 });
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) setMode(cue.mode as Mode); if (typeof cue.vs === "number") setVs(cue.vs); if (typeof cue.hot === "boolean") setHot(cue.hot); }, [cue]);
   const T = hot ? 100 : 25;
   const vbr = mode === "zener" ? 5.1 - 0.002 * (T - 25) : 9 + 0.008 * (T - 25);
   const broken = vs > vbr;
@@ -134,6 +135,7 @@ export function BreakdownLab({ initial = "zener" }: { initial?: Mode }) {
         science={<ul><li>Zener breakdown: below about 6 V, field ≈ 3×10⁷ V/m, field ionisation, <b>negative</b> temperature coefficient.</li><li>Avalanche breakdown: above about 6 V, impact ionisation, chain reaction, <b>positive</b> temperature coefficient.</li><li>In both, current rises sharply while the voltage stays nearly constant.</li></ul>}
         exam={<p><b>U1 Essay 5.</b> Write two parts from what you saw: (i) Zener: heavy doping, thin layer → below 6 V → strong field 3×10⁷ V/m → pulls electrons from covalent bonds → negative TC. (ii) Avalanche: light doping, wide layer → above 6 V → minority carriers accelerate → impact ionisation, chain → positive TC. Then the comparison table and both pictures.</p>}
       />
+<RealCheck rows={[["Electric field (Zener)", "a thick arrow", "about 3×10⁷ V/m: real value from your answer"], ["Avalanche multiplication", "a few collisions per second", "billions of collisions in picoseconds"], ["Breakdown voltages", "5.1 V and 9 V", "Zener < 6 V, avalanche > 6 V: real ranges"], ["Layer widths", "34 px vs 150 px", "tens of nm (Zener) vs about a micron (avalanche)"]]} />
       <Note>one silicon diode at a time with a 1 kΩ series resistor; V_Z = 5.1 V and V_BR = 9 V at 25 °C; a few dots stand in for many carriers; the layer width, field and speeds are drawn to scale only roughly.</Note>
     </LabFrame>
   );

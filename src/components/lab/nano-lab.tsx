@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { PartInfo, Prim, Scene3D } from "@/components/lab/scene3d";
 
 /*
@@ -14,7 +14,7 @@ import { PartInfo, Prim, Scene3D } from "@/components/lab/scene3d";
 
 type Mode = "fin" | "cnt" | "cmos";
 
-export function NanoLab({ initial = "fin" }: { initial?: Mode }) {
+export function NanoLab({ initial = "fin", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [vg, setVg] = React.useState(1);
   const [fins, setFins] = React.useState(2);
@@ -29,6 +29,7 @@ export function NanoLab({ initial = "fin" }: { initial?: Mode }) {
   const dots = React.useRef<{ x: number; f: number; y: number; z: number }[]>([]); const last = React.useRef(0); const acc = React.useRef(0);
   React.useEffect(() => { if (!blip) return; const id = setTimeout(() => setBlip(0), 700); return () => clearTimeout(id); }, [blip]);
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) { setMode(cue.mode as Mode); dots.current = []; } if (typeof cue.vg === "number") setVg(cue.vg); if (typeof cue.peel === "boolean") setPeel(cue.peel); if (typeof cue.planar === "boolean") setPlanar(cue.planar); if (typeof cue.fins === "number") setFins(cue.fins); if (cue.gate) setGate(cue.gate as "back" | "top" | "gaa"); if (typeof cue.sel === "string") setSel(cue.sel); }, [cue]);
   const VT = 0.35;
   const onF = Math.max(0, vg - VT) / (1 - VT);
   const nFin = planar ? 1 : fins;
@@ -163,6 +164,7 @@ export function NanoLab({ initial = "fin" }: { initial?: Mode }) {
       <div className={cn("grid gap-3")}>{body}</div>
       <StepBox t={cap[0]} d={cap[1]} />
       {stages}
+<RealCheck rows={[["Fin size", "chunky blocks", "about 5–10 nm wide and 40–50 nm tall"], ["Nanotube", "a tube you can see", "1–2 nm across: about 50,000 times thinner than a hair"], ["Ballistic carriers", "fast straight dots", "real: they cross 100s of nm without scattering"], ["Leakage numbers", "1 nA vs 100 nA", "illustrative: the real gap depends on the process node"]]} />
       <Note>{mode === "cmos" ? "an ideal inverter with switch-like transistors." : "geometry is not to scale (real fins and nanotubes are a few nanometres wide); current and leakage values are illustrative."}</Note>
     </LabFrame>
   );

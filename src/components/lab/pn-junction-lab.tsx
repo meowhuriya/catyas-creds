@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Pause, Play, RotateCcw, StepForward } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RealCheck, type Cue } from "@/components/lab/lab-kit";
 
 /*
  * Visual Lab · PN junction
@@ -46,7 +47,7 @@ const STEPS: Record<Mode, { t: string; d: string }[]> = {
   ],
 };
 
-export function PnJunctionLab() {
+export function PnJunctionLab({ cue }: { cue?: Cue } = {}) {
   const wrap = React.useRef<HTMLDivElement>(null);
   const cv = React.useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = React.useState<Mode>("form");
@@ -75,6 +76,13 @@ export function PnJunctionLab() {
 
   React.useEffect(() => { seed(mode); setStep(0); }, [mode, seed]);
   const reset = () => { seed(mode); setStep(0); setPlaying(true); };
+  React.useEffect(() => {
+    if (!cue) return;
+    const m = cue.mode as Mode | undefined;
+    if (m) { setMode(m); setVolt(typeof cue.v === "number" ? cue.v : m === "fwd" ? 0.5 : m === "rev" ? 5 : 0); setStage(m === "form" ? 0 : 1); }
+    else if (typeof cue.v === "number") setVolt(cue.v);
+    setPlaying(true);
+  }, [cue]);
 
   // formation captions follow the simulation
   React.useEffect(() => {
@@ -131,7 +139,7 @@ export function PnJunctionLab() {
       const remove = new Set<P>();
       for (const p of S.ps) {
         if (p.cross !== undefined) {
-          p.x += p.cross * speed * 2.2 * dt; p.y += p.vy * 0.02 * dt; p.life! += dt;
+          p.x += p.cross * speed * 2.2 * (p.k === "h" ? 0.45 : 1) * dt; p.y += p.vy * 0.02 * dt; p.life! += dt;
           // after crossing, majority carriers recombine with an opposite carrier near the junction
           if (!p.minority) {
             const past = p.cross > 0 ? p.x > R + 0.03 : p.x < L - 0.03;
@@ -153,8 +161,9 @@ export function PnJunctionLab() {
         // bias drift: forward pushes majority carriers towards the junction, reverse pulls them away
         const drift = mode === "fwd" ? 0.25 * Math.min(1, volt / 0.7) : mode === "rev" ? -0.25 * Math.min(1, volt / 3) : 0;
         const dir = p.k === "h" ? 1 : -1;
-        p.x += (p.vx * speed + (p.minority ? 0 : dir * drift * speed)) * dt;
-        p.y += p.vy * speed * dt;
+        const mu = p.k === "h" ? 0.36 : 1; // holes are about 3x slower than electrons in silicon
+        p.x += (p.vx * speed + (p.minority ? 0 : dir * drift * speed)) * mu * dt;
+        p.y += p.vy * speed * mu * dt;
         if (p.y < 0.05 || p.y > 0.95) { p.vy *= -1; p.y = Math.min(0.95, Math.max(0.05, p.y)); }
         // keep carriers out of the depletion region and inside the bar
         const homeLeft = p.minority ? p.k === "e" : p.k === "h";
@@ -319,6 +328,13 @@ export function PnJunctionLab() {
         {stage === 4 && <ul><li><b>U1 SA 1 (forward and reverse bias):</b> use what you saw: connection → strip narrows or widens → big current (majority) or tiny current (minority).</li><li><b>U1 Essay 1 (V-I characteristics):</b> the little graph above is that answer's graph. The knee is where you saw carriers start flooding across.</li><li>In the exam, picture this strip. If you remember which way it moves, you can rebuild the whole answer.</li></ul>}
       </div>
 
+      <RealCheck rows={[
+        ["Number of carriers", "about 90 dots", "about 10¹⁶ per cm³: billions in a speck"],
+        ["How fast they move", "slowed right down", "thermal speed ~10⁵ m/s; the depletion region forms in picoseconds"],
+        ["Holes vs electrons", "holes move about ⅓ as fast", "same: hole mobility ≈ 480 vs electron ≈ 1350 cm²/V·s in Si"],
+        ["Depletion width", "a coloured strip", "about 0.1–1 μm, thinner with heavy doping"],
+        ["Current values", "from the diode equation", "same equation; real I₀ depends on the diode (nA for Si)"],
+      ]} />
       <p className="lab-note">Simplified model: a straight 1-D junction with equal doping on both sides, a few dozen carriers standing in for billions, and slowed-down motion. Widths and the 0.7 V barrier follow W ∝ √(V_0 − V); the current uses the diode equation. Breakdown isn't shown.</p>
     </div>
   );

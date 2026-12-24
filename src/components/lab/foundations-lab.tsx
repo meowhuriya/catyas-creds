@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Controls, Flow, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, useClock } from "@/components/lab/lab-kit";
+import { Controls, Flow, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { Plot, range } from "@/components/lab/plot";
 
 /*
@@ -12,13 +12,14 @@ import { Plot, range } from "@/components/lab/plot";
  * AverageLab: the area-under-the-hump idea behind V_dc = V_m/π (half-wave) and 2V_m/π (full-wave).
  */
 
-export function CircuitLab() {
+export function CircuitLab({ cue }: { cue?: Cue } = {}) {
   const [v, setV] = React.useState(9);
   const [r1, setR1] = React.useState(1);
   const [r2, setR2] = React.useState(2);
   const [closed, setClosed] = React.useState(true);
   const [electrons, setElectrons] = React.useState(false);
   const [playing, setPlaying] = React.useState(true); const [slow, setSlow] = React.useState(false);
+  React.useEffect(() => { if (!cue) return; if (typeof cue.closed === "boolean") setClosed(cue.closed); if (typeof cue.electrons === "boolean") setElectrons(cue.electrons); if (typeof cue.r2 === "number") setR2(cue.r2); }, [cue]);
   const i = closed ? v / (r1 + r2) : 0; // mA with kΩ
   const v1 = i * r1, v2 = i * r2;
   const path: [number, number][] = [[80, 116], [80, 40], [440, 40], [440, 200], [80, 200], [80, 128]];
@@ -60,17 +61,19 @@ export function CircuitLab() {
         science={<ul><li>Ohm's law: V = IR.</li><li>KVL: the sum of voltage rises and drops round any closed loop is zero.</li><li>Series resistors share one current: I = V/(R1 + R2).</li></ul>}
         exam={<p>No question of its own, but every biasing answer in Unit III starts with KVL round a loop, exactly like the green line here: e.g. V<sub>CC</sub> − I<sub>B</sub>R<sub>B</sub> − V<sub>BE</sub> = 0.</p>}
       />
+<RealCheck rows={[["Electron speed in the wire","dots moving round", "only about 0.1 mm per second (drift velocity)"], ["When current starts", "with the dots", "everywhere in the loop at almost the same instant"], ["Current direction", "+ to − (conventional)", "electrons really go − to +; both describe the same current"]]} />
       <Note>ideal wires and battery; the flow speed shows how big the current is, not how fast electrons really move (that's very slow).</Note>
     </LabFrame>
   );
 }
 
 type Site = { kind: "si" | "donor" | "acceptor"; broken: boolean };
-export function SemiconductorLab({ initial = "pure" }: { initial?: "pure" | "n" | "p" }) {
+export function SemiconductorLab({ initial = "pure", cue }: { initial?: "pure" | "n" | "p"; cue?: Cue }) {
   const [dope, setDope] = React.useState<"pure" | "n" | "p">(initial);
   const [temp, setTemp] = React.useState(300);
   const [playing, setPlaying] = React.useState(true);
   const [t] = useClock(playing, false);
+  React.useEffect(() => { if (!cue) return; if (cue.dope) setDope(cue.dope as "pure" | "n" | "p"); if (typeof cue.temp === "number") setTemp(cue.temp); }, [cue]);
   const C = 9, Rw = 5;
   const sites = React.useMemo<Site[]>(() => {
     const out: Site[] = [];
@@ -106,14 +109,16 @@ export function SemiconductorLab({ initial = "pure" }: { initial?: "pure" | "n" 
         science={<ul><li>Covalent bonds; intrinsic (pure) vs extrinsic (doped).</li><li>Donor (5 valence electrons) → N-type; acceptor (3) → P-type.</li><li>Minority carriers come from heat; more heat → more minority carriers (that's why leakage rises with temperature).</li></ul>}
         exam={<p>Used in almost every answer: "majority carriers", "minority carriers", "heavily / lightly doped", "reverse saturation current due to minority carriers".</p>}
       />
+<RealCheck rows={[["Broken bonds", "1 to 8", "about 10¹⁰ per cm³ in pure Si at room temperature, out of 5×10²² atoms"], ["Doping", "3 atoms in 45", "about 1 in a million (or less)"], ["Crystal", "a flat grid", "a 3D diamond lattice; each atom has 4 neighbours"]]} />
       <Note>a flat 2D picture of a 3D crystal; real doping is about 1 atom in a million, drawn here as 3 in 45.</Note>
     </LabFrame>
   );
 }
 
-export function AverageLab() {
+export function AverageLab({ cue }: { cue?: Cue } = {}) {
   const [full, setFull] = React.useState(false);
   const [vm, setVm] = React.useState(10);
+  React.useEffect(() => { if (cue && typeof cue.full === "boolean") setFull(cue.full); }, [cue]);
   const vdc = full ? (2 * vm) / Math.PI : vm / Math.PI;
   const f = (x: number) => { const s = vm * Math.sin(x); return full ? Math.abs(s) : Math.max(0, s); };
   return (

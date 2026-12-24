@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, useClock } from "@/components/lab/lab-kit";
+import { LabFrame, Meters, Note, Slider, Stages, StepBox, Toggle, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { Prim, Scene3D } from "@/components/lab/scene3d";
 import { Plot, range } from "@/components/lab/plot";
 
@@ -18,7 +18,7 @@ const VP = 0.065, IP = 10;
 const tunI = (v: number) => IP * (v / VP) * Math.exp(1 - v / VP) + 1.2e-6 * (Math.exp(v / 0.026) - 1); // mA
 const tunnelPart = (v: number) => IP * (v / VP) * Math.exp(1 - v / VP);
 
-export function SpecialDiodesLab({ initial = "tunnel" }: { initial?: Mode }) {
+export function SpecialDiodesLab({ initial = "tunnel", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [v, setV] = React.useState(0.04);
   const [vr, setVr] = React.useState(4);
@@ -26,6 +26,7 @@ export function SpecialDiodesLab({ initial = "tunnel" }: { initial?: Mode }) {
   const [sq, setSq] = React.useState(false);
   const [t] = useClock(true, false);
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) setMode(cue.mode as Mode); if (typeof cue.v === "number") setV(cue.v); if (typeof cue.vr === "number") setVr(cue.vr); if (typeof cue.vs === "number") setVs(cue.vs); if (typeof cue.sq === "boolean") setSq(cue.sq); }, [cue]);
   let body: React.ReactNode = null; let cap: [string, React.ReactNode] = ["", ""]; let stages: React.ReactNode = null;
 
   if (mode === "tunnel") {
@@ -151,6 +152,7 @@ export function SpecialDiodesLab({ initial = "tunnel" }: { initial?: Mode }) {
       <div className={cn("grid gap-3")}>{body}</div>
       <StepBox t={cap[0]} d={cap[1]} />
       {stages}
+<RealCheck rows={[["Tunnel layer", "a yellow strip", "about 10 nm: real"], ["Tunnelling", "dots sliding across", "happens in femtoseconds; this is why tunnel diodes work at GHz"], ["Varactor capacitance", "100 pF down to ~15 pF", "real varactors: a few pF to a few hundred pF"], ["Schottky knee", "0.25 V", "0.15–0.45 V depending on the metal"], ["PN reverse recovery", "a visible spike", "lasts nanoseconds; a Schottky's is almost zero"]]} />
       <Note>{mode === "tunnel" ? "a simplified band picture and a standard empirical tunnel-current formula (peak ≈ 65 mV, valley ≈ 0.35 V)." : mode === "varactor" ? "an abrupt (alloy) junction with C(0) = 100 pF and a 10 μH coil for the tuning example." : "ideal exponential curves; the switching test shows the shape of a PN diode's reverse-recovery current, not its real size."}</Note>
     </LabFrame>
   );

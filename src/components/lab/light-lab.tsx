@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { PartInfo, Prim, Scene3D } from "@/components/lab/scene3d";
 import { Plot, range } from "@/components/lab/plot";
 
@@ -23,7 +23,7 @@ const MATS = [
 type Ph = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number };
 type Pair = { x: number; y: number; z: number; ex: number; hx: number; t: number };
 
-export function LightLab({ initial = "led" }: { initial?: Mode }) {
+export function LightLab({ initial = "led", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [mat, setMat] = React.useState(1);
   const [vf, setVf] = React.useState(2.1);
@@ -35,6 +35,7 @@ export function LightLab({ initial = "led" }: { initial?: Mode }) {
   const [t] = useClock(playing, slow);
   const phs = React.useRef<Ph[]>([]); const pairs = React.useRef<Pair[]>([]); const last = React.useRef(0); const acc = React.useRef(0);
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) { setMode(cue.mode as Mode); phs.current = []; pairs.current = []; } if (typeof cue.mat === "number") setMat(cue.mat); if (typeof cue.vf === "number") setVf(cue.vf); if (typeof cue.light === "number") setLight(cue.light); if (typeof cue.sel === "string") setSel(cue.sel); }, [cue]);
   const m = MATS[mat];
   const lam = 1.24 / m.eg; // μm
   const ledI = Math.max(0, (vf - (m.eg - 0.15)) / 0.025) * 1; // mA, ~25 Ω dynamic
@@ -171,6 +172,7 @@ export function LightLab({ initial = "led" }: { initial?: Mode }) {
       {body}
       <StepBox t={cap[0]} d={cap[1]} />
       {stages}
+<RealCheck rows={[["Photons", "slow glowing dots", "travel at the speed of light (3×10⁸ m/s)"], ["Colour vs E_g", "λ = 1.24/E_g", "real: red ≈ 650 nm, green ≈ 565 nm, blue ≈ 460 nm"], ["Photocurrent", "tens of μA", "nA to mA depending on area and light"], ["Solar cell V_OC", "≈ 0.55 V", "0.5–0.6 V per silicon cell: real"]]} />
       <Note>{mode === "led" ? "photons drawn as dots; turn-on is taken as about E_g − 0.15 V with a 25 Ω series resistance." : mode === "photo" ? "a few dots stand in for many pairs; the current scale is illustrative." : "an ideal one-diode cell model with I_SC = 30 mA at full sun and V_OC ≈ 0.55 V."}</Note>
     </LabFrame>
   );

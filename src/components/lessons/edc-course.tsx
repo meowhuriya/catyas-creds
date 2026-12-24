@@ -7,6 +7,7 @@ import { ReaderSettings, useReader } from "@/components/lessons/reader";
 import { LessonTimer, usePace } from "@/components/lessons/lesson-timer";
 import rawPlan from "@/data/edc-plan.json";
 import dynamic from "next/dynamic";
+import { CUES } from "@/components/lab/cues";
 import { cn } from "@/lib/utils";
 import { AnswerView, TI } from "@/components/tutor/answer";
 import { SectionCheck, buildSectionChecks, cleanChecks, type CheckItem } from "@/components/lessons/section-check";
@@ -125,6 +126,8 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
   const outline: [string, string][] = [["top", "Overview"], ...lesson.sections.slice(0, shown).map((x, i) => [`s${i}`, x.h] as [string, string]),
     ...(s.firstOpen < 0 && lesson.quick.length ? [["check", "Knowledge check"] as [string, string]] : []), ...(s.qs.length ? [["exam", "In your exam"] as [string, string]] : []), ["where", "Where you are"]];
   const active = useActiveId(outline.map(([x]) => x));
+  const hasLab = !!LABS[lesson.id];
+  const wide = useWideScreen();
   const col = prefs.wide ? "" : "max-w-[68ch]";
   if (lesson.ready === false) return (
     <div className="mx-auto max-w-3xl space-y-4 px-5 py-10">
@@ -134,8 +137,8 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
     </div>
   );
   return (
-    <div className={cn("grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:gap-12 xl:px-12", prefs.rail && "lg:grid-cols-[260px_minmax(0,1fr)]")}>
-      <aside className={cn("hidden", prefs.rail && "lg:block")}>
+    <div className={cn("grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:gap-12 xl:px-12", hasLab ? cn("xl:grid-cols-[minmax(0,1fr)_minmax(400px,44%)] xl:gap-8", prefs.rail && "2xl:grid-cols-[240px_minmax(0,1fr)_minmax(460px,42%)]") : prefs.rail && "lg:grid-cols-[260px_minmax(0,1fr)]")}>
+      <aside className={cn("hidden", prefs.rail && (hasLab ? "2xl:block" : "lg:block"))}>
         <div className="sticky top-24 space-y-6 text-[14px]">
           <div className="flex items-center justify-between">
             <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
@@ -155,7 +158,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
         </div>
       </aside>
 
-      <article className={cn("min-w-0 space-y-10", col)}>
+      <article className={cn("min-w-0 space-y-10", hasLab ? "max-w-[72ch]" : col)}>
         {!prefs.rail && (
           <div className="hidden items-center justify-between lg:flex">
             <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
@@ -168,10 +171,9 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
           <p className="rd-accent text-[14px] font-semibold">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`} · Lesson {lessonNo(lesson)} of {EDC_LESSONS.length} · about {lesson.budget ?? lesson.minutes} min{lesson.slots?.[0] ? ` · planned ${new Date(lesson.slots[0].date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} ${lesson.slots[0].start}` : ""}</p>
           <h1 className="rd-title text-[clamp(1.9rem,3.2vw,2.6rem)]">{lesson.title}</h1>
           <p className="rd-muted text-[1.05em]"><TI text={lesson.promise} noBlur /></p>
-          <div className={cn("grid max-w-md gap-3 pt-1", prefs.rail && "lg:hidden")}><LessonTimer lesson={lesson} done={s.understood} pace={pace} compact /><StageBar stage={s.stage} foundation={foundation} /></div>
+          <div className={cn("grid max-w-md gap-3 pt-1", prefs.rail && (hasLab ? "2xl:hidden" : "lg:hidden"))}><LessonTimer lesson={lesson} done={s.understood} pace={pace} compact /><StageBar stage={s.stage} foundation={foundation} /></div>
         </header>
 
-      {LABS[lesson.id] && <VisualLab id={lesson.id} />}
 
       <details className="edc-intro">
         <summary>
@@ -216,9 +218,12 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
         </div>
       </details>
 
+      {hasLab && !wide && <div id="board" className="scroll-mt-24"><Board lesson={lesson} active={active} /></div>}
+
       {lesson.sections.slice(0, shown).map((sec, i) => (
         <section key={i} id={`s${i}`} className={cn("scroll-mt-28 space-y-3", sec.h === "How this becomes your exam answer" && "edc-sec-exam", sec.h === "Can you do it alone?" && "edc-sec-solo")}>
           <p className="flex flex-wrap items-center gap-2">{sec.h === "How this becomes your exam answer" ? <span className="edc-stage">📝 Exam answer</span> : sec.h === "Can you do it alone?" ? <span className="edc-stage">🎯 On your own</span> : <span className="edc-stage">{STAGE_LABEL[sec.stage ?? "technical"]}</span>}<span className="rd-h2"><TI text={sec.h} noBlur /></span></p>
+          {hasLab && CUES[lesson.id]?.[sec.h] && <BoardPill say={CUES[lesson.id][sec.h][2]} wide={wide} />}
           <AnswerView text={sec.body} />
           {checks[i].length > 0
             ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, lp?.sec?.[`${i}-${j}`]]))} onMark={(j, m) => markSectionCheck(lesson.id, `${i}-${j}`, m)} />
@@ -272,6 +277,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
         </div>
       </section>
       </article>
+      {hasLab && wide && <aside className="min-w-0"><div className="edc-board-sticky"><Board lesson={lesson} active={active} /></div></aside>}
     </div>
   );
 }
@@ -461,19 +467,50 @@ const LABS: Record<string, LabDef[]> = {
   "D5-5": [L("CNTFET in 3D", "A rolled-up carbon tube as the channel, with three kinds of gate.", NanoLab, { initial: "cnt" })],
   "D5-6": [L("CMOS, FinFET and CNTFET", "Flip a CMOS inverter, then compare all three in their tabs.", NanoLab, { initial: "cmos" })],
 };
-function VisualLab({ id }: { id: string }) {
-  return <>{LABS[id].map((lab, i) => <OneLab key={i} lab={lab} />)}</>;
+
+
+/* ---------- classroom board: the lab beside the lesson, following the section you're reading ---------- */
+function useWideScreen() {
+  const [w, setW] = React.useState(false);
+  React.useEffect(() => {
+    let mm: MediaQueryList | null = null;
+    try { mm = window.matchMedia("(min-width: 1280px)"); } catch { return; }
+    const f = () => setW(!!mm?.matches); f();
+    mm.addEventListener?.("change", f);
+    return () => mm?.removeEventListener?.("change", f);
+  }, []);
+  return w;
 }
-function OneLab({ lab }: { lab: LabDef }) {
-  const [open, setOpen] = React.useState(false);
+function BoardPill({ say, wide }: { say: string; wide: boolean }) {
   return (
-    <section className="lab-entry">
-      <button type="button" className="lab-entry-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="lab-entry-ic">🔬</span>
-        <span className="min-w-0 flex-1 text-left"><b>Visual Lab · {lab.title}</b><span>{lab.blurb}</span></span>
-        <span className="lab-entry-go">{open ? "Close lab" : "Open lab"}</span>
-      </button>
-      {open && <lab.C {...(lab.props ?? {})} />}
+    <p className="edc-board-pill">
+      <span>📺</span><span className="min-w-0 flex-1">{wide ? "On the board → " : "On the board: "}{say}</span>
+      {!wide && <a href="#board" className="edc-board-go">Look</a>}
+    </p>
+  );
+}
+function Board({ lesson, active }: { lesson: Lesson; active: string }) {
+  const labs = LABS[lesson.id]; const cues = CUES[lesson.id] ?? {};
+  const i = active?.startsWith("s") ? Number(active.slice(1)) : -1;
+  const heading = i >= 0 ? lesson.sections[i]?.h : undefined;
+  const [cur, setCur] = React.useState<string | null>(null);
+  React.useEffect(() => { if (heading && cues[heading]) setCur(heading); }, [heading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const c = cur ? cues[cur] : null;
+  const [tab, setTab] = React.useState(0);
+  React.useEffect(() => { if (c) setTab(c[0]); }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cue = React.useMemo(() => (c && c[0] === tab ? { ...c[1], _k: cur ?? "" } : undefined), [cur, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lab = labs[Math.min(tab, labs.length - 1)];
+  return (
+    <section className="edc-board" aria-label="Classroom board">
+      <div className="edc-board-head">
+        <span className="edc-board-tag">📺 Board</span>
+        <b className="min-w-0 flex-1 truncate">{lab.title}</b>
+        {labs.length > 1 && <span className="flex gap-1">{labs.map((l, k) => <button key={k} type="button" className={cn("edc-board-tab", k === tab && "is-on")} onClick={() => setTab(k)}>{k + 1}</button>)}</span>}
+      </div>
+      <div className="edc-board-say" aria-live="polite">
+        {c ? <><span className="edc-board-now">Now teaching</span><b><TI text={cur ?? ""} noBlur /></b><span>{c[2]}</span></> : <span>{lab.blurb} As you read, the board follows along and shows each part.</span>}
+      </div>
+      <lab.C key={tab} {...(lab.props ?? {})} cue={cue} />
     </section>
   );
 }

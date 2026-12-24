@@ -199,3 +199,19 @@ export function Wave({ fns, cursor, vmax, h = 130, cycles = 2, hline, title, yla
 
 export const fmtV = (v: number, d = 1) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)} V`;
 export const fmtA = (i: number) => { const a = Math.abs(i), s = i < 0 ? "−" : ""; return a >= 1 ? `${s}${a.toFixed(2)} A` : a >= 1e-3 ? `${s}${(a * 1e3).toFixed(a >= 1e-2 ? 1 : 2)} mA` : a >= 1e-6 ? `${s}${(a * 1e6).toFixed(1)} μA` : `${s}${(a * 1e9).toFixed(1)} nA`; };
+
+/** Labs can be "pointed at" by the lesson: the board passes a cue when you reach a section. */
+export type Cue = Record<string, string | number | boolean> & { _k?: string };
+
+/** "How real is this?": what the animation shows next to what really happens. */
+export function RealCheck({ rows }: { rows: [string, string, string][] }) {
+  return (
+    <details className="lab-real">
+      <summary>🔍 How real is this? Animation vs real life</summary>
+      <div className="lab-real-t">
+        <div className="lab-real-h"><span>What</span><span>On screen</span><span>In real life</span></div>
+        {rows.map(([a, b, c]) => <div key={a}><span>{a}</span><span>{b}</span><span>{c}</span></div>)}
+      </div>
+    </details>
+  );
+}

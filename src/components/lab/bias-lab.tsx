@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Controls, Diode, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, useClock } from "@/components/lab/lab-kit";
+import { Controls, Diode, LabFrame, Meters, Note, Resistor, Slider, Stages, StepBox, Toggle, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { Plot, range } from "@/components/lab/plot";
 
 /*
@@ -62,7 +62,7 @@ function BiasCircuit({ mode, s }: { mode: "fixed" | "cb" | "vd"; s: Sol }) {
   );
 }
 
-export function BiasLab({ initial = "load" }: { initial?: Mode }) {
+export function BiasLab({ initial = "load", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [temp, setTemp] = React.useState(25);
   // load line
@@ -74,6 +74,7 @@ export function BiasLab({ initial = "load" }: { initial?: Mode }) {
   const [playing, setPlaying] = React.useState(true); const [slow, setSlow] = React.useState(false);
   const [t] = useClock(playing, slow, Math.PI * 2 / 3);
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) setMode(cue.mode as Mode); if (typeof cue.temp === "number") setTemp(cue.temp); if (typeof cue.ibq === "number") setIbq(cue.ibq); if (typeof cue.amp === "number") setAmp(cue.amp); if (typeof cue.comp === "boolean") setComp(cue.comp); if (cue.restart) { setTj(25); setHist([]); setPlaying(true); } }, [cue]);
   // thermal runaway model (kept at top level so hooks run in the same order every render)
   const run = (() => { const RB = 2.2e6, rcO = rcR * 1e3, imax = rcO > 0 ? VCC / rcO : 1; const ic = Math.min(imax, 100 * ((VCC - 0.7) / RB) + 101 * icoT(tj, 30e-6)); const vce = Math.max(0.2, VCC - ic * rcO); const ic0 = Math.min(imax, 100 * ((VCC - 0.7) / RB) + 101 * 30e-6); return { ic, vce, P: vce * ic, burnt: tj >= 150, vce0: Math.max(0.2, VCC - ic0 * rcO) }; })();
   const lastT = React.useRef(t);
@@ -235,6 +236,7 @@ export function BiasLab({ initial = "load" }: { initial?: Mode }) {
       {body}
       <StepBox t={cap[0]} d={cap[1]} />
       {stages}
+<RealCheck rows={[["V_BE change", "−2.5 mV/°C", "−2.5 mV/°C: real"], ["I_CO growth", "doubles every 10 °C", "doubles every 10 °C: real (about 7% per °C)"], ["I_CO size", "0.1 μA (bias tabs)", "nA for silicon, μA for germanium: shown bigger so you can see it"], ["Heating up", "seconds", "seconds to minutes, depending on the heat sink (θ)"]]} />
       <Note>{mode === "runaway" ? "a fixed-bias stage with a germanium power transistor's large leakage (30 μA at 25 °C, doubling every 10 °C) and a simple heating model with a 1-second thermal lag." : "β = 100 rising 0.8 %/°C, I_CO = 0.1 μA at 25 °C doubling every 10 °C, V_BE falling 2.5 mV/°C; component values are typical textbook choices."}</Note>
     </LabFrame>
   );

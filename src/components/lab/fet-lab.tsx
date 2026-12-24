@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock } from "@/components/lab/lab-kit";
+import { Controls, LabFrame, Meters, Note, Slider, Stages, StepBox, useClock, RealCheck, type Cue } from "@/components/lab/lab-kit";
 import { PartInfo, Prim, Scene3D } from "@/components/lab/scene3d";
 
 /*
@@ -25,7 +25,7 @@ function jfetID(vgs: number, vds: number, idss: number, vp: number) {
   return k * (2 * (vgs - vp) * vds - vds * vds);
 }
 
-export function FetLab({ initial = "njfet" }: { initial?: Mode }) {
+export function FetLab({ initial = "njfet", cue }: { initial?: Mode; cue?: Cue }) {
   const [mode, setMode] = React.useState<Mode>(initial);
   const [vgs, setVgs] = React.useState(0);
   const [vds, setVds] = React.useState(6);
@@ -35,6 +35,7 @@ export function FetLab({ initial = "njfet" }: { initial?: Mode }) {
   const [t] = useClock(playing, slow);
   const dots = React.useRef<{ x: number; y: number; z: number }[]>([]); const last = React.useRef(0); const acc = React.useRef(0);
 
+  React.useEffect(() => { if (!cue) return; if (cue.mode) { const m = cue.mode as Mode; setMode(m); setVgs(m === "emos" ? 4 : 0); setVds(m === "pjfet" ? -6 : 6); dots.current = []; } if (typeof cue.vgs === "number") setVgs(cue.vgs); if (typeof cue.vds === "number") setVds(cue.vds); if (typeof cue.sel === "string") setSel(cue.sel); }, [cue]);
   const isP = mode === "pjfet";
   const jfet = mode === "njfet" || mode === "pjfet";
   // work internally in n-channel terms
@@ -58,7 +59,7 @@ export function FetLab({ initial = "njfet" }: { initial?: Mode }) {
   if (dt > 0) {
     acc.current += Math.min(18, id * (jfet ? 1.6 : 2.2)) * dt;
     while (acc.current >= 1) { acc.current -= 1; dots.current.push({ x: -LEN / 2 + 0.2, y: Math.random() * 2 - 1, z: Math.random() * 2 - 1 }); }
-    for (const d of dots.current) { const c = chan(Math.min(1, Math.max(0, (d.x + LEN * 0.275) / (LEN * 0.55)))); d.x += dt * (0.9 + 1.6 / Math.max(0.15, c * 3)); }
+    for (const d of dots.current) { const c = chan(Math.min(1, Math.max(0, (d.x + LEN * 0.275) / (LEN * 0.55)))); d.x += dt * (isP ? 0.45 : 1) * (0.9 + 1.6 / Math.max(0.15, c * 3)); d.y = Math.max(-1, Math.min(1, d.y + (Math.random() - 0.5) * 0.25)); d.z = Math.max(-1, Math.min(1, d.z + (Math.random() - 0.5) * 0.25)); }
     dots.current = dots.current.filter((d) => d.x < LEN / 2 - 0.1).slice(-140);
   }
 
@@ -168,6 +169,7 @@ export function FetLab({ initial = "njfet" }: { initial?: Mode }) {
           {mode === "dmos" && <li><b>U5 Essay 7</b> (D-MOSFET) and <b>Essay 3</b> (E vs D comparison): normally ON vs normally OFF, both modes vs one.</li>}
         </ul>}
       />
+<RealCheck rows={[["Channel length", "a long bar", "about 1 μm (old JFETs) down to tens of nm (MOSFETs)"], ["Electron speed", "a gentle stream, faster where the channel is narrow", "up to the saturation velocity, about 10⁵ m/s"], ["Gate current", "shown as ≈ 0", "picoamps to nanoamps: practically zero"], ["Holes (p-channel)", "slower dots", "same: p-channel devices are slower because holes are"]]} />
       <Note>a simple bar model; the depletion shape uses the square-root rule and the currents use the standard square-law equations with I_DSS = 10 mA, V_P = −4 V (JFET), V_T = 2 V (E-MOSFET) and I_DSS = 6 mA (D-MOSFET).</Note>
     </LabFrame>
   );
