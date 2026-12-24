@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@/styles/globals.css";
 import "@/styles/lesson-reader.css";
+import "@/styles/missions.css";
 import "@/styles/tutor.css";
 import { DataStoreProvider } from "@/lib/repository";
 import { ToastProvider } from "@/components/ui/toast";

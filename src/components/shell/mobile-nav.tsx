@@ -22,6 +22,7 @@ import {
   Megaphone,
   Layers,
   BookOpenCheck as LessonsIcon,
+  Swords as MissionsIcon,
   FlaskConical as TutorIcon,
   ListChecks as TrackerIcon,
   Network as BrainMapIcon,
@@ -42,6 +43,7 @@ export function MobileTabBar() {
   ];
 
   const moreItems = [
+    { label: "Missions", href: "/missions", icon: MissionsIcon },
     { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
     { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
     { label: "Lessons", href: "/lessons", icon: LessonsIcon },

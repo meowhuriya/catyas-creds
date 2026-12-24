@@ -8,6 +8,7 @@ import { todayKey } from "@/lib/notes/study";
 import { Rating, RATING_LABEL, preview } from "@/lib/notes/srs";
 import { FINALS } from "@/lib/focus/finals-plan";
 import { useLessonStore } from "@/lib/lessons/store";
+import { missionCards, useMissions } from "@/lib/missions/store";
 import { Rich } from "@/components/lessons/rich";
 import { ReaderRoot } from "@/components/lessons/reader";
 import { Sticker } from "@/components/brand/sticker";
@@ -41,8 +42,9 @@ export default function CardsPage() {
 function Flashcards() {
   const store = useCardStore();
   const ls = useLessonStore();
+  const ms = useMissions();
   const studied = useStudiedQids(ls);
-  const extra = React.useMemo(() => lessonCards(ls), [ls]);
+  const extra = React.useMemo(() => [...lessonCards(ls), ...missionCards(ms)], [ls, ms]);
   const pool = React.useMemo(() => availableCards(studied, extra), [studied, extra]);
   const byId = React.useMemo(() => new Map([...CARDS, ...extra].map((c) => [c.id, c])), [extra]);
   const today = todayKey();

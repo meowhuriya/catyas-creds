@@ -13,6 +13,7 @@ import { getSubject, subjectColor, subjectsFor } from "@/lib/notes/curriculum";
 import { courseBannerSvg } from "@/components/brand/course-banner-art";
 import { CourseBadge } from "@/components/rewards/rank-up";
 import { TodayPanel } from "@/components/today/today-panel";
+import { MissionsTodayCard } from "@/components/missions/today-card";
 import { DeenStrip } from "@/components/deen/deen-strip";
 import { bucketOf, partsProgress, useAssignments } from "@/lib/assignments/store";
 import { goalFor, useFocusDay, useFocusSettings } from "@/lib/focus/store";
@@ -107,6 +108,7 @@ export default function HomePage() {
 
       <DeenStrip />
 
+      <MissionsTodayCard />
       <TodayPanel />
 
       {/* Today at a glance */}
