@@ -1,0 +1,615 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>EDC study buddy</title>
+<meta name="claude:search" content="A study buddy for the Electronic Devices and Circuits exam: 49 slip questions as missions. Each mission teaches the answer as a chain of small links with a why-question after each, then you rebuild the story, learn only the few must-know facts, draw every diagram from memory and write the full answer, checking it against a line-by-line list of every heading, equation and diagram. Spaced reviews, quick fire cards, a mock paper and an exam sheet. Like Duolingo plus a patient tutor.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study, warm and encouraging
+   IDEA a study buddy's board of 49 question tiles; each tile is a 5-step mission (learn → story → must-know → draw → write)
+   PICTURE the growing chain of links you build while learning; the board of tiles on home
+   COLOUR lilac ground, violet lead, pink and butter accents, mint for done
+   TYPE Fredoka display + Nunito text
+   LAYOUT home: next-mission hero beside today's plan, board below; mission: one column, steps bar on top; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7ff,#16121f);--card:light-dark(#ffffff,#211b2e);--ink:light-dark(#241b33,#f1ebfb);--soft:light-dark(#6d6280,#b9aecb);
+--line:light-dark(#ece3f7,#352b48);--lil:#7c3aed;--lil2:light-dark(#efe7ff,#2c2342);--pink:light-dark(#ff6fa8,#ff7fb3);--pink2:light-dark(#ffe6f0,#3a2232);
+--sun:light-dark(#ffd45c,#e9bd3e);--sun2:light-dark(#fff6d6,#2f2814);--mint:light-dark(#18a36b,#3fd096);--mint2:light-dark(#e2f7ee,#183229);--bad:light-dark(#d9365b,#ff7f9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3,.disp{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;letter-spacing:-.01em;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px,env(safe-area-inset-right,0px)) 60px max(4vw,16px,env(safe-area-inset-left,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:18px}
+.top h1{font-size:clamp(26px,4vw,36px);flex:1 1 280px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--lil);color:#fff;font-weight:800;font-size:16px;box-shadow:0 3px 0 color-mix(in srgb,var(--lil) 60%,#000)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--lil) 60%,#000)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.pink{background:var(--pink);box-shadow:0 3px 0 color-mix(in srgb,var(--pink) 60%,#000)}
+.btn.mint{background:var(--mint);box-shadow:0 3px 0 color-mix(in srgb,var(--mint) 60%,#000)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.btn:focus-visible,.tile:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.grid2{display:grid;gap:16px}
+@media(min-width:820px){.grid2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.hero{background:var(--lil);color:#fff;border-radius:26px;padding:24px;display:grid;gap:14px;align-content:center;position:relative;overflow:hidden}
+.hero>*{position:relative}
+.hero h2{font-size:clamp(24px,3.6vw,34px)}
+.hero .q{font-size:17px;opacity:.95}
+.hero .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hero .btn{background:var(--sun);color:#3b2a00;box-shadow:0 3px 0 #b88a12}
+.hero .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.hero .meta span{background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px}
+.hero .blob{position:absolute;right:-30px;bottom:-40px;width:170px;height:170px;border-radius:50%;background:var(--pink);opacity:.45}
+.hero .blob2{position:absolute;right:70px;top:-50px;width:110px;height:110px;border-radius:50%;background:var(--sun);opacity:.35}
+.stat{display:grid;gap:10px}
+.goal{display:grid;gap:6px}
+.bar{height:12px;border-radius:999px;background:var(--lil2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pink),var(--lil))}
+.kv{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.kv span:last-child{color:var(--soft);font-weight:600}
+.board{display:grid;gap:14px;margin-top:18px}
+.unit h3{font-size:19px;margin-bottom:8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.unit h3 small{font-family:Nunito;font-weight:600;color:var(--soft);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:8px 10px;text-align:left;display:grid;gap:2px;min-height:74px}
+.tile b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:15px}
+.tile span{font-size:12.5px;color:var(--soft);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile.l1{border-color:var(--sun);background:var(--sun2)}
+.tile.l2{border-color:var(--pink);background:var(--pink2)}
+.tile.l3{border-color:var(--mint);background:var(--mint2)}
+.tile.next{box-shadow:0 0 0 3px var(--lil)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px;border:2px solid var(--line)}
+.side{display:grid;gap:12px;align-content:start}
+.save{font-size:12.5px;color:var(--soft)}
+/* mission */
+.mtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 16px}
+.steps button{border:0;border-radius:14px;padding:8px 6px;background:var(--lil2);font-weight:800;font-size:13.5px;color:var(--soft)}
+.steps button.on{background:var(--lil);color:#fff}
+.steps button.done{background:var(--mint2);color:var(--mint)}
+.qtext{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:clamp(20px,3vw,26px);font-weight:600;line-height:1.25}
+.story{font-size:17.5px;line-height:1.65}
+.hook{background:var(--sun2);border:2px dashed var(--sun);border-radius:18px;padding:12px 14px;font-weight:800}
+.hook small{display:block;font-weight:700;color:var(--soft);font-size:12.5px}
+.sec{display:grid;gap:10px}
+.sech{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px}
+.note{background:var(--lil2);border-radius:14px;padding:10px 12px;font-size:14.5px}
+.note b{color:var(--lil)}
+.ans p{margin:.35em 0}.ans ul{margin:.3em 0;padding-left:1.2em}.ans li{margin:.2em 0}
+.eq{font-family:"Cambria Math",Cambria,Georgia,serif;font-size:17px;background:var(--lil2);border-radius:10px;padding:6px 12px;margin:6px 0;overflow-x:auto}
+.boxed{font-family:"Cambria Math",Cambria,Georgia,serif;font-size:17.5px;border:2px solid var(--lil);border-radius:10px;padding:6px 12px;margin:8px 0;display:inline-block;font-weight:700}
+.tbl{overflow-x:auto;margin:8px 0}.tbl table{border-collapse:collapse;font-size:14.5px;width:100%}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.tbl th{background:var(--lil2)}
+figure{margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;color:#241b33}
+figure img{display:block;margin:0 auto;max-height:340px;object-fit:contain}
+figcaption{font-size:13.5px;text-align:center;margin-top:6px;color:#6d6280}
+details.dg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14.5px;color:var(--ink)}
+details.dg summary{cursor:pointer;font-weight:800;color:var(--lil)}
+.warn{background:var(--pink2);border-radius:12px;padding:8px 12px;font-size:14.5px}
+.prog{display:flex;gap:4px;margin:4px 0 6px}.prog i{flex:1;height:6px;border-radius:99px;background:var(--lil2)}.prog i.on{background:var(--lil)}
+.navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* drills */
+.drill{display:grid;gap:12px}
+.dq{font-size:17.5px;font-weight:700}
+.opts{display:grid;gap:8px}
+.opt{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;text-align:left;font-size:15.5px}
+.opt.right{border-color:var(--mint);background:var(--mint2)}
+.opt.wrong{border-color:var(--bad);background:var(--pink2)}
+.inrow{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{flex:1 1 200px;min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.fb{border-radius:14px;padding:10px 12px;font-weight:700}
+.fb.ok{background:var(--mint2);color:var(--mint)}.fb.no{background:var(--pink2);color:var(--bad)}
+.ord{display:grid;gap:8px}
+.picked{display:grid;gap:6px;counter-reset:n}
+.picked div{background:var(--mint2);border-radius:12px;padding:8px 12px;font-weight:700}
+.picked div::before{counter-increment:n;content:counter(n) ". ";color:var(--mint)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* write */
+.timer{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:52px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.check{display:grid;gap:6px}
+.check label{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.check input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--mint)}
+.check .k{font-size:11.5px;font-weight:800;color:var(--soft);text-transform:none}
+.score{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:30px}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate button{border:0;border-radius:16px;padding:12px 8px;font-weight:800}
+.rate .r0{background:var(--pink2);color:var(--bad)}.rate .r1{background:var(--sun2);color:#8a6200}.rate .r2{background:var(--mint2);color:var(--mint)}
+.empty{color:var(--soft);font-size:15px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti i{position:absolute;top:-12px;width:10px;height:14px;border-radius:3px;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:800;z-index:60;font-size:15px}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.shake{animation:none}}
+.small{font-size:13.5px;color:var(--soft)}
+.sk{display:grid;gap:8px}
+.sk .h{font-weight:800}
+
+.steps button{line-height:1.2}
+@media(max-width:560px){.steps button{font-size:12px;padding:8px 2px}}
+.mono{font-variant-numeric:tabular-nums}
+.chain{display:grid;gap:6px;margin-top:4px}
+.chain div{display:flex;gap:10px;align-items:flex-start;background:var(--mint2);border-radius:12px;padding:8px 12px;font-size:14.5px;font-weight:700}
+.chain div b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--mint);color:#fff;display:grid;place-items:center;font-size:13px}
+.chain div.todo{background:var(--lil2);color:var(--soft);font-weight:600}
+.chain div.todo b{background:var(--line);color:var(--soft)}
+.learn{display:grid;gap:14px}
+@media(min-width:980px){.learn{grid-template-columns:minmax(0,1fr) 320px;align-items:start}.learn aside{position:sticky;top:16px}}
+.lbody p{margin:.45em 0}.lbody ul{margin:.3em 0;padding-left:1.25em}.lbody li{margin:.25em 0}
+.lbody{font-size:17px;line-height:1.65}
+.ltitle{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:clamp(21px,3vw,26px);font-weight:600;margin:2px 0 6px}
+.check2{border-top:2px dashed var(--line);margin-top:14px;padding-top:14px;display:grid;gap:10px}
+.why{border-radius:12px;padding:8px 12px;font-size:15px;font-weight:600}
+.why.ok{background:var(--mint2)}.why.no{background:var(--pink2)}
+.gistbox{background:var(--sun2);border:2px dashed var(--sun);border-radius:14px;padding:10px 12px;font-weight:800}
+.gistbox small{display:block;font-size:12.5px;color:var(--soft);font-weight:700}
+.need{font-size:14.5px;color:var(--soft)}
+.big{background:var(--lil2);border-radius:16px;padding:12px 14px;font-size:16px}
+.big small{display:block;font-weight:800;color:var(--lil);font-size:12.5px}
+.anc{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:clamp(20px,3vw,24px);font-weight:600}
+.ansbox{border:2px solid var(--lil);border-radius:14px;padding:10px 14px;font-weight:800;font-size:17px;background:var(--card)}
+.tip{font-size:14.5px;color:var(--soft)}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:1px;background:var(--lil2);color:var(--lil)}
+.tag.eq,.tag.box{background:var(--sun2);color:#8a6200}.tag.fig{background:var(--pink2);color:var(--bad)}.tag.head{background:var(--mint2);color:var(--mint)}
+.check .grp{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:17px;margin:10px 0 2px}
+.check label .eqt{font-family:"Cambria Math",Cambria,Georgia,serif}
+.missed{display:grid;gap:6px}.missed div{background:var(--pink2);border-radius:12px;padding:8px 12px;font-size:14.5px}
+.sheet .q{margin:16px 0 4px;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:18px}
+.sheet ul{margin:0;padding-left:1.2em}.sheet li{margin:.15em 0;font-size:15px}
+.plan{display:grid;gap:4px;font-size:14.5px}.plan div{display:flex;gap:8px}.plan div b{flex:none;width:44px}
+.plan div.now{font-weight:800;color:var(--lil)}
+.peek{font-size:14px}
+
+figure img{max-width:100%;height:auto}
+.grid2{align-items:start}
+.sec{align-content:start}
+.inrow{align-items:center}
+.sheet .kw{color:var(--soft);font-size:14px}
+</style>
+<div class="wrap" id="app"><p class="small">Loading your study buddy…</p></div>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const app = $("#app");
+let tmr = null, D = null, Q = [], byId = {}, S = { q: {}, xp: 0, days: [], updated: 0 }, view = { name: "home" };
+const KEY = "edcbuddy_v1";
+
+/* ---------- rendering helpers ---------- */
+function inl(t) {
+  let s = esc(t);
+  s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  s = s.replace(/_\{([^}]*)\}/g, "<sub>$1</sub>").replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>");
+  return s;
+}
+const plain = (t) => String(t || "").replace(/\*\*/g, "").replace(/_\{([^}]*)\}/g, "$1").replace(/\^\{([^}]*)\}/g, "^$1");
+function figFind(f) { return Q.flatMap((q) => q.figs).find((x) => x.f === f); }
+function figHtml(f, cap, withParts) {
+  const fd = figFind(f);
+  let h = `<figure><img src="img/${esc(f)}" alt="${esc(plain(cap) || f)}" loading="lazy"><figcaption>${inl(cap)}</figcaption></figure>`;
+  if (withParts && fd && fd.parts.length) {
+    h += `<details class="dg"><summary>Read this diagram, part by part</summary><ul>${fd.parts.map(([a, b]) => `<li><b>${inl(a)}:</b> ${inl(b)}</li>`).join("")}</ul>
+      <p><b>Draw it in this order:</b></p><ol>${fd.draw.map((x) => `<li>${inl(x)}</li>`).join("")}</ol>${fd.watch ? `<p class="warn">⚠️ ${inl(fd.watch)}</p>` : ""}</details>`;
+  }
+  return h;
+}
+function md(text, withParts = true) {
+  const out = []; let ul = null, tb = null;
+  const flush = () => { if (ul) { out.push(`<ul>${ul.join("")}</ul>`); ul = null; } if (tb) { out.push(`<div class="tbl"><table>${tb.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${inl(c)}</td>` : `<th>${inl(c)}</th>`)).join("")}</tr>`).join("")}</table></div>`); tb = null; } };
+  for (const raw of String(text || "").split("\n")) {
+    const l = raw.trimEnd(); if (!l.trim()) { flush(); continue; }
+    const lt = l.trimStart();
+    if (lt.startsWith("- ")) { if (tb) flush(); (ul ||= []).push(`<li>${inl(lt.slice(2))}</li>`); continue; }
+    if (l.startsWith("T:")) { if (ul) flush(); (tb ||= []).push(l.slice(2).split("|").map((x) => x.trim())); continue; }
+    flush();
+    if (l.startsWith("FIG:")) { const m = l.match(/FIG:\/tutor\/edc\/([^|]+)\|?(.*)/); if (m) out.push(figHtml(m[1].trim(), m[2].trim(), withParts)); continue; }
+    if (l.startsWith("## ")) { out.push(`<p class="sech">${inl(l.slice(3))}</p>`); continue; }
+    if (l.startsWith("= ")) { out.push(`<div class="eq">${inl(l.slice(2))}</div>`); continue; }
+    if (l.startsWith("! ")) { out.push(`<div><span class="boxed">${inl(l.slice(2))}</span></div>`); continue; }
+    out.push(`<p>${inl(l)}</p>`);
+  }
+  flush(); return out.join("");
+}
+function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 1900); }
+function confetti() {
+  const c = document.createElement("div"); c.className = "confetti";
+  const cols = ["#7c3aed", "#ff6fa8", "#ffd45c", "#18a36b", "#5aa9ff"];
+  c.innerHTML = Array.from({ length: 34 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 5]};animation-delay:${Math.random() * 0.35}s"></i>`).join("");
+  document.body.appendChild(c); setTimeout(() => c.remove(), 1900);
+}
+function shuffle(a, seed) { const r = a.slice(); let s = seed || 7; for (let i = r.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; }
+function hash(str) { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 2147483647; return h || 11; }
+
+/* ---------- progress & saving ---------- */
+const ST = (id) => (S.q[id] ||= { lvl: 0, steps: {}, link: 0, score: 0, best: 0, due: 0, first: 0, miss: [], weak: [] });
+const pad = (n) => String(n).padStart(2, "0");
+const dayOf = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const today = () => dayOf(Date.now());
+function addXp(n, msg) { S.xp += n; if (!S.days.includes(today())) S.days.push(today()); save(); toast(`+${n} XP${msg ? " · " + msg : ""}`); }
+let ref = null, saveT = null, writing = Promise.resolve(), saveState = "Saved on this device";
+function setSave(s) { saveState = s; const el = $("#savest"); if (el) el.textContent = s; }
+function save() {
+  S.updated = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  if (!ref) return;
+  clearTimeout(saveT); setSave("Saving…");
+  saveT = setTimeout(() => {
+    const snap = JSON.parse(JSON.stringify(S));
+    writing = writing.then(() => ref.set(snap)).then(() => setSave("Saved to your account ✓")).catch(() => setSave("Saved on this device only"));
+  }, 1200);
+}
+async function connect() {
+  try {
+    const db = await window.claude?.use?.("db"); const user = await window.claude?.use?.("user");
+    if (!db || !user) return;
+    const uid = await user.id(); if (!uid) return;
+    ref = db.doc(`data/users/${uid}/edcbuddy`);
+    const snap = await Promise.race([ref.get(), new Promise((_, r) => setTimeout(() => r(new Error("slow")), 10000))]);
+    if (snap.exists) {
+      const remote = snap.data();
+      if ((remote.updated || 0) > (S.updated || 0)) { S = JSON.parse(JSON.stringify(remote)); S.q ||= {}; S.days ||= []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} render(); }
+      else if ((S.updated || 0) > (remote.updated || 0)) save();
+    } else if (S.updated) save();
+    setSave("Saved to your account ✓");
+  } catch { setSave("Saved on this device (account not reachable yet)"); }
+}
+
+/* ---------- plan ---------- */
+const PLAN = [
+  ["2026-12-24", "Thu", "Tonight: sleep. Start fresh at 6 am.", 0],
+  ["2026-12-25", "Fri", "Unit I, then Unit II up to CE characteristics (about 10½ h)", 17],
+  ["2026-12-26", "Sat", "Morning reviews, rest of Unit II, Unit III, Unit IV up to varactor (about 10½ h)", 34],
+  ["2026-12-27", "Sun", "Morning reviews, rest of Unit IV, Unit V, then the mock paper (about 9 h)", 49],
+  ["2026-12-28", "Mon", "6 to 9 am: exam sheet and due reviews only", 49],
+];
+const targetToday = () => (PLAN.find((p) => p[0] === today()) || [0, 0, 0, today() < "2026-12-24" ? 0 : 49])[3];
+const label = (q) => `U${q.unit} ${q.kind === "saq" ? "SA" : "Essay"} ${q.no}`;
+const STEPS = ["📖 Learn", "🔗 Story", "⭐ Must-know", "✏️ Draw", "✍️ Write"];
+const doneSteps = (q) => [0, 1, 2, 3, 4].filter((i) => ST(q.id).steps[i]).length;
+const nextMission = () => Q.find((q) => ST(q.id).lvl < 2) || null;
+const dueList = () => Q.filter((q) => ST(q.id).lvl >= 2 && ST(q.id).due && ST(q.id).due <= Date.now());
+const LV = [[0, "Spark ✨"], [200, "Electron ⚡"], [700, "Diode whisperer"], [1500, "Transistor tamer"], [2500, "Bias boss"], [3700, "FET fairy"], [5000, "EDC queen 👑"]];
+const lvName = () => [...LV].reverse().find(([x]) => S.xp >= x)[1];
+const lvNext = () => (LV.find(([x]) => x > S.xp) || [S.xp, ""])[0];
+function countdown() { const ms = new Date(D.exam) - Date.now(); if (ms <= 0) return "Exam day"; const h = Math.floor(ms / 3.6e6); return `${Math.floor(h / 24)}d ${h % 24}h to the exam`; }
+const nextMorning = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
+function firstStepTodo(q) { const st = ST(q.id); for (let i = 0; i < 5; i++) if (!st.steps[i]) return i; return 4; }
+
+/* ---------- views ---------- */
+function curQ() { return view.id ? byId[view.id] : null; }
+function go(v) { clearInterval(tmr); view = v; try { history.replaceState(null, "", v.name === "home" ? location.pathname + location.search : `#${v.name === "m" ? "m-" + v.id : v.name}`); } catch {} render(); window.scrollTo({ top: 0 }); }
+
+function renderHome() {
+  const nm = nextMission(), due = dueList();
+  const done2 = Q.filter((q) => ST(q.id).lvl >= 2).length, mast = Q.filter((q) => ST(q.id).lvl >= 3).length;
+  const tgt = targetToday(), idx = nm ? Q.indexOf(nm) : Q.length, left = Math.max(0, tgt - done2);
+  const units = [1, 2, 3, 4, 5].map((u) => ({ u, qs: Q.filter((q) => q.unit === u) }));
+  const nxtL = lvNext(), nmSt = nm ? ST(nm.id) : null, started = nm && doneSteps(nm) > 0;
+  const learned = Q.filter((q) => ST(q.id).steps[2]).length;
+  app.innerHTML = `
+  <div class="top"><h1>EDC study buddy</h1><span class="chip">⏳ ${esc(countdown())}</span><span class="chip">🔥 ${S.days.length} day${S.days.length === 1 ? "" : "s"}</span><span class="chip">⭐ ${S.xp} XP · ${esc(lvName())}</span></div>
+  <div class="grid2">
+    <section class="hero">
+      <div class="blob"></div><div class="blob2"></div>
+      ${nm ? `<p class="disp" style="font-size:15px;opacity:.9">Mission ${idx + 1} of ${Q.length}${started ? ` · ${doneSteps(nm)} of 5 steps done` : ""}</p>
+      <h2>${inl(nm.q)}</h2>
+      <div class="meta"><span>${esc(label(nm))} · ${nm.marks} marks</span><span>about ${nm.min} min</span></div>
+      <div class="meta"><span>learn it link by link</span><span>rebuild the story</span><span>must-know facts</span><span>draw</span><span>write + check</span></div>
+      <div class="row"><button class="btn" id="startNext">${started ? "Continue" : "Start this mission"}</button></div>`
+      : `<h2>All 49 answers written. 🎉</h2><p class="q">Now: reviews, quick fire and the mock paper until Monday.</p><div class="row"><button class="btn" id="goMock">Mock paper</button></div>`}
+    </section>
+    <aside class="side">
+      <div class="card goal"><div class="kv"><span>Today</span><span>${left ? `${left} more to write` : tgt ? "Goal reached 💜" : ""}</span></div>
+        <div class="bar"><i style="width:${Math.min(100, (done2 / Math.max(1, tgt || 49)) * 100)}%"></i></div>
+        <div class="plan">${PLAN.map(([d, n, t, k]) => `<div class="${d === today() ? "now" : ""}"><b>${n}</b><span>${esc(t)}${k ? ` · ${k} written` : ""}</span></div>`).join("")}</div>
+        <p class="small">Written: ${done2} of 49 · mastered: ${mast}</p></div>
+      <div class="card goal"><div class="kv"><span>Review</span><span>${due.length} due now</span></div>
+        <p class="small">Answers you wrote earlier come back to be written again from memory. This is what makes them stick for Monday.</p>
+        <div class="inrow"><button class="btn ${due.length ? "pink" : "ghost"} sm" id="goRev" ${due.length ? "" : "disabled"}>${due.length ? `Review ${due.length} now` : "Nothing due yet"}</button>
+        <button class="btn ghost sm" id="goQuick" ${learned ? "" : "disabled"}>⚡ Quick fire (5 min)</button></div></div>
+      <div class="card goal"><div class="kv"><span>Level</span><span>${S.xp} / ${nxtL} XP</span></div><div class="bar"><i style="width:${Math.min(100, (S.xp / Math.max(1, nxtL)) * 100)}%"></i></div>
+        <div class="inrow"><button class="btn ghost sm" id="goSheet">📋 Exam sheet</button><button class="btn ghost sm" id="goMock2" ${done2 ? "" : "disabled"}>🐉 Mock paper</button></div>
+        <p class="save" id="savest">${esc(saveState)}</p></div>
+    </aside>
+  </div>
+  <div class="board">
+    <div class="legend"><span><i></i>Not started</span><span><i style="border-color:var(--sun);background:var(--sun2)"></i>Learned</span><span><i style="border-color:var(--pink);background:var(--pink2)"></i>Written from memory</span><span><i style="border-color:var(--mint);background:var(--mint2)"></i>Mastered (written again on a later day)</span></div>
+    ${units.map(({ u, qs }) => `<section class="unit"><h3>Unit ${u} <small>${esc(qs[0].unitName)} · ${qs.filter((q) => ST(q.id).lvl >= 2).length}/${qs.length} written</small></h3>
+      <div class="tiles">${qs.map((q) => `<button class="tile l${ST(q.id).lvl}${nm && q.id === nm.id ? " next" : ""}" data-q="${q.id}"><b>${esc(label(q))}</b><span>${esc(plain(q.q))}</span></button>`).join("")}</div></section>`).join("")}
+  </div>`;
+  $("#startNext")?.addEventListener("click", () => go({ name: "m", id: nm.id, step: firstStepTodo(nm) }));
+  $("#goRev")?.addEventListener("click", () => go({ name: "review" }));
+  $("#goQuick")?.addEventListener("click", () => go({ name: "quick" }));
+  $("#goSheet")?.addEventListener("click", () => go({ name: "sheet" }));
+  [$("#goMock"), $("#goMock2")].forEach((b) => b?.addEventListener("click", () => go({ name: "mock" })));
+  app.querySelectorAll(".tile").forEach((t) => t.addEventListener("click", () => go({ name: "m", id: t.dataset.q, step: firstStepTodo(byId[t.dataset.q]) })));
+}
+
+function renderMission() {
+  const q = curQ(); if (!q) return go({ name: "home" });
+  const st = ST(q.id), step = view.step ?? 0;
+  app.innerHTML = `
+  <div class="mtop"><button class="btn ghost sm" id="home">← Board</button><span class="chip">${esc(label(q))} · ${q.marks} marks</span><span class="chip">⭐ ${S.xp} XP</span></div>
+  <p class="qtext">${inl(q.q)}</p>
+  <div class="steps">${STEPS.map((s, i) => `<button data-s="${i}" class="${i === step ? "on" : st.steps[i] ? "done" : ""}">${s}</button>`).join("")}</div>
+  <div id="body"></div>`;
+  $("#home").onclick = () => go({ name: "home" });
+  app.querySelectorAll(".steps button").forEach((b) => (b.onclick = () => { view.step = +b.dataset.s; view.sub = null; renderMission(); }));
+  const body = $("#body");
+  [stepLearn, stepStory, stepMust, stepDraw, stepWrite][step](q, body);
+}
+function finishStep(q, i, xp, msg) {
+  const st = ST(q.id); const first = !st.steps[i]; st.steps[i] = true;
+  if (st.lvl < 1 && st.steps[0] && st.steps[1]) st.lvl = 1;
+  if (first) addXp(xp, msg); else save();
+}
+function nextStep(q, i) { view.step = i; view.sub = null; renderMission(); window.scrollTo({ top: 0 }); }
+
+/* step 1: learn, link by link */
+function chainHtml(q, upto, showTodo = true) {
+  return `<div class="chain">${q.links.map((l, k) => k < upto ? `<div><b>${k + 1}</b><span>${inl(l.gist)}</span></div>` : showTodo ? `<div class="todo"><b>${k + 1}</b><span>${k === upto ? "you're learning this one now" : "coming up"}</span></div>` : "").join("")}</div>`;
+}
+function stepLearn(q, el) {
+  const st = ST(q.id); const n = q.links.length;
+  let i = view.sub ?? Math.min(st.link || 0, n - 1); if (st.steps[0] && view.sub == null) i = 0;
+  const L = q.links[i], c = L.check;
+  el.innerHTML = `<div class="learn"><div class="card">
+    ${i === 0 && (q.need || q.big) ? `<div class="sec" style="margin-bottom:12px">${q.need ? `<p class="need">🧩 ${inl(q.need)}</p>` : ""}${q.big ? `<div class="big"><small>The big picture first</small>${inl(q.big)}</div>` : ""}</div>` : ""}
+    <div class="prog">${q.links.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
+    <p class="small">Link ${i + 1} of ${n}</p>
+    <p class="ltitle">${inl(L.t)}</p>
+    <div class="lbody">${md(L.body)}</div>
+    <div class="check2" id="ck"></div>
+  </div>
+  <aside class="card"><p class="small" style="margin:0 0 6px">Your chain so far. Each link you learn joins it, and the whole chain is your answer.</p>${chainHtml(q, Math.max(i, st.steps[0] ? n : 0))}</aside></div>
+  <div class="navrow"><button class="btn ghost" id="pv" ${i ? "" : "disabled"}>← Previous link</button><span></span></div>`;
+  $("#pv").onclick = () => { view.sub = i - 1; renderMission(); };
+  const ck = $("#ck");
+  const advance = () => {
+    st.link = Math.max(st.link || 0, i + 1);
+    if (i < n - 1) { save(); view.sub = i + 1; renderMission(); window.scrollTo({ top: 0 }); }
+    else { finishStep(q, 0, 20, "learned every link"); nextStep(q, 1); }
+  };
+  if (!c) {
+    ck.innerHTML = `<div class="gistbox"><small>Link ${i + 1} of your chain</small>${inl(L.gist)}</div><div class="inrow"><button class="btn" id="go">${i < n - 1 ? "Got it → next link" : "Got it → rebuild the story"}</button></div>`;
+    $("#go").onclick = advance; return;
+  }
+  const opts = shuffle(c.opts, hash(q.id + i));
+  let tries = 0;
+  ck.innerHTML = `<p class="dq">🤔 ${inl(c.p)}</p><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}">${inl(o.t)}</button>`).join("")}</div><div id="fb"></div>`;
+  ck.querySelectorAll(".opt").forEach((b) => (b.onclick = () => {
+    const o = opts[+b.dataset.k]; tries++;
+    if (o.ok) {
+      ck.querySelectorAll(".opt").forEach((x) => (x.disabled = true)); b.classList.add("right");
+      $("#fb").innerHTML = `<div class="why ok">✅ ${inl(o.why)}</div><div class="gistbox" style="margin-top:10px"><small>Link ${i + 1} added to your chain</small>${inl(L.gist)}</div>
+        <div class="inrow" style="margin-top:10px"><button class="btn" id="go">${i < n - 1 ? "Next link →" : "Rebuild the story →"}</button></div>`;
+      if (tries === 1) { S.xp += 5; save(); toast("+5 XP · first try"); }
+      $("#go").onclick = advance;
+    } else {
+      b.classList.add("wrong"); b.disabled = true; b.classList.add("shake");
+      $("#fb").innerHTML = `<div class="why no">Not quite: ${inl(o.why)} Read the link above once more, then try again.</div>`;
+    }
+  }));
+}
+
+/* step 2: the story */
+function stepStory(q, el) {
+  const n = q.links.length, sub = view.sub || "show";
+  if (sub === "show") {
+    el.innerHTML = `<div class="grid2"><div class="card sec"><p class="small">This is your whole answer, as a story. Read it top to bottom. Each line happens <b>because of</b> the one before.</p>${chainHtml(q, n, false)}</div>
+      <div class="side">${q.hook ? `<div class="hook"><small>Memory hook: say it out loud</small>${inl(q.hook)}</div>` : ""}
+      <div class="card"><p class="small">Next you'll rebuild this chain from a jumbled pile. If you understand why each link leads to the next, the order is easy.</p><button class="btn" id="rb">Hide it and rebuild →</button></div></div></div>`;
+    $("#rb").onclick = () => { view.sub = "build"; renderMission(); };
+    return;
+  }
+  if (n < 2) { finishStep(q, 1, 10, "story"); return nextStep(q, 2); }
+  const pile = shuffle(q.links.map((l, k) => k), hash(q.id + "story"));
+  let got = 0, slips = 0;
+  el.innerHTML = `<div class="card drill"><p class="dq">Tap the links in the order they happen.</p><div class="picked" id="pk"></div><div class="ord" id="pl"></div><div id="fb"></div></div>`;
+  const draw = () => {
+    $("#pk").innerHTML = q.links.slice(0, got).map((l) => `<div>${inl(l.gist)}</div>`).join("");
+    $("#pl").innerHTML = pile.filter((k) => k >= got).map((k) => `<button class="opt" data-k="${k}">${inl(q.links[k].gist)}</button>`).join("");
+    $("#pl").querySelectorAll(".opt").forEach((b) => (b.onclick = () => {
+      const k = +b.dataset.k;
+      if (k === got) { got++; if (got === n) return doneB(); draw(); }
+      else { slips++; b.classList.add("wrong", "shake"); $("#fb").innerHTML = `<div class="why no">Not yet. Ask yourself: what has to happen <b>first</b>, before this can happen?</div>`; setTimeout(() => b.classList.remove("wrong", "shake"), 500); }
+    }));
+  };
+  const doneB = () => {
+    $("#pl").innerHTML = "";
+    $("#fb").innerHTML = `<div class="why ok">✅ Chain rebuilt${slips ? ` (${slips} slip${slips > 1 ? "s" : ""}, that's fine)` : " with no slips"}.</div>
+      <p><b>Now the most important minute:</b> look away and say the whole story out loud in your own words, link by link. That spoken story is your answer.</p>
+      <div class="inrow"><button class="btn" id="ok">I said it → must-know facts</button><button class="btn ghost sm" id="again">Rebuild again</button></div>`;
+    $("#ok").onclick = () => { finishStep(q, 1, slips ? 10 : 15, "story rebuilt"); nextStep(q, 2); };
+    $("#again").onclick = () => renderMission();
+  };
+  draw();
+}
+
+/* step 3: must-know facts */
+function stepMust(q, el) {
+  const A = q.anchors;
+  if (!A.length) { el.innerHTML = `<div class="card"><p>No facts to memorise here: everything follows from the story.</p><button class="btn" id="nx">Next → draw</button></div>`; $("#nx").onclick = () => { finishStep(q, 2, 5); nextStep(q, 3); }; return; }
+  const queue = view.mq ||= A.map((_, k) => k); const again = view.mqr ||= new Set(); const st = ST(q.id);
+  if (!queue.length) {
+    view.mq = null; view.mqr = null;
+    el.innerHTML = `<div class="card sec"><p class="dq">⭐ All must-know facts done.</p><p class="small">These are the only things in this answer you can't work out from the story. Everything else you rebuild by thinking.</p>
+      <div class="sk">${A.map((a) => `<div><span class="h">${inl(a.p)}</span><br>${inl(a.a)}</div>`).join("")}</div><div class="inrow"><button class="btn" id="nx">${q.figs.length ? "Next → draw it" : "Next → write it"}</button></div></div>`;
+    $("#nx").onclick = () => { finishStep(q, 2, 10, "must-know"); nextStep(q, q.figs.length ? 3 : 4); if (!q.figs.length) { ST(q.id).steps[3] = true; save(); } };
+    return;
+  }
+  const k = queue[0], a = A[k];
+  el.innerHTML = `<div class="card drill"><p class="small">Must-know: ${queue.length} left${again.has(k) ? " · second try" : ""}. Say it or scribble it first, then reveal.</p>
+    <p class="anc">${inl(a.p)}</p><div id="rv"><button class="btn" id="show">Reveal</button></div></div>`;
+  $("#show").onclick = () => {
+    $("#rv").innerHTML = `<div class="ansbox">${inl(a.a)}</div>${a.tip ? `<p class="tip">💡 Rebuild it: ${inl(a.tip)}</p>` : ""}
+      <div class="inrow"><button class="btn mint" id="y">I had it</button><button class="btn pink" id="n">Not yet</button></div>`;
+    $("#y").onclick = () => { queue.shift(); renderMission(); };
+    $("#n").onclick = () => { queue.shift(); if (!again.has(k)) { again.add(k); queue.push(k); } const w = st.weak || (st.weak = []); if (!w.includes(k)) w.push(k); save(); renderMission(); };
+  };
+}
+
+/* step 4: draw */
+function stepDraw(q, el) {
+  const F = q.figs;
+  if (!F.length) { el.innerHTML = `<div class="card"><p>This answer has no diagram, so nothing to draw. 🎉</p><button class="btn" id="nx">Next → write it</button></div>`; $("#nx").onclick = () => { finishStep(q, 3, 5); nextStep(q, 4); }; return; }
+  const i = view.sub ?? 0, f = F[Math.min(i, F.length - 1)];
+  el.innerHTML = `<div class="card drill"><div class="prog">${F.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
+    <p class="small">Diagram ${i + 1} of ${F.length}. Blank page, pencil, no peeking.</p>
+    <p class="anc">✏️ Draw: ${inl(f.cap)}</p>
+    ${f.draw.length ? `<details class="dg"><summary>Stuck? The drawing steps</summary><ol>${f.draw.map((x) => `<li>${inl(x)}</li>`).join("")}</ol></details>` : ""}
+    <div id="rv"><button class="btn" id="show">I've drawn it → show me</button></div></div>`;
+  $("#show").onclick = () => {
+    const parts = f.parts.length ? f.parts : [[f.cap, "the whole diagram"]];
+    $("#rv").innerHTML = `${figHtml(f.f, f.cap, false)}<p class="dq">Tick each part you drew <b>and labelled</b>:</p>
+      <div class="check">${parts.map(([a, b], k) => `<label><input type="checkbox" data-k="${k}"><span><b>${inl(a)}</b> <span class="small">${inl(b)}</span></span></label>`).join("")}</div>
+      ${f.watch ? `<p class="warn">⚠️ ${inl(f.watch)}</p>` : ""}<div class="inrow"><button class="btn" id="nx">${i < F.length - 1 ? "Next diagram →" : "Done → write the answer"}</button></div>`;
+    $("#nx").onclick = () => {
+      const tot = parts.length, got = [...el.querySelectorAll(".check input")].filter((x) => x.checked).length;
+      const st = ST(q.id); st.fig ||= {}; st.fig[f.f] = Math.round((got / tot) * 100); save();
+      if (got < tot) toast(`${tot - got} part${tot - got > 1 ? "s" : ""} to fix: it comes back in review`);
+      if (i < F.length - 1) { view.sub = i + 1; renderMission(); window.scrollTo({ top: 0 }); }
+      else { finishStep(q, 3, 15, "diagrams drawn"); nextStep(q, 4); }
+    };
+  };
+}
+
+/* step 5: write + full checklist */
+function checkItems(q) { const out = []; q.check.forEach((s, si) => s.items.forEach((it, ii) => out.push({ ...it, sec: s.h, key: `${si}.${ii}` }))); return out; }
+const KIND = { head: "Heading", point: "Point", eq: "Equation", box: "Final result", fig: "Diagram", row: "Table row" };
+function stepWrite(q, el, opts = {}) {
+  const total = opts.secs || (q.kind === "saq" ? 240 : 720);
+  let left = view.tleft ?? total, running = false;
+  const st = ST(q.id);
+  el.innerHTML = `<div class="grid2"><div class="card sec">
+    <p class="dq">${opts.review ? "🔁 Review: write the whole answer again, from memory" : "✍️ Now write the full answer on paper, from memory"}</p>
+    <p class="small">Tell the story link by link, in your own words. Keep every heading, every equation on its own line, and every diagram. ${q.kind === "saq" ? "About 4 minutes." : "About 12 minutes."}</p>
+    <div class="timer mono" id="tm">${Math.floor(left / 60)}:${pad(left % 60)}</div>
+    <div class="inrow" style="justify-content:center"><button class="btn" id="tg">Start timer</button><button class="btn ghost" id="fin">I've finished writing → check it</button></div></div>
+    <div class="side"><details class="card peek"><summary><b>Stuck? Peek at the chain</b> (try 30 seconds first)</summary>${chainHtml(q, q.links.length, false)}</details>
+    ${opts.review && (st.miss || []).length ? `<div class="card"><p class="small">You'll see what you missed last time after you check.</p></div>` : ""}</div></div>`;
+  const tm = $("#tm");
+  $("#tg").onclick = () => {
+    running = !running; $("#tg").textContent = running ? "Pause" : "Resume";
+    clearInterval(tmr);
+    if (running) tmr = setInterval(() => { left = Math.max(0, left - 1); view.tleft = left; tm.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`; if (!left) { clearInterval(tmr); toast("Time! Finish your sentence, then check."); } }, 1000);
+  };
+  $("#fin").onclick = () => { clearInterval(tmr); view.tleft = null; renderCheck(q, el, opts); };
+}
+function renderCheck(q, el, opts) {
+  const st = ST(q.id), items = checkItems(q), prevMiss = new Set(st.miss || []);
+  let html = `<div class="card sec"><p class="dq">Check your paper against the professor's answer. Tick every line you wrote. Your own words are fine, but the <b>bold key words</b>, every equation and every diagram must be there.</p><div class="check">`;
+  let sec = null;
+  items.forEach((it, k) => {
+    if (it.sec !== sec) { sec = it.sec; html += `<p class="grp">${inl(sec)}</p>`; }
+    const t = it.k === "fig" ? `Draw: ${it.t}` : it.t;
+    html += `<label><input type="checkbox" data-k="${k}"><span><span class="tag ${it.k}">${KIND[it.k]}</span>${it.k === "eq" || it.k === "box" ? `<span class="eqt">${inl(t)}</span>` : inl(t)}${opts.review && prevMiss.has(it.key) ? ` <span class="tag fig">missed last time</span>` : ""}</span></label>`;
+  });
+  html += `</div><div class="inrow"><button class="btn" id="sc">Score it</button><button class="btn ghost sm" id="all">I wrote everything</button></div></div>`;
+  el.innerHTML = html;
+  $("#all").onclick = () => el.querySelectorAll(".check input").forEach((x) => (x.checked = true));
+  $("#sc").onclick = () => {
+    const boxes = [...el.querySelectorAll(".check input")];
+    const miss = boxes.filter((x) => !x.checked).map((x) => items[+x.dataset.k]);
+    const pct = Math.round(((items.length - miss.length) / items.length) * 100);
+    st.score = pct; st.best = Math.max(st.best || 0, pct); st.miss = miss.map((m) => m.key); st.steps[4] = true;
+    const now = Date.now();
+    if (!st.first) st.first = now;
+    const wasWritten = st.lvl >= 2;
+    if (pct >= 90 && wasWritten && dayOf(st.first) !== today()) { st.lvl = 3; st.due = now + 2 * 864e5; }
+    else { st.lvl = Math.max(Math.min(st.lvl, 2), 2); st.due = pct >= 60 ? nextMorning() : now + 3 * 3600e3; }
+    addXp(10 + Math.round(pct / 5), opts.review ? "review" : "written");
+    if (pct >= 90) confetti();
+    const msg = pct >= 90 ? (st.lvl >= 3 ? "Mastered 👑 It comes back once more before the exam." : "Brilliant. It comes back tomorrow morning to lock it in.") : pct >= 60 ? "Good. It comes back tomorrow morning; fix the red lines then." : "This one needs another go. It comes back in 3 hours. That's normal for a first try.";
+    el.innerHTML = `<div class="grid2"><div class="card sec"><p class="score">${pct}%</p><p>${esc(msg)}</p>
+      ${miss.length ? `<p class="dq">What you missed. Write just these lines once more now, with the answer open:</p><div class="missed">${miss.map((m) => `<div><span class="tag ${m.k}">${KIND[m.k]}</span>${inl(m.k === "fig" ? "Draw: " + m.t : m.t)}</div>`).join("")}</div>` : `<p class="dq">Nothing missed. Every heading, equation and diagram was there. 💜</p>`}
+      <div class="inrow"><button class="btn" id="bk">${opts.review ? "Next review" : "Back to the board"}</button>${!opts.review && !opts.mock ? `<button class="btn ghost sm" id="nxq">Next mission →</button>` : ""}</div></div>
+      <details class="card ans" ${miss.length ? "open" : ""}><summary><b>The professor's full answer</b></summary>${md(q.answer)}</details></div>`;
+    $("#bk").onclick = () => (opts.review ? go({ name: "review" }) : go({ name: "home" }));
+    $("#nxq")?.addEventListener("click", () => { const nm = nextMission(); nm ? go({ name: "m", id: nm.id, step: firstStepTodo(nm) }) : go({ name: "home" }); });
+    window.scrollTo({ top: 0 });
+  };
+}
+
+/* review, quick fire, mock, sheet */
+function renderReview() {
+  const due = dueList();
+  if (!due.length) { app.innerHTML = `<div class="mtop"><button class="btn ghost sm" id="home">← Board</button></div><div class="card"><p class="dq">No reviews due. 💜</p><p class="small">Answers come back the next morning after you write them, sooner if you scored under 60%.</p></div>`; $("#home").onclick = () => go({ name: "home" }); return; }
+  const q = due[0];
+  app.innerHTML = `<div class="mtop"><button class="btn ghost sm" id="home">← Board</button><span class="chip">🔁 ${due.length} due</span><span class="chip">${esc(label(q))}</span></div><p class="qtext">${inl(q.q)}</p><div id="body"></div>`;
+  $("#home").onclick = () => go({ name: "home" });
+  view.id = q.id; stepWrite(q, $("#body"), { review: true });
+}
+function renderQuick() {
+  if (!view.cards) {
+    const pool = [];
+    Q.filter((q) => ST(q.id).steps[2]).forEach((q) => q.anchors.forEach((a, k) => pool.push({ q, a, w: (ST(q.id).weak || []).includes(k) ? 3 : 1 })));
+    Q.filter((q) => ST(q.id).steps[3]).forEach((q) => q.figs.forEach((f) => pool.push({ q, f, w: (ST(q.id).fig?.[f.f] ?? 100) < 100 ? 3 : 1 })));
+    const bag = pool.flatMap((p) => Array(p.w).fill(p));
+    const pick = []; let s = Date.now() % 2147483647 || 3;
+    while (pick.length < Math.min(10, pool.length) && bag.length) { s = (s * 16807) % 2147483647; const c = bag[s % bag.length]; if (!pick.includes(c)) pick.push(c); bag.splice(bag.indexOf(c), 1); }
+    view.cards = pick; view.ci = 0; view.cok = 0;
+  }
+  const C = view.cards;
+  app.innerHTML = `<div class="mtop"><button class="btn ghost sm" id="home">← Board</button><span class="chip">⚡ Quick fire ${Math.min(view.ci + 1, C.length)} / ${C.length}</span></div><div id="body"></div>`;
+  $("#home").onclick = () => { view.cards = null; go({ name: "home" }); };
+  const b = $("#body");
+  if (view.ci >= C.length) { b.innerHTML = `<div class="card"><p class="score">${view.cok} / ${C.length}</p><p>The ones you missed come up more often next time.</p><div class="inrow"><button class="btn" id="ag">Another round</button></div></div>`; $("#ag").onclick = () => { view.cards = null; renderQuick(); }; if (!view.xpd) { view.xpd = 1; addXp(view.cok * 2, "quick fire"); } return; }
+  view.xpd = 0;
+  const c = C[view.ci];
+  b.innerHTML = `<div class="card drill"><p class="small">${esc(label(c.q))}</p><p class="anc">${c.a ? inl(c.a.p) : "✏️ Draw: " + inl(c.f.cap)}</p><div id="rv"><button class="btn" id="show">Reveal</button></div></div>`;
+  $("#show").onclick = () => {
+    $("#rv").innerHTML = `${c.a ? `<div class="ansbox">${inl(c.a.a)}</div>${c.a.tip ? `<p class="tip">💡 ${inl(c.a.tip)}</p>` : ""}` : figHtml(c.f.f, c.f.cap, true)}<div class="inrow"><button class="btn mint" id="y">I had it</button><button class="btn pink" id="n">Not yet</button></div>`;
+    $("#y").onclick = () => { view.cok++; view.ci++; renderQuick(); };
+    $("#n").onclick = () => { const st = ST(c.q.id); if (c.a) { const k = c.q.anchors.indexOf(c.a); (st.weak ||= []).includes(k) || st.weak.push(k); } else { (st.fig ||= {})[c.f.f] = 50; } save(); view.ci++; renderQuick(); };
+  };
+}
+function renderMock() {
+  const pool = Q.filter((q) => q.kind !== "saq" && ST(q.id).lvl >= 2);
+  if (!pool.length) { app.innerHTML = `<div class="mtop"><button class="btn ghost sm" id="home">← Board</button></div><div class="card"><p>Write at least one essay first, then the dragon is waiting. 🐉</p></div>`; $("#home").onclick = () => go({ name: "home" }); return; }
+  if (!view.mid || !byId[view.mid]) { const w = pool.slice().sort((a, b) => (ST(a.id).score || 0) - (ST(b.id).score || 0)); view.mid = (Math.random() < 0.6 ? w.slice(0, 4) : pool)[Math.floor(Math.random() * Math.min(4, pool.length))].id; }
+  const q = byId[view.mid];
+  app.innerHTML = `<div class="mtop"><button class="btn ghost sm" id="home">← Board</button><span class="chip">🐉 Mock: like the real paper</span><span class="chip">${esc(label(q))}</span></div><p class="qtext">${inl(q.q)}</p><div id="body"></div>`;
+  $("#home").onclick = () => { view.mid = null; go({ name: "home" }); };
+  view.id = q.id; stepWrite(q, $("#body"), { mock: true, secs: 600 });
+}
+function renderSheet() {
+  const units = [1, 2, 3, 4, 5];
+  app.innerHTML = `<div class="mtop"><button class="btn ghost sm" id="home">← Board</button><span class="chip">📋 Exam sheet</span></div>
+  <div class="card sheet"><p class="dq">Don't-miss list for every question: headings, equations, final results and diagrams.</p><p class="small">Read it on Sunday night and Monday morning. If any line doesn't ring a bell, open that mission.</p>
+  ${units.map((u) => `<h2 style="margin-top:18px">Unit ${u}</h2>` + Q.filter((q) => q.unit === u).map((q) => {
+    const it = checkItems(q).filter((x) => x.k !== "point" && x.k !== "row");
+    const rows = checkItems(q).filter((x) => x.k === "row").length;
+    const kw = [...new Set(checkItems(q).filter((x) => x.k === "point").flatMap((x) => [...x.t.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1].replace(/[:.]$/, ""))))];
+    return `<p class="q">${esc(label(q))}: ${inl(q.q)}</p><ul>${it.map((x) => `<li><span class="tag ${x.k}">${KIND[x.k]}</span>${inl(x.k === "fig" ? x.t : x.t)}</li>`).join("")}${rows ? `<li><span class="tag">Table</span>${rows} rows</li>` : ""}</ul>${kw.length ? `<p class="kw"><b>Key words:</b> ${kw.map(inl).join(" · ")}</p>` : ""}`;
+  }).join("")).join("")}</div>`;
+  $("#home").onclick = () => go({ name: "home" });
+}
+
+function render() {
+  if (!D) return;
+  if (view.name === "m") renderMission(); else if (view.name === "review") renderReview(); else if (view.name === "quick") renderQuick(); else if (view.name === "mock") renderMock(); else if (view.name === "sheet") renderSheet(); else renderHome();
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith("m-") && byId[h.slice(2)]) { const q = byId[h.slice(2)]; view = { name: "m", id: q.id, step: firstStepTodo(q) }; }
+  else if (["review", "quick", "mock", "sheet"].includes(h)) view = { name: h };
+  else view = { name: "home" };
+  render();
+}
+async function boot() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); S.q ||= {}; S.days ||= []; } } catch {}
+  try {
+    const r = await fetch("data.json"); D = await r.json(); Q = D.questions; Q.forEach((q) => (byId[q.id] = q));
+  } catch (e) { app.innerHTML = `<div class="card"><p>Couldn't load the questions. Please reload the page.</p></div>`; return; }
+  route(); window.addEventListener("hashchange", route);
+  connect();
+}
+boot();
+}
+</script>
+</body></html>
