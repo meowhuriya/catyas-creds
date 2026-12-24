@@ -295,3 +295,21 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .edc-opt:disabled { color: var(--r-ink); opacity: .6; cursor: default; }
 .vc-reader .edc-opt.is-right:disabled, .vc-reader .edc-opt.is-wrong:disabled { opacity: 1; }
 .vc-reader .edc-opt.is-right::after { content: " ✓"; color: var(--r-good); font-weight: 700; }
+/* lesson timer */
+.vc-reader .lt { border-radius: 20px; padding: 12px 14px; background: color-mix(in srgb, #34d399 9%, var(--r-card)); border: 1px solid color-mix(in srgb, #34d399 28%, transparent); display: grid; gap: 8px; }
+.vc-reader .lt-low { background: color-mix(in srgb, #f59e0b 11%, var(--r-card)); border-color: color-mix(in srgb, #f59e0b 30%, transparent); }
+.vc-reader .lt-over { background: color-mix(in srgb, #fb7185 11%, var(--r-card)); border-color: color-mix(in srgb, #fb7185 30%, transparent); }
+.vc-reader .lt-done { background: var(--r-card); border-color: var(--r-line); }
+.vc-reader .lt-top { display: flex; align-items: center; gap: 12px; }
+.vc-reader .lt-ring { width: 46px; height: 46px; flex: none; transform: rotate(-90deg); }
+.vc-reader .lt-track { fill: none; stroke: var(--r-line); stroke-width: 6; }
+.vc-reader .lt-fill { fill: none; stroke: #34d399; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .9s linear; }
+.vc-reader .lt-low .lt-fill { stroke: #f59e0b; } .vc-reader .lt-over .lt-fill { stroke: #fb7185; } .vc-reader .lt-done .lt-fill { stroke: var(--r-good); }
+.vc-reader .lt-big { font: 700 20px/1.1 "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--r-ink); }
+.vc-reader .lt-sub, .vc-reader .lt-note { font: 500 12.5px/1.4 "Inter", system-ui, sans-serif; color: var(--r-muted); }
+.vc-reader .lt-note b { color: var(--r-ink); }
+.vc-reader .lt-btn { width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; background: var(--r-card); border: 1px solid var(--r-line); color: var(--r-ink); flex: none; }
+.vc-reader .lt-btn.is-go { background: var(--r-accent); color: #fff; border-color: transparent; }
+.vc-reader .lt-break { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--r-card); font: 500 13px/1.4 "Inter", system-ui, sans-serif; }
+.vc-reader .lt-link { font-weight: 600; color: var(--r-accent); }
+.vc-reader .edc-now { background: color-mix(in srgb, var(--r-accent) 8%, transparent); }

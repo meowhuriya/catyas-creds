@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Lock, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ReaderSettings, useReader } from "@/components/lessons/reader";
+import { LessonTimer, usePace } from "@/components/lessons/lesson-timer";
+import rawPlan from "@/data/edc-plan.json";
 import { cn } from "@/lib/utils";
 import { AnswerView, TI } from "@/components/tutor/answer";
 import { SectionCheck, buildSectionChecks, cleanChecks, type CheckItem } from "@/components/lessons/section-check";
@@ -106,6 +108,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
   const store = useLessonStore();
   const [prefs, setPrefs] = useReader();
   const lp = store[lesson.id];
+  const pace = usePace(EDC_LESSONS, store, (x) => edcStatus(x, store[x.id]).understood);
   const checks = React.useMemo(() => sectionChecks(lesson), [lesson]);
   const s = edcStatus(lesson, lp, checks);
   React.useEffect(() => { markOpened(lesson.id); }, [lesson.id]);
@@ -137,6 +140,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
             <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
             <button type="button" onClick={() => setPrefs({ rail: false })} className="rd-pill px-2 py-1.5" title="Hide this panel" aria-label="Hide side panel"><PanelLeftClose className="h-4 w-4" /></button>
           </div>
+          <LessonTimer lesson={lesson} done={s.understood} pace={pace} />
           <StageBar stage={s.stage} foundation={foundation} />
           <div className="space-y-3">
             <Meter label="Understanding" v={s.understanding} />
@@ -160,10 +164,10 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
         <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] lg:hidden"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
 
         <header id="top" className="scroll-mt-28 space-y-3">
-          <p className="rd-accent text-[14px] font-semibold">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`} · Lesson {lessonNo(lesson)} of {EDC_LESSONS.length} · about {lesson.minutes} min</p>
+          <p className="rd-accent text-[14px] font-semibold">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`} · Lesson {lessonNo(lesson)} of {EDC_LESSONS.length} · about {lesson.budget ?? lesson.minutes} min{lesson.slots?.[0] ? ` · planned ${new Date(lesson.slots[0].date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} ${lesson.slots[0].start}` : ""}</p>
           <h1 className="rd-title text-[clamp(1.9rem,3.2vw,2.6rem)]">{lesson.title}</h1>
           <p className="rd-muted text-[1.05em]"><TI text={lesson.promise} noBlur /></p>
-          <div className={cn("max-w-xs pt-1", prefs.rail && "lg:hidden")}><StageBar stage={s.stage} foundation={foundation} /></div>
+          <div className={cn("grid max-w-md gap-3 pt-1", prefs.rail && "lg:hidden")}><LessonTimer lesson={lesson} done={s.understood} pace={pace} compact /><StageBar stage={s.stage} foundation={foundation} /></div>
         </header>
 
       <details className="edc-intro">
@@ -282,6 +286,12 @@ export function EdcCourseMap() {
     ?? rows.find((r) => r.s.stage < 6);
   const groups: [string, typeof rows][] = [["Foundations", rows.filter((r) => r.l.kind === "foundation")], ...[1, 2, 3, 4, 5].map((u) => [`Unit ${ROMAN[u]} · ${rows.find((r) => r.l.unit === u && r.l.kind !== "foundation")?.s.qs[0]?.unitName ?? ""}`, rows.filter((r) => r.l.unit === u && r.l.kind !== "foundation")] as [string, typeof rows])];
 
+  const pace = usePace(EDC_LESSONS, store, (x) => edcStatus(x, store[x.id]).understood);
+  const todayIso = new Date().toLocaleDateString("en-CA");
+  const isDone = (id: string) => {
+    if (id.startsWith("RW")) { const u = Number(id.slice(2)); const qs = allQ.filter((x) => x.q.unit === u); return qs.length > 0 && qs.every((x) => (store[x.lesson.id]?.recall?.[x.q.id] ?? []).some((r) => r.at.slice(0, 10) === todayIso || new Date(r.at).toLocaleDateString("en-CA") === todayIso)); }
+    const r = rows.find((y) => y.l.id === id); return !!r && r.s.understood;
+  };
   const exam = new Date("2026-12-28T10:00:00");
   const days = Math.max(0, Math.ceil((exam.getTime() - Date.now()) / 86400000));
   return (
@@ -294,12 +304,14 @@ export function EdcCourseMap() {
         <span className="kpi">🗓️ <b>{days}</b> {days === 1 ? "day" : "days"} to exam</span>
       </div>
 
+      <TodayPlan isDone={isDone} pace={pace} />
+
       {next && (
         <Link href={`/lessons/${next.l.id}`} className="edc-next rd-hover flex flex-wrap items-center gap-x-6 gap-y-3 p-5 sm:p-6">
           <div className="min-w-0 flex-1">
             <p className="rd-accent text-[13.5px] font-semibold">✨ Up next · Lesson {lessonNo(next.l)}</p>
             <p className="rd-title mt-1 text-[1.45em]">{next.l.title}</p>
-            <p className="rd-muted mt-1 text-[14px]">About {next.l.minutes} min{next.s.qs.length ? ` · prepares ${next.s.qs.map(qName).join(", ")}` : ""}</p>
+            <p className="rd-muted mt-1 text-[14px]">About {next.l.budget ?? next.l.minutes} min{next.s.qs.length ? ` · prepares ${next.s.qs.map(qName).join(", ")}` : ""}</p>
           </div>
           <span className="rd-primary">{next.s.stage ? "Continue" : "Start"} <ArrowRight className="h-4 w-4" /></span>
         </Link>
@@ -324,7 +336,7 @@ export function EdcCourseMap() {
                   <span className={cn("rd-num", s.stage === 6 && "is-done")}>{s.stage === 6 ? "✓" : lessonNo(l)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium leading-snug">{l.title}</p>
-                    <p className="rd-muted text-[12.5px]">~{l.minutes} min{s.qs.length > 0 && <> · {s.qs.map(qName).join(", ")}</>}{b.length > 0 && <> · <Lock className="inline h-3 w-3" /> after Lesson {b.map((id) => lessonNo(EDC_LESSONS.find((x) => x.id === id)!)).join(", ")}</>}</p>
+                    <p className="rd-muted text-[12.5px]">~{l.budget ?? l.minutes} min{s.qs.length > 0 && <> · {s.qs.map(qName).join(", ")}</>}{b.length > 0 && <> · <Lock className="inline h-3 w-3" /> after Lesson {b.map((id) => lessonNo(EDC_LESSONS.find((x) => x.id === id)!)).join(", ")}</>}</p>
                   </div>
                   <span className="hidden items-center gap-1.5 sm:flex"><span className={cn("edc-dot", s.stage && `s${s.stage}`)} /><span className="rd-muted text-[12.5px]">{EDC_STAGES[s.stage]}</span></span>
                 </Link>
@@ -333,5 +345,55 @@ export function EdcCourseMap() {
         </section>
       ))}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ today's plan (hub) */
+type PlanRow = { start: string; end: string; title: string; note: string; kind: string; id?: string };
+const PLAN = rawPlan as { exam: string; days: { date: string; label: string; study: number; rows: PlanRow[] }[] };
+const toMin = (t: string) => { const m = /(\d+):(\d+)\s*(am|pm)/.exec(t); if (!m) return 0; let h = Number(m[1]) % 12; if (m[3] === "pm") h += 12; return h * 60 + Number(m[2]); };
+const clock = (m: number) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+
+function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: number | null }) {
+  const [now, setNow] = React.useState<Date | null>(null);
+  React.useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
+  if (!now) return null;
+  const day = PLAN.days.find((d) => d.date === now.toLocaleDateString("en-CA"));
+  if (!day) return null;
+  // merge split blocks (Lesson 7 + "(continue)") into one line per task
+  const items: { id: string; title: string; start: number; end: number; mins: number; kind: string }[] = [];
+  for (const r of day.rows) {
+    if (!r.id) continue;
+    const s = toMin(r.start), e = toMin(r.end), last = items[items.length - 1];
+    if (last && last.id === r.id) { last.end = e; last.mins += e - s; }
+    else items.push({ id: r.id, title: r.title.replace(" (continue)", ""), start: s, end: e, mins: e - s, kind: r.kind });
+  }
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const firstOpen = items.findIndex((x) => !isDone(x.id));
+  const doneCount = items.filter((x) => isDone(x.id)).length;
+  const p = pace ?? 1;
+  const leftMins = items.filter((x) => !isDone(x.id)).reduce((a, x) => a + x.mins * p, 0);
+  const finish = Math.max(nowMin, firstOpen >= 0 ? Math.min(nowMin, items[firstOpen].start) : nowMin) + leftMins * 1.2 + 60; // + breaks and meals, roughly
+  const behind = firstOpen >= 0 ? Math.max(0, nowMin - items[firstOpen].start) : 0;
+  const status = firstOpen < 0 ? "All done for today 🎉" : behind > 15 ? `Behind by ${behind >= 60 ? `${Math.floor(behind / 60)} h ${behind % 60} min` : `${behind} min`}` : "On track ✨";
+  return (
+    <section className="rd-card space-y-3 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="rd-h2">🗓️ Today · {day.label}</p>
+        <p className={cn("text-[13.5px] font-semibold", firstOpen >= 0 && behind > 15 ? "text-[var(--r-warn)]" : "text-[var(--r-good)]")}>{status}</p>
+      </div>
+      <p className="rd-muted text-[13px]">{doneCount}/{items.length} done{firstOpen >= 0 && <> · at your pace{pace ? ` (${pace.toFixed(2)}×)` : ""} you finish around <b className="rd-ink">{clock(finish)}</b>{finish > 22 * 60 + 15 ? ", past tonight's catch-up, so move the last item to tomorrow's first slot" : finish > 20 * 60 + 30 ? ", using tonight's 9:30 catch-up" : ""}</>}</p>
+      <ol className="grid gap-1">
+        {items.map((x, i) => (
+          <li key={x.id + i}>
+            <Link href={x.id.startsWith("D") ? `/lessons/${x.id}` : "/lessons"} className={cn("edc-row", i === firstOpen && "edc-now")}>
+              <span className="w-[74px] flex-none tabular-nums text-[12.5px] rd-muted">{clock(x.start)}</span>
+              <span className={cn("edc-dot", isDone(x.id) ? "s6" : i === firstOpen ? "s2" : "")} />
+              <span className={cn("min-w-0 flex-1 truncate text-[0.95em]", isDone(x.id) && "line-through opacity-60")}>{x.title}</span>
+              <span className="rd-muted text-[12.5px] tabular-nums">{x.mins} min</span>
+            </Link>
+          </li>))}
+      </ol>
+    </section>
   );
 }

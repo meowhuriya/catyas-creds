@@ -49,6 +49,8 @@ export interface Lesson {
   /** plain-language rules + solving sequence (read first) */
   recipe?: { like5: string; rules: [string, string][]; steps: [string, string][]; write: string };
   date?: string; // planned day (yyyy-mm-dd)
+  budget?: number; // planned minutes, including writing its answers
+  slots?: { date: string; start: string; end: string }[]; // planned time slots
   start?: string; // planned time (HH:MM)
   /** false while the lesson is still being written (only its plan is shown) */
   ready?: boolean;
@@ -69,6 +71,8 @@ export interface LessonProgress {
   sec?: Record<string, "got" | "miss">;
   /** self-marked full-answer recalls per exam question: score out of 10 */
   recall?: Record<string, { at: string; score: number }[]>;
+  /** seconds actually spent in the lesson (lesson timer) */
+  spent?: number;
 }
 export type LessonStore = Record<string, LessonProgress>;
 
@@ -101,6 +105,14 @@ export function markRead(id: string, read = true) {
   const l = LESSONS.find((x) => x.id === id);
   // marking a lesson done ticks its to-do when it has no questions left to do (basics lessons)
   if (read && l) tickTasksWhere((t) => t.planId !== undefined && !t.refs?.length && isLessonTask(l, t.title));
+}
+/** Add seconds to a lesson's measured study time. */
+export function addLessonTime(id: string, sec: number) {
+  if (!(sec > 0)) return;
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  const p = all[id] ?? blank();
+  all[id] = { ...p, spent: Math.round((p.spent ?? 0) + sec) };
+  writeKey(LESSONS_KEY, all);
 }
 export function markSectionCheck(id: string, key: string, mark: "got" | "miss") {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
