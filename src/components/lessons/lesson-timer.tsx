@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Coffee, Pause, Play, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Lesson, LessonStore, addLessonTime, useLessonStore } from "@/lib/lessons/store";
+import { LESSONS, Lesson, LessonStore, addLessonTime, useLessonStore } from "@/lib/lessons/store";
+import { logFocus } from "@/lib/focus/store";
 
 /*
  * Lesson timer
@@ -11,7 +12,7 @@ import { Lesson, LessonStore, addLessonTime, useLessonStore } from "@/lib/lesson
  * - Shows how much of this lesson's planned time is left, and goes gently red when you run over.
  * - Every 50 minutes of focus it calls a 10-minute break, then lets you carry on.
  * - Learns your real pace (time spent ÷ planned time on finished lessons) so the plan can be re-estimated.
- * Time is saved to your lesson progress every 15 seconds, so it survives reloads and syncs.
+ * Time is saved to your lesson progress (and to today's Focus hours) every 15 seconds, so it survives reloads and syncs.
  */
 
 const RUN_KEY = "vc_lt_run_v1"; // { id, at } while running
@@ -52,6 +53,8 @@ export function LessonTimer({ lesson, done, pace, compact }: { lesson: Lesson; d
     if (!r) return;
     const sec = (Date.now() - r.at) / 1000;
     addLessonTime(r.id, sec);
+    // lesson time also counts towards today's study hours and the EDC subject total in Focus
+    if (sec > 0) logFocus(sec / 60, { subjectId: LESSONS.find((x) => x.id === r.id)?.subject });
     const f = read<Focus>(FOCUS_KEY, { focus: 0 });
     const nf = { ...f, focus: f.focus + sec };
     write(FOCUS_KEY, nf); setFocus(nf);
