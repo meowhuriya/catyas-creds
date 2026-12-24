@@ -117,8 +117,9 @@ function McqRow({ it, mark, onMark }: { it: CheckItem; mark?: "got" | "miss"; on
   const choose = (j: number) => { if (done) return; setPick(j); onMark(j === c ? "got" : "miss"); };
   return (
     <div className="space-y-2">
-      <p className="rd-label">{it.hint}</p>
+      <p className="rd-label">{it.hint.split("||")[0]}</p>
       <p className="font-semibold"><Inline text={it.prompt} /></p>
+      <HintBox hint={it.hint} />
       <div className="grid gap-1.5">{opts.map((o, j) => (
         <button key={j} type="button" disabled={done} onClick={() => choose(j)}
           className={cn("edc-opt text-left", done && j === c && "is-right", pick === j && j !== c && "is-wrong")}><Inline text={o} /></button>))}</div>
@@ -139,8 +140,9 @@ function TextRow({ it, mark, onMark }: { it: CheckItem; mark?: "got" | "miss"; o
   };
   return (
     <div className="space-y-2">
-      <p className="rd-label">{it.hint}</p>
+      <p className="rd-label">{it.hint.split("||")[0]}</p>
       <p className="font-semibold"><Inline text={it.prompt} /></p>
+      <HintBox hint={it.hint} />
       {it.kind === "type" && !mark && !shown && (
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); check(); }}>
           <input className="rd-input min-w-0 flex-1" value={val} onChange={(e) => setVal(e.target.value)} placeholder="Type your answer" aria-label="Your answer" />
@@ -163,5 +165,17 @@ function TextRow({ it, mark, onMark }: { it: CheckItem; mark?: "got" | "miss"; o
       )}
       {mark && <p className={cn("text-[14px] font-semibold", mark === "got" ? "rd-accent" : "rd-bad")}>{mark === "got" ? "Locked in." : "Marked missed. Read the section once more, then move on."}</p>}
     </div>
+  );
+}
+
+/** "Stuck?" hint, hidden until you ask for it. Stored after "||" in the hint field. */
+function HintBox({ hint }: { hint: string }) {
+  const h = hint.split("||")[1];
+  if (!h) return null;
+  return (
+    <details className="les-hint">
+      <summary>💡 Need a hint?</summary>
+      <p><Inline text={h.replace(/^Stuck\?\s*/, "")} /></p>
+    </details>
   );
 }

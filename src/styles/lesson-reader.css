@@ -436,3 +436,8 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 :root[data-theme=dark] .edc-board{background:#1f1630}
 :root[data-theme=dark] .edc-board-say{background:#2a2410;border-color:#4a3d12}
 :root[data-theme=dark] .edc-board-pill{background:#211a33;border-color:#3b2d5c;color:#ddd0ff}
+
+.les-hint{border-radius:12px;background:#fffbea;border:1px dashed #f3d77a;padding:6px 12px;font-size:.93em}
+.les-hint summary{cursor:pointer;font-weight:600;color:#a16207}
+.les-hint p{margin:.4em 0 .2em}
+:root[data-theme=dark] .les-hint{background:#2a2410;border-color:#4a3d12}
