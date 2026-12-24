@@ -5,7 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AnswerView, Figure, TI } from "@/components/tutor/answer";
 import { MarkMap } from "@/components/tutor/stages";
-import { SectionCheck, buildSectionChecks, cleanChecks } from "@/components/lessons/section-check";
+import { SectionCheck, buildSectionChecks, type CheckItem } from "@/components/lessons/section-check";
 import { AnswerFrame } from "@/components/lessons/answer-frame";
 import { SectionChecklist, SkeletonDrill, TypeBadge } from "@/components/lessons/structure";
 import { LESSONS, recordAttempt, recordRecall } from "@/lib/lessons/store";
@@ -160,7 +160,7 @@ function QLesson({ q, st, update }: { q: TutorQ; st: QState; update: (f: (s: QSt
     return [...main, ...extra];
   }, [q]);
   const firstExtra = q.lesson?.length ? q.lesson.length : piecesOf(q.answer).length;
-  const checks = React.useMemo(() => pieces.map((p) => { const cs = buildSectionChecks(p.body, p.h).filter((c) => !/(^|\s)T:/.test(c.answer) && !c.prompt.startsWith("_____")); return q.id.startsWith("edc-") ? cleanChecks(cs) : cs; }), [pieces, q.id]);
+  const checks = React.useMemo(() => pieces.map((p) => { const cs = buildSectionChecks(p.body, p.h).filter((c) => !/(^|\s)T:/.test(c.answer) && !c.prompt.startsWith("_____")); return q.id.startsWith("edc-") ? [recallCheck(p.h, p.body)] : cs; }), [pieces, q.id]);
   const [showAns, setShowAns] = React.useState(false);
   const done = (i: number) => checks[i].length ? checks[i].every((_, j) => st.m[`${i}-${j}`]) : !!st.m[`${i}-ok`];
   const open = (() => { let i = 0; while (i < pieces.length && done(i)) i++; return i; })();
@@ -266,4 +266,15 @@ export function ExamWrite({ qs, className }: { qs: TutorQ[]; className?: string 
       ))}
     </section>
   );
+}
+
+/** EDC: one active-recall check per answer section — write it from memory, then compare with its key lines. */
+function recallCheck(h: string, body: string): CheckItem {
+  const lines = body.split("\n").map((l) => l.trim()).filter(Boolean);
+  const eqs = lines.filter((l) => /^[=!] /.test(l)).map((l) => l.slice(2));
+  const bold = Array.from(new Set(Array.from(body.matchAll(/\*\*([^*]+)\*\*/g)).map((m) => m[1].replace(/[.:]$/, "")))).slice(0, 8);
+  const figs = lines.filter((l) => l.startsWith("FIG:")).map((l) => "Diagram: " + (l.split("|")[1] ?? "draw it"));
+  const key = [...eqs, ...figs, ...(bold.length ? ["Key words: " + bold.join(", ")] : [])];
+  const what = eqs.length ? `every step and equation (${eqs.length})` : figs.length ? "the diagram with its labels and the points under it" : "every point";
+  return { kind: "reveal", hint: "Write it from memory", prompt: `Cover this part. On paper, write "${h || "the opening"}": ${what}. Then reveal and compare.`, answer: (key.length ? key : lines.slice(0, 4)).join("\n") };
 }

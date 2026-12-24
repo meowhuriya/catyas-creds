@@ -23,7 +23,7 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export function sectionChecks(l: Lesson): CheckItem[][] {
-  return l.sections.map((s) => cleanChecks(buildSectionChecks(s.body, s.h)));
+  return l.sections.map((s) => (s.checks ? (s.checks as CheckItem[]) : cleanChecks(buildSectionChecks(s.body, s.h))));
 }
 
 export type QStatus = { q: TutorQ; tries: number; last: number | null; lastAt: string | null; goodDays: number; mastered: boolean; due: boolean };
@@ -167,7 +167,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
               <div className="grid gap-1.5 sm:grid-cols-2">{qq.options.map((o, j) => (
                 <button key={j} type="button" disabled={ch !== undefined} onClick={() => answerQuick(lesson.id, i, j)}
                   className={cn("edc-opt", ch !== undefined && j === qq.answer && "is-right", ch === j && j !== qq.answer && "is-wrong")}><TI text={o} noBlur /></button>))}</div>
-              {ch !== undefined && <p className={cn("text-[0.93em]", ch === qq.answer ? "text-[var(--r-good)]" : "text-[var(--r-bad)]")}>{ch === qq.answer ? "Right. " : "Not quite. "}<span className="rd-ink"><TI text={qq.why} noBlur /></span></p>}
+              {ch !== undefined && <p className={cn("text-[0.93em]", ch === qq.answer ? "text-[var(--r-good)]" : "text-[var(--r-bad)]")}>{ch === qq.answer ? "Right. " : "Not quite. "}<span className="rd-ink">{ch !== qq.answer && qq.whys?.[ch] && <><TI text={qq.whys[ch]} noBlur />{" "}<b>The reasoning:</b>{" "}</>}<TI text={qq.why} noBlur /></span></p>}
             </div>); })}
         </section>
       )}

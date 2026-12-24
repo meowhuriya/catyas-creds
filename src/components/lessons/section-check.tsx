@@ -10,7 +10,7 @@ import { Inline } from "@/components/lessons/rich";
  * a number with its unit, or a list (recall the points). Short answers are typed and
  * checked; long ones are revealed and self-marked.
  */
-export type CheckItem = { kind: "type" | "reveal"; prompt: string; answer: string; hint: string };
+export type CheckItem = { kind: "type" | "reveal" | "mcq"; prompt: string; answer: string; hint: string; options?: string[]; whys?: string[]; correct?: number };
 
 const SUB: Record<string, string> = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "-" };
 export function norm(s: string) {
@@ -103,6 +103,33 @@ export function SectionCheck({ items, marks, onMark }: { items: CheckItem[]; mar
 }
 
 function CheckRow({ it, mark, onMark }: { it: CheckItem; mark?: "got" | "miss"; onMark: (m: "got" | "miss") => void }) {
+  if (it.kind === "mcq") return <McqRow it={it} mark={mark} onMark={onMark} />;
+  return <TextRow it={it} mark={mark} onMark={onMark} />;
+}
+
+/** Multiple choice with a reason for every option: a wrong pick shows why it's wrong, then the right reasoning. */
+function McqRow({ it, mark, onMark }: { it: CheckItem; mark?: "got" | "miss"; onMark: (m: "got" | "miss") => void }) {
+  const [pick, setPick] = React.useState<number | null>(null);
+  const opts = it.options ?? [];
+  const c = it.correct ?? 0;
+  const done = mark !== undefined || pick !== null;
+  const why = (it.whys?.[c] ?? "").replace(/^Right\.\s*/, "");
+  const choose = (j: number) => { if (done) return; setPick(j); onMark(j === c ? "got" : "miss"); };
+  return (
+    <div className="space-y-2">
+      <p className="rd-label">{it.hint}</p>
+      <p className="font-semibold"><Inline text={it.prompt} /></p>
+      <div className="grid gap-1.5">{opts.map((o, j) => (
+        <button key={j} type="button" disabled={done} onClick={() => choose(j)}
+          className={cn("edc-opt text-left", done && j === c && "is-right", pick === j && j !== c && "is-wrong")}><Inline text={o} /></button>))}</div>
+      {pick !== null && pick !== c && it.whys?.[pick] && <p className="text-[0.93em] text-[var(--r-bad)]">Not quite. <span className="rd-ink"><Inline text={it.whys[pick]} /></span></p>}
+      {done && <p className="text-[0.93em] text-[var(--r-good)]">{(pick === null ? mark === "got" : pick === c) ? "Right. " : "The reasoning: "}<span className="rd-ink"><Inline text={why} /></span></p>}
+      {mark === "miss" && <p className="rd-bad text-[14px] font-semibold">Marked missed. Read the reasoning, then move on.</p>}
+    </div>
+  );
+}
+
+function TextRow({ it, mark, onMark }: { it: CheckItem; mark?: "got" | "miss"; onMark: (m: "got" | "miss") => void }) {
   const [val, setVal] = React.useState("");
   const [shown, setShown] = React.useState(!!mark);
   const [wrong, setWrong] = React.useState(false);

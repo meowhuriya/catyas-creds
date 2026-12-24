@@ -27,7 +27,7 @@ export interface Practice {
   hint?: string;
   solution: Step[];
 }
-export interface QuickCheck { q: string; options: string[]; answer: number; why: string }
+export interface QuickCheck { q: string; options: string[]; answer: number; why: string; whys?: string[] }
 export interface Lesson {
   id: string;
   subject: string;
@@ -39,7 +39,7 @@ export interface Lesson {
   qbank: string[];
   outcomes: string[];
   terms: [string, string][];
-  sections: { h: string; body: string; stage?: LessonStage }[];
+  sections: { h: string; body: string; stage?: LessonStage; checks?: { kind: "type" | "reveal" | "mcq"; prompt: string; answer: string; hint: string; options?: string[]; whys?: string[]; correct?: number }[] }[];
   example: { q: string; steps: Step[]; answer: string };
   mistakes: string[];
   practice: Practice[];
