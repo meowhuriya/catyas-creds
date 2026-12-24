@@ -14,7 +14,7 @@ import type { TutorQ } from "@/lib/tutor/store";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 export const EDC_STAGES = ["Not started", "Foundation learning", "Concept learning", "Technical understanding", "Exam preparation", "Recall practice", "Mastered"];
-const STAGE_LABEL: Record<LessonStage, string> = { foundation: "Foundation", concept: "How it works", technical: "Technical", visual: "Picture it", apps: "Where it's used" };
+const STAGE_LABEL: Record<LessonStage, string> = { foundation: "🌱 Foundation", concept: "💭 How it works", technical: "🔧 Technical", visual: "🖼️ Picture it", apps: "🌍 Where it's used" };
 const STAGE_RANK: Record<LessonStage, number> = { foundation: 1, concept: 2, technical: 3, visual: 3, apps: 3 };
 
 export const EDC_LESSONS = LESSONS.filter((l) => l.subject === "EC104ES" && l.order !== undefined).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -121,7 +121,7 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
   const outline: [string, string][] = [["top", "Overview"], ...lesson.sections.slice(0, shown).map((x, i) => [`s${i}`, x.h] as [string, string]),
     ...(s.firstOpen < 0 && lesson.quick.length ? [["check", "Knowledge check"] as [string, string]] : []), ...(s.qs.length ? [["exam", "In your exam"] as [string, string]] : []), ["where", "Where you are"]];
   const active = useActiveId(outline.map(([x]) => x));
-  const col = prefs.wide ? "" : "max-w-[880px]";
+  const col = prefs.wide ? "" : "max-w-[68ch]";
   if (lesson.ready === false) return (
     <div className="mx-auto max-w-3xl space-y-4 px-5 py-10">
       <Link href="/lessons" className="rd-muted inline-flex items-center gap-1 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
@@ -166,41 +166,52 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
           <div className={cn("max-w-xs pt-1", prefs.rail && "lg:hidden")}><StageBar stage={s.stage} foundation={foundation} /></div>
         </header>
 
-      <section className="rd-card grid gap-6 p-5 sm:p-6 md:grid-cols-2">
-        <div className="space-y-4">
-        <div>
-          <p className="rd-label">Before you start</p>
-          {pre.length ? (
-            <ul className="mt-2 grid gap-1.5">
-              {pre.map((p) => { const ok = edcStatus(p, store[p.id]).understood; return (
-                <li key={p.id} className="flex items-center gap-2 text-[0.95em]">{ok ? <span className="text-[var(--r-good)]">✓</span> : <Lock className="h-4 w-4 text-[var(--r-warn)]" />}
-                  <Link href={`/lessons/${p.id}`} className="underline-offset-2 hover:underline">Lesson {lessonNo(p)}: {p.title}</Link>{!ok && <span className="rd-muted text-[13px]">· do this first</span>}</li>); })}
-            </ul>
-          ) : <p className="mt-1 text-[0.95em]">Nothing. This lesson starts from zero.</p>}
-        </div>
-        {foundation && lesson.why && (
-          <div>
-            <p className="rd-label">Why you need this</p>
-            <p className="mt-1 text-[0.95em]"><TI text={lesson.why} noBlur /></p>
-            {supports.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{supports.map((q) => <span key={q.id} className="les-key" title={q.q}>{qName(q)}</span>)}</p>}
+      <details className="edc-intro">
+        <summary>
+          <span>📋 Before you start</span>
+          {pre.some((p) => !edcStatus(p, store[p.id]).understood)
+            ? <span className="edc-intro-pill">🔒 Do Lesson {pre.filter((p) => !edcStatus(p, store[p.id]).understood).map(lessonNo).join(", ")} first</span>
+            : <span className="edc-intro-pill">{pre.length ? "✓ Ready" : "Starts from zero"}</span>}
+          <span className="edc-intro-pill">🎯 {lesson.outcomes.length} goals</span>
+          {lesson.terms.length > 0 && <span className="edc-intro-pill">📖 {lesson.terms.length} words</span>}
+          {foundation && supports.length > 0 && <span className="edc-intro-pill">🔗 helps {supports.length} answers</span>}
+        </summary>
+        <div className="edc-intro-body">
+          <div className="space-y-4">
+            <div>
+              <p className="rd-label">Do these first</p>
+              {pre.length ? (
+                <ul className="mt-2 grid gap-1.5">
+                  {pre.map((p) => { const ok = edcStatus(p, store[p.id]).understood; return (
+                    <li key={p.id} className="flex items-center gap-2 text-[0.95em]">{ok ? <span className="text-[var(--r-good)]">✓</span> : <Lock className="h-4 w-4 text-[var(--r-warn)]" />}
+                      <Link href={`/lessons/${p.id}`} className="underline-offset-2 hover:underline">Lesson {lessonNo(p)}: {p.title}</Link></li>); })}
+                </ul>
+              ) : <p className="mt-1 text-[0.95em]">Nothing. This lesson starts from zero.</p>}
+            </div>
+            {foundation && lesson.why && (
+              <div>
+                <p className="rd-label">Why you need this</p>
+                <p className="mt-1 text-[0.95em]"><TI text={lesson.why} noBlur /></p>
+                {supports.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{supports.map((q) => <span key={q.id} className="les-key" title={q.q}>{qName(q)}</span>)}</p>}
+              </div>
+            )}
           </div>
-        )}
+          <div>
+            <p className="rd-label">By the end you can</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[0.95em]">{lesson.outcomes.map((o, i) => <li key={i}><TI text={o} noBlur /></li>)}</ul>
+          </div>
+          {lesson.terms.length > 0 && (
+            <div className="span2">
+              <p className="rd-label">Words you&apos;ll meet</p>
+              <dl className="mt-2 grid gap-1.5 text-[0.95em]">{lesson.terms.map(([t, d]) => <div key={t}><dt className="inline font-semibold"><TI text={t} noBlur />: </dt><dd className="inline"><TI text={d} noBlur /></dd></div>)}</dl>
+            </div>
+          )}
         </div>
-        <div>
-          <p className="rd-label">By the end you can</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[0.95em]">{lesson.outcomes.map((o, i) => <li key={i}><TI text={o} noBlur /></li>)}</ul>
-        </div>
-        {lesson.terms.length > 0 && (
-          <details className="md:col-span-2 border-t border-[var(--r-line)] pt-4">
-            <summary className="cursor-pointer text-[0.95em] font-semibold">Words you&apos;ll meet ({lesson.terms.length})</summary>
-            <dl className="mt-2 grid gap-1.5 text-[0.95em]">{lesson.terms.map(([t, d]) => <div key={t}><dt className="inline font-semibold"><TI text={t} noBlur />: </dt><dd className="inline"><TI text={d} noBlur /></dd></div>)}</dl>
-          </details>
-        )}
-      </section>
+      </details>
 
       {lesson.sections.slice(0, shown).map((sec, i) => (
-        <section key={i} id={`s${i}`} className="scroll-mt-28 space-y-3">
-          <p className="flex flex-wrap items-center gap-2"><span className="edc-stage">{STAGE_LABEL[sec.stage ?? "technical"]}</span><span className="rd-h2"><TI text={sec.h} noBlur /></span></p>
+        <section key={i} id={`s${i}`} className={cn("scroll-mt-28 space-y-3", sec.h === "How this becomes your exam answer" && "edc-sec-exam", sec.h === "Can you do it alone?" && "edc-sec-solo")}>
+          <p className="flex flex-wrap items-center gap-2">{sec.h === "How this becomes your exam answer" ? <span className="edc-stage">📝 Exam answer</span> : sec.h === "Can you do it alone?" ? <span className="edc-stage">🎯 On your own</span> : <span className="edc-stage">{STAGE_LABEL[sec.stage ?? "technical"]}</span>}<span className="rd-h2"><TI text={sec.h} noBlur /></span></p>
           <AnswerView text={sec.body} />
           {checks[i].length > 0
             ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, lp?.sec?.[`${i}-${j}`]]))} onMark={(j, m) => markSectionCheck(lesson.id, `${i}-${j}`, m)} />
@@ -271,19 +282,23 @@ export function EdcCourseMap() {
     ?? rows.find((r) => r.s.stage < 6);
   const groups: [string, typeof rows][] = [["Foundations", rows.filter((r) => r.l.kind === "foundation")], ...[1, 2, 3, 4, 5].map((u) => [`Unit ${ROMAN[u]} · ${rows.find((r) => r.l.unit === u && r.l.kind !== "foundation")?.s.qs[0]?.unitName ?? ""}`, rows.filter((r) => r.l.unit === u && r.l.kind !== "foundation")] as [string, typeof rows])];
 
+  const exam = new Date("2026-12-28T10:00:00");
+  const days = Math.max(0, Math.ceil((exam.getTime() - Date.now()) / 86400000));
   return (
-    <div className="space-y-8">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div><p className="rd-title text-[2rem] tabular-nums leading-none">{mastered}<span className="rd-muted text-[0.5em]">/{allQ.length}</span></p><p className="rd-muted mt-1 text-[13px]">questions mastered (9+/10 on two days)</p></div>
-        <div><p className="rd-title text-[2rem] tabular-nums leading-none">{understood}<span className="rd-muted text-[0.5em]">/{rows.length}</span></p><p className="rd-muted mt-1 text-[13px]">lessons understood</p></div>
-        <div><p className="rd-title text-[2rem] tabular-nums leading-none">{due.length}</p><p className="rd-muted mt-1 text-[13px]">answers to revise today</p></div>
+    <div className="space-y-7">
+      <div className="edc-strip">
+        <span className="kpi"><b>{understood}</b>/{rows.length} lessons</span>
+        <span className="bar" aria-hidden><span style={{ width: `${(understood / Math.max(1, rows.length)) * 100}%` }} /></span>
+        <span className="kpi"><b>{mastered}</b>/{allQ.length} answers mastered</span>
+        <span className="kpi"><b>{due.length}</b> to revise</span>
+        <span className="kpi">🗓️ <b>{days}</b> {days === 1 ? "day" : "days"} to exam</span>
       </div>
 
       {next && (
-        <Link href={`/lessons/${next.l.id}`} className="rd-card rd-hover flex flex-wrap items-center gap-x-6 gap-y-3 p-5 sm:p-6">
+        <Link href={`/lessons/${next.l.id}`} className="edc-next rd-hover flex flex-wrap items-center gap-x-6 gap-y-3 p-5 sm:p-6">
           <div className="min-w-0 flex-1">
-            <p className="rd-accent text-[14px] font-semibold">Study next · Lesson {lessonNo(next.l)} · {EDC_STAGES[next.s.stage]}</p>
-            <p className="rd-title mt-1 text-[1.5em]">{next.l.title}</p>
+            <p className="rd-accent text-[13.5px] font-semibold">✨ Up next · Lesson {lessonNo(next.l)}</p>
+            <p className="rd-title mt-1 text-[1.45em]">{next.l.title}</p>
             <p className="rd-muted mt-1 text-[14px]">About {next.l.minutes} min{next.s.qs.length ? ` · prepares ${next.s.qs.map(qName).join(", ")}` : ""}</p>
           </div>
           <span className="rd-primary">{next.s.stage ? "Continue" : "Start"} <ArrowRight className="h-4 w-4" /></span>
@@ -292,29 +307,26 @@ export function EdcCourseMap() {
 
       {due.length > 0 && (
         <section className="rd-card space-y-2 p-5">
-          <p className="rd-h2">Revise these answers</p>
-          <p className="rd-muted text-[0.93em]">Written before but not yet 9+/10 on two different days. Open the lesson, scroll to the question and write it again.</p>
-          <ul className="grid gap-1.5">{due.map((x) => (
-            <li key={x.q.id}><Link href={`/lessons/${x.lesson.id}#exam`} className="edc-qrow rd-hover"><span className="les-key">{qName(x.q)}</span><span className="min-w-0 flex-1 truncate"><TI text={x.q.q} noBlur /></span><span className="rd-muted text-[13px] tabular-nums">last {x.last}/10</span></Link></li>))}</ul>
+          <p className="rd-h2">📝 Revise these answers</p>
+          <p className="rd-muted text-[0.93em]">Written before but not yet 9+/10 on two different days. Open the lesson and write it again.</p>
+          <ul className="grid gap-1">{due.map((x) => (
+            <li key={x.q.id}><Link href={`/lessons/${x.lesson.id}#exam`} className="edc-row"><span className="edc-dot s2" /><span className="les-key">{qName(x.q)}</span><span className="min-w-0 flex-1 truncate text-[0.95em]"><TI text={x.q.q} noBlur /></span><span className="rd-muted text-[13px] tabular-nums">{x.last}/10</span></Link></li>))}</ul>
         </section>
       )}
 
       {groups.map(([name, rs]) => rs.length > 0 && (
         <section key={name} className="space-y-2">
           <p className="rd-h2">{name}</p>
-          <ol className="rd-card overflow-hidden">
+          <ol className="edc-unit">
             {rs.map(({ l, s }) => { const b = blocked(l); return (
-              <li key={l.id} className="rd-rule-top first:border-t-0">
-                <Link href={`/lessons/${l.id}`} className="rd-row flex items-start gap-3 px-5 py-3">
-                  <span className={cn("rd-num mt-0.5", s.stage === 6 && "is-done")}>{s.stage === 6 ? "✓" : lessonNo(l)}</span>
+              <li key={l.id}>
+                <Link href={`/lessons/${l.id}`} className="edc-row">
+                  <span className={cn("rd-num", s.stage === 6 && "is-done")}>{s.stage === 6 ? "✓" : lessonNo(l)}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{l.title}</p>
-                    <p className="rd-muted text-[13px]">~{l.minutes} min{b.length > 0 && <> · <Lock className="inline h-3 w-3" /> first: {b.map((id) => `Lesson ${lessonNo(EDC_LESSONS.find((x) => x.id === id)!)}`).join(", ")}</>}</p>
-                    {(s.qs.length > 0 || (l.supports?.length ?? 0) > 0) && (
-                      <p className="mt-1 flex flex-wrap gap-1">{s.qs.length ? s.st.map((x) => <span key={x.q.id} className={cn("les-key", x.mastered && "is-done")}>{qName(x.q)}</span>) : <span className="rd-muted text-[12px]">supports {l.supports!.length} questions</span>}</p>
-                    )}
+                    <p className="font-medium leading-snug">{l.title}</p>
+                    <p className="rd-muted text-[12.5px]">~{l.minutes} min{s.qs.length > 0 && <> · {s.qs.map(qName).join(", ")}</>}{b.length > 0 && <> · <Lock className="inline h-3 w-3" /> after Lesson {b.map((id) => lessonNo(EDC_LESSONS.find((x) => x.id === id)!)).join(", ")}</>}</p>
                   </div>
-                  <span className={cn("rd-chip hidden sm:inline", s.stage === 6 ? "m-mastered" : s.stage >= 4 ? "m-good" : s.stage ? "m-started" : "m-new")}>{EDC_STAGES[s.stage]}</span>
+                  <span className="hidden items-center gap-1.5 sm:flex"><span className={cn("edc-dot", s.stage && `s${s.stage}`)} /><span className="rd-muted text-[12.5px]">{EDC_STAGES[s.stage]}</span></span>
                 </Link>
               </li>); })}
           </ol>

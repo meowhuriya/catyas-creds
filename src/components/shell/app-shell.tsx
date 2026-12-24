@@ -3,7 +3,6 @@
 import { ProfileGate } from "@/components/shell/profile-gate";
 import { InstallNudge, PwaSetup } from "@/components/shell/pwa";
 import { FocusTimerProvider } from "@/lib/focus/timer";
-import { MiniTimer } from "@/components/focus/mini-timer";
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Sidebar } from "./sidebar";
@@ -246,7 +245,6 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </div>
 
       <TiltFx />
-      <MiniTimer />
       <PwaSetup />
       <ProfileGate />
 

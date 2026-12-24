@@ -15,11 +15,6 @@
 .vc-reader .tu-blur sub, .vc-reader .tu-blur sup, .vc-reader .tu-blur strong { color: inherit; }
 .vc-reader .tu-blur.is-block { display: inline-block; padding: 0.05em 0.45em; }
 .vc-reader .tu-blur.is-shown { color: inherit; text-shadow: none; background: color-mix(in srgb, var(--r-good) 12%, var(--r-card)); }
-.vc-reader .tu-fig { margin: 1rem 0; display: grid; gap: 0.5rem; justify-items: center; }
-.vc-reader .tu-fig-imgs { display: flex; gap: 0.75rem; justify-content: center; align-items: flex-end; width: 100%; }
-.vc-reader .tu-fig-imgs img { max-width: 100%; max-height: 360px; border-radius: 10px; background: #fff; }
-.vc-reader .tu-fig-imgs.is-pair img { max-width: 48%; }
-.vc-reader .tu-fig figcaption { font: italic 14px/1.4 "Inter", system-ui, sans-serif; text-align: center; }
 .vc-reader .tu-labels { width: 100%; display: grid; gap: 0.4rem; }
 .vc-reader .tu-markbar { display: flex; gap: 3px; height: 8px; }
 .vc-reader .tu-markbar span { border-radius: 999px; background: var(--r-accent); opacity: 0.85; }
@@ -86,3 +81,10 @@
 .trk-tag.is-ready { background: color-mix(in srgb, var(--r-good) 16%, var(--r-card)); color: var(--r-good); font-weight: 600; }
 .trk-link { color: var(--r-accent); font-weight: 600; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .trk-row, .trk-bar > span { transition: none; } .trk-row.is-pop { transform: none; } }
+
+/* Diagrams: a clean white card; the image scales inside it and is never clipped; caption sits below, never on the drawing */
+.vc-reader .tu-fig { margin: 1.25rem 0; display: grid; gap: 0.55rem; justify-items: center; }
+.vc-reader .tu-fig-imgs { display: flex; gap: 0.75rem; justify-content: center; align-items: center; width: 100%; padding: 14px; border-radius: 20px; background: #fff; border: 1px solid var(--r-line); box-shadow: 0 1px 0 var(--r-line), 0 8px 24px -18px rgba(80, 40, 60, .35); overflow: hidden; }
+.vc-reader .tu-fig-imgs img { display: block; width: auto; height: auto; max-width: 100%; max-height: 380px; object-fit: contain; border-radius: 0; background: #fff; }
+.vc-reader .tu-fig-imgs.is-pair img { max-width: calc(50% - 0.4rem); }
+.vc-reader .tu-fig figcaption { font: 500 13.5px/1.45 "Inter", system-ui, sans-serif; text-align: center; max-width: 60ch; padding: 0 6px; }

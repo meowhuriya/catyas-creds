@@ -22,6 +22,7 @@ import { useDataStore } from "@/lib/repository";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { getSubject } from "@/lib/notes/curriculum";
 import { SoundControlPopover } from "./sound-control-popover";
+import { MiniTimer } from "@/components/focus/mini-timer";
 import { AppearanceControl } from "./appearance-control";
 import { useSound } from "@/lib/sound-engine";
 import { Button } from "@/components/ui/button";
@@ -169,6 +170,7 @@ export function TopBar({ onOpenCommand, sidebarHidden, onToggleSidebar }: TopBar
 
         {/* Right Controls */}
         <div className="flex items-center gap-1.5">
+          <MiniTimer />
           <button
             type="button"
             onClick={onOpenCommand}

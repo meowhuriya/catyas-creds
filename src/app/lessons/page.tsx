@@ -86,14 +86,14 @@ function Index() {
           <p role="heading" aria-level={1} className="rd-title mt-1 text-[clamp(2.2rem,4.5vw,3.3rem)]">Lessons</p>
           <p className="rd-muted mt-2">Basics first, the why behind every formula, then a graded ladder up to your own question-bank questions.</p>
         </div>
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+        {SUBJ.code !== "EC104ES" && <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
           {stats.map(([v, l]) => (
             <div key={l}>
               <dd className="rd-title text-[1.9rem] tabular-nums leading-none">{v}</dd>
               <dt className="rd-muted mt-1 text-[13px]">{l}</dt>
             </div>
           ))}
-        </dl>
+        </dl>}
       </div>
 
       <div className="rd-seg rd-seg-lg">

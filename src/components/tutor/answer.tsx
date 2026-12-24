@@ -60,7 +60,7 @@ export function Figure({ files, cap, labels, onLabel }: { files: string[]; cap: 
   const [ticked, setTicked] = React.useState<Record<string, boolean>>({});
   return (
     <figure className="tu-fig">
-      <div className={cn("tu-fig-imgs", files.length > 1 && "is-pair")}>
+      <div className={cn("tu-fig-imgs", files.length > 1 && "is-pair")} role="img" aria-label={cap}>
         {files.map((f) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={f} src={f.startsWith("/") ? f : FIG_BASE + f} alt={cap} loading="lazy" />
@@ -124,7 +124,9 @@ export function AnswerView({ text, blur, labels, onLabel }: { text: string; blur
       const labs = files.flatMap((x) => labels?.[x] ?? []);
       nodes.push(<Figure key={k++} files={files} cap={(cap ?? "").trim()} labels={labs} onLabel={onLabel ? (l, g) => onLabel(files[0], l, g) : undefined} />);
     } else if (s.startsWith("**What happens:**")) nodes.push(<p key={k++} className="tu-happen"><span className="tu-happen-ic" aria-hidden>⚗️</span><span><TI text={s} /></span></p>);
-    else if (/^(\*\*)?(Memory trick|Quick check|Easy way to remember|Think of it|Verdict|Pattern|Remember)/.test(s)) nodes.push(<p key={k++} className="tu-tip"><span className="tu-happen-ic" aria-hidden>💡</span><span><TI text={s} /></span></p>);
+    else if (/^\*\*(What it means|What 1\.21 means|What 0\.482 means|Notice|The key surprise|Sense check|Why it matters|Why this matters|Key point|Physical meaning|Meaning|Result|Reading it|In one line|The pattern|Why it's useful|Why it happens)/.test(s)) nodes.push(<p key={k++} className="tu-insight"><span className="tu-happen-ic" aria-hidden>✨</span><span><TI text={s} /></span></p>);
+    else if (/^\*\*(What would go wrong|Is the current exactly zero|Careful|Watch out)/.test(s)) nodes.push(<p key={k++} className="tu-warn"><span className="tu-happen-ic" aria-hidden>⚠️</span><span><TI text={s} /></span></p>);
+    else if (/^(\*\*)?(Memory trick|Quick check|Easy way to remember|Think of it|Verdict|Pattern|Remember)/.test(s) || s.startsWith("💡")) nodes.push(<p key={k++} className="tu-tip"><span className="tu-happen-ic" aria-hidden>💡</span><span><TI text={s.replace(/^💡\s*/, "")} /></span></p>);
     else nodes.push(<p key={k++}><TI text={s} /></p>);
     i++;
   }
