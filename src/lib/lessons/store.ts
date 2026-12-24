@@ -114,6 +114,12 @@ export function addLessonTime(id: string, sec: number) {
   all[id] = { ...p, spent: Math.round((p.spent ?? 0) + sec) };
   writeKey(LESSONS_KEY, all);
 }
+/** Set a lesson's measured time (used to reset it). */
+export function setLessonTime(id: string, sec: number) {
+  const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
+  all[id] = { ...(all[id] ?? blank()), spent: Math.max(0, Math.round(sec)) };
+  writeKey(LESSONS_KEY, all);
+}
 export function markSectionCheck(id: string, key: string, mark: "got" | "miss") {
   const all = { ...readKey<LessonStore>(LESSONS_KEY, {}) };
   const p = all[id] ?? blank();

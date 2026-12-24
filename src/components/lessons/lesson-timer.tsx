@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Coffee, Pause, Play, Timer } from "lucide-react";
+import { Coffee, Pause, Play, RotateCcw, Square, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LESSONS, Lesson, LessonStore, addLessonTime, useLessonStore } from "@/lib/lessons/store";
+import { LESSONS, Lesson, LessonStore, addLessonTime, setLessonTime, useLessonStore } from "@/lib/lessons/store";
 import { logFocus } from "@/lib/focus/store";
 
 /*
@@ -96,6 +96,10 @@ export function LessonTimer({ lesson, done, pace, compact }: { lesson: Lesson; d
     const r = { id: lesson.id, at: Date.now() }; write(RUN_KEY, r); setRun(r); setAutoPaused(false);
   };
   const pause = () => commit(true);
+  // Stop: save the time, end the session and reset the 50-minute break count
+  const stop = () => { commit(true); const nf = { focus: 0 }; write(FOCUS_KEY, nf); setFocus(nf); setAutoPaused(false); };
+  const [confirmReset, setConfirmReset] = React.useState(false);
+  const reset = () => { if (mine) commit(true); setLessonTime(lesson.id, 0); setConfirmReset(false); };
   const skipBreak = () => { const nf = { focus: 0 }; write(FOCUS_KEY, nf); setFocus(nf); start(); };
 
   const pct = Math.min(1, spent / Math.max(1, budget));
@@ -116,9 +120,17 @@ export function LessonTimer({ lesson, done, pace, compact }: { lesson: Lesson; d
           <p className="lt-sub">{done ? `took ${mmss(spent)} of ${Math.round(budget / 60)} min` : left >= 0 ? `left of ${Math.round(budget / 60)} min` : "over the plan, that's okay"}</p>
         </div>
         {!done && !onBreak && (mine
-          ? <button type="button" className="lt-btn" onClick={pause} aria-label="Pause"><Pause className="h-4 w-4" /></button>
-          : <button type="button" className="lt-btn is-go" onClick={start} aria-label="Start"><Play className="h-4 w-4" /></button>)}
+          ? <button type="button" className="lt-btn" onClick={pause} aria-label="Pause" title="Pause"><Pause className="h-4 w-4" /></button>
+          : <button type="button" className="lt-btn is-go" onClick={start} aria-label={spent > 0 ? "Resume" : "Start"} title={spent > 0 ? "Resume" : "Start"}><Play className="h-4 w-4" /></button>)}
       </div>
+      {(mine || spent > 0) && !onBreak && (
+        <div className="lt-actions">
+          {mine && <button type="button" className="lt-chip" onClick={stop}><Square className="h-3.5 w-3.5" /> Stop</button>}
+          {spent > 0 && (confirmReset
+            ? <><span className="lt-note">Clear {mmss(spent)} from this lesson?</span><button type="button" className="lt-chip is-bad" onClick={reset}>Yes, reset</button><button type="button" className="lt-chip" onClick={() => setConfirmReset(false)}>No</button></>
+            : <button type="button" className="lt-chip" onClick={() => setConfirmReset(true)}><RotateCcw className="h-3.5 w-3.5" /> Reset</button>)}
+        </div>
+      )}
       {onBreak && (
         <div className="lt-break">
           <Coffee className="h-4 w-4 flex-none" />

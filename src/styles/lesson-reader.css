@@ -313,3 +313,7 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .lt-break { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--r-card); font: 500 13px/1.4 "Inter", system-ui, sans-serif; }
 .vc-reader .lt-link { font-weight: 600; color: var(--r-accent); }
 .vc-reader .edc-now { background: color-mix(in srgb, var(--r-accent) 8%, transparent); }
+.vc-reader .lt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vc-reader .lt-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--r-card); border: 1px solid var(--r-line); font: 600 12.5px/1 "Inter", system-ui, sans-serif; color: var(--r-ink); }
+.vc-reader .lt-chip:hover { border-color: var(--r-accent); }
+.vc-reader .lt-chip.is-bad { color: var(--r-bad); border-color: color-mix(in srgb, var(--r-bad) 40%, var(--r-line)); }
