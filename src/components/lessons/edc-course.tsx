@@ -403,12 +403,68 @@ function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: nu
 
 
 /* ---------- Visual Lab (optional, loads only when opened) ---------- */
-const PnLab = dynamic(() => import("@/components/lab/pn-junction-lab").then((m) => m.PnJunctionLab), { ssr: false, loading: () => <p className="rd-muted p-4 text-sm">Loading the lab…</p> });
-const LABS: Record<string, { title: string; blurb: string; C: React.ComponentType }> = {
-  "D1-1": { title: "PN junction", blurb: "Watch the junction form, then switch to forward and reverse bias and see the depletion region move.", C: PnLab },
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const lazyLab = (load: () => Promise<React.ComponentType<any>>) => dynamic(() => load(), { ssr: false, loading: () => <p className="rd-muted p-4 text-sm">Loading the lab…</p> });
+const PnLab = lazyLab(() => import("@/components/lab/pn-junction-lab").then((m) => m.PnJunctionLab));
+const RectLab = lazyLab(() => import("@/components/lab/rectifier-lab").then((m) => m.RectifierLab));
+const WaveLab = lazyLab(() => import("@/components/lab/waveshaper-lab").then((m) => m.WaveShaperLab));
+const BreakLab = lazyLab(() => import("@/components/lab/breakdown-lab").then((m) => m.BreakdownLab));
+const CircLab = lazyLab(() => import("@/components/lab/foundations-lab").then((m) => m.CircuitLab));
+const SemiLab = lazyLab(() => import("@/components/lab/foundations-lab").then((m) => m.SemiconductorLab));
+const AvgLab = lazyLab(() => import("@/components/lab/foundations-lab").then((m) => m.AverageLab));
+const BjtLab = lazyLab(() => import("@/components/lab/bjt-lab").then((m) => m.BjtLab));
+const CurvesLab = lazyLab(() => import("@/components/lab/bjt-curves-lab").then((m) => m.BjtCurvesLab));
+const BiasLab = lazyLab(() => import("@/components/lab/bias-lab").then((m) => m.BiasLab));
+const ScrLab = lazyLab(() => import("@/components/lab/scr-lab").then((m) => m.ScrLab));
+const SpecLab = lazyLab(() => import("@/components/lab/special-diodes-lab").then((m) => m.SpecialDiodesLab));
+const LightLab = lazyLab(() => import("@/components/lab/light-lab").then((m) => m.LightLab));
+const FetLab = lazyLab(() => import("@/components/lab/fet-lab").then((m) => m.FetLab));
+const NanoLab = lazyLab(() => import("@/components/lab/nano-lab").then((m) => m.NanoLab));
+type LabDef = { title: string; blurb: string; C: React.ComponentType<any>; props?: Record<string, unknown> };
+const L = (title: string, blurb: string, C: React.ComponentType<any>, props?: Record<string, unknown>): LabDef => ({ title, blurb, C, props });
+const LABS: Record<string, LabDef[]> = {
+  "D0-1": [L("A simple circuit and KVL", "Close the loop, watch the current, see each resistor's voltage drop and check that rises = drops.", CircLab)],
+  "D0-2": [L("Inside silicon", "Heat the crystal and watch bonds break into free electrons and holes.", SemiLab, { initial: "pure" })],
+  "D0-3": [L("Doping: N-type and P-type", "Add donors or acceptors and see which carrier becomes the majority.", SemiLab, { initial: "n" })],
+  "D0-4": [L("Average = area ÷ base", "See why half-wave gives V_m/π and full-wave 2V_m/π.", AvgLab)],
+  "D1-1": [L("PN junction", "Watch the junction form, then switch to forward and reverse bias and see the depletion region move.", PnLab)],
+  "D1-2": [L("PN junction and its V-I graph", "Slide the voltage and watch your dot move along the V-I curve: the knee, the big forward current, the tiny reverse current.", PnLab)],
+  "D1-3": [L("Zener vs avalanche breakdown", "Push the reverse voltage past breakdown. See the field rip electrons out (Zener) or a chain of collisions (avalanche).", BreakLab)],
+  "D1-4": [L("Half-wave rectifier", "Follow the current through the diode each half-cycle and watch the output build.", RectLab, { initial: "half" })],
+  "D1-5": [L("Full-wave and bridge rectifiers", "See which diodes turn ON in each half, and why the current through R_L always goes the same way.", RectLab, { initial: "ct" })],
+  "D1-6": [L("Series positive clipper", "Watch the diode cut off the positive half of the wave.", WaveLab, { initial: "clip" })],
+  "D1-7": [L("Positive clamper", "Watch the capacitor fill in the first negative half, then lift the whole wave up to 2Vₘ.", WaveLab, { initial: "clamp" })],
+  "D2-1": [L("Inside the transistor (3D)", "Turn the NPN or PNP bar in 3D and watch carriers cross the thin base.", BjtLab)],
+  "D2-2": [L("α and β, live", "Slide the base current and see I_C = βI_B, I_E = I_B + I_C and α change together.", BjtLab)],
+  "D2-3": [L("Common base characteristics", "Move along the input and output curves and find the three regions.", CurvesLab, { initial: "cb" })],
+  "D2-4": [L("Common emitter characteristics", "Slide I_B and V_CE and watch the dot cross saturation, active and cut-off.", CurvesLab, { initial: "ce" })],
+  "D2-5": [L("Common collector (emitter follower)", "See why the CC input curve falls and why the gain is about 1.", CurvesLab, { initial: "cc" })],
+  "D2-6": [L("Transistor as an amplifier", "A tiny input wave becomes a big, upside-down output. Push it too far and watch it clip.", CurvesLab, { initial: "amp" })],
+  "D3-1": [L("Why biasing matters", "Move the Q-point and watch the output clip at saturation or cut-off.", BiasLab, { initial: "load" }), L("Stability factor S", "Heat three bias circuits and compare how far I_C drifts.", BiasLab, { initial: "vd" })],
+  "D3-2": [L("DC load line and Q-point", "Draw the load line, place Q, and test the biggest clean swing.", BiasLab, { initial: "load" })],
+  "D3-3": [L("Fixed bias", "Heat it up and watch the Q-point run away (S = 1 + β).", BiasLab, { initial: "fixed" })],
+  "D3-4": [L("Collector-to-base bias", "Watch the feedback pull I_B down as it heats.", BiasLab, { initial: "cb" })],
+  "D3-5": [L("Voltage divider bias", "The most stable circuit: compare its drift with the others.", BiasLab, { initial: "vd" })],
+  "D3-6": [L("Thermal runaway", "Watch the heat loop feed itself until it burns out, then find the V_CE < V_CC/2 fix.", BiasLab, { initial: "runaway" })],
+  "D3-7": [L("Diode compensation", "Add the twin diode and watch I_C stay flat as it heats.", BiasLab, { initial: "diode" })],
+  "D4-1": [L("SCR in 3D", "Four layers, three junctions: trigger it with the gate, see it latch, then switch it off.", ScrLab)],
+  "D4-2": [L("Tunnel diode", "Watch the bands line up and slide apart, and trace the negative resistance region.", SpecLab, { initial: "tunnel" })],
+  "D4-3": [L("Varactor diode", "Widen the depletion 'gap' in 3D and watch the capacitance and tuning change.", SpecLab, { initial: "varactor" })],
+  "D4-4": [L("Schottky diode", "Compare its 0.25 V knee and instant switching with a normal PN diode.", SpecLab, { initial: "schottky" })],
+  "D4-5": [L("LED in 3D", "Pick a material, raise the voltage and watch photons of that colour fly out.", LightLab, { initial: "led" })],
+  "D4-6": [L("Photodiode", "Shine light on a reverse-biased junction and watch the current follow the light.", LightLab, { initial: "photo" })],
+  "D4-7": [L("Solar cell in 3D", "Sunlight makes pairs, the junction splits them: find the maximum power point.", LightLab, { initial: "solar" })],
+  "D5-1": [L("JFET channel in 3D", "Squeeze the channel with the gate and watch pinch-off. Switch to p-channel too.", FetLab, { initial: "njfet" })],
+  "D5-2": [L("E-MOSFET in 3D", "Raise the gate past V_T and watch the channel appear.", FetLab, { initial: "emos" })],
+  "D5-3": [L("D-MOSFET vs E-MOSFET", "A built-in channel you can shrink or widen; compare it with the E-MOSFET.", FetLab, { initial: "dmos" })],
+  "D5-4": [L("FinFET in 3D", "Peel off the gate, count the fins, and compare with a planar MOSFET.", NanoLab, { initial: "fin" })],
+  "D5-5": [L("CNTFET in 3D", "A rolled-up carbon tube as the channel, with three kinds of gate.", NanoLab, { initial: "cnt" })],
+  "D5-6": [L("CMOS, FinFET and CNTFET", "Flip a CMOS inverter, then compare all three in their tabs.", NanoLab, { initial: "cmos" })],
 };
 function VisualLab({ id }: { id: string }) {
-  const lab = LABS[id];
+  return <>{LABS[id].map((lab, i) => <OneLab key={i} lab={lab} />)}</>;
+}
+function OneLab({ lab }: { lab: LabDef }) {
   const [open, setOpen] = React.useState(false);
   return (
     <section className="lab-entry">
@@ -417,7 +473,7 @@ function VisualLab({ id }: { id: string }) {
         <span className="min-w-0 flex-1 text-left"><b>Visual Lab · {lab.title}</b><span>{lab.blurb}</span></span>
         <span className="lab-entry-go">{open ? "Close lab" : "Open lab"}</span>
       </button>
-      {open && <lab.C />}
+      {open && <lab.C {...(lab.props ?? {})} />}
     </section>
   );
 }
