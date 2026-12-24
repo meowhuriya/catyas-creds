@@ -317,3 +317,51 @@ html .vc-reader input.rd-input.bad { border: 2px solid var(--r-bad) !important; 
 .vc-reader .lt-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--r-card); border: 1px solid var(--r-line); font: 600 12.5px/1 "Inter", system-ui, sans-serif; color: var(--r-ink); }
 .vc-reader .lt-chip:hover { border-color: var(--r-accent); }
 .vc-reader .lt-chip.is-bad { color: var(--r-bad); border-color: color-mix(in srgb, var(--r-bad) 40%, var(--r-line)); }
+
+/* ---------- Visual Lab ---------- */
+.lab-entry{margin:18px 0;border:1px solid color-mix(in srgb,#7c3aed 22%,transparent);border-radius:18px;background:color-mix(in srgb,#ede9fe 55%,var(--r-card,#fff));overflow:hidden}
+.lab-entry-btn{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;text-align:left}
+.lab-entry-btn b{display:block;font-size:15px}
+.lab-entry-btn span span,.lab-entry-btn>span>span{display:block;font-size:13px;opacity:.75;line-height:1.4}
+.lab-entry-ic{font-size:22px}
+.lab-entry-go{flex:none;border-radius:999px;background:#7c3aed;color:#fff;font-weight:600;font-size:13px;padding:7px 14px}
+.lab{padding:4px 14px 16px;display:grid;gap:12px}
+.lab-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.lab-title{font-weight:700;font-size:14px}
+.lab-seg{display:flex;flex-wrap:wrap;gap:4px;background:color-mix(in srgb,#7c3aed 10%,transparent);padding:4px;border-radius:999px}
+.lab-seg button{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;opacity:.75}
+.lab-seg button.is-on{background:#fff;opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.12);color:#5b21b6}
+.lab-canvas{position:relative;width:100%;border-radius:14px;background:#fff;border:1px solid #eadfe6;overflow:hidden}
+.lab-canvas canvas{position:absolute;inset:0}
+.lab-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;opacity:.85}
+.lab-legend span{display:inline-flex;align-items:center;gap:6px}
+.lab-k{display:inline-block;width:11px;height:11px;border-radius:50%}
+.lab-k.h{border:2px solid #db2777;background:#fff}.lab-k.e{background:#2563eb}.lab-k.m{background:#7c3aed}
+.lab-k.cc{width:0;height:0;border-radius:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:9px solid #f59e0b}
+.lab-k.ef{width:7px;height:7px;background:#2563eb}
+.lab-controls{display:flex;flex-wrap:wrap;gap:8px}
+.lab-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #e4d7e0;background:#fff;font-size:13px;font-weight:600}
+.lab-btn:hover{transform:translateY(-1px)}
+.lab-btn.is-on{background:#f5f0ff;border-color:#c4b5fd;color:#5b21b6}
+.lab-btn.is-go{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.lab-slider{display:grid;gap:6px}
+.lab-slider input{width:100%;accent-color:#7c3aed;height:28px}
+.lab-meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.lab-meters div{background:#fff;border:1px solid #eee3ea;border-radius:12px;padding:8px 12px}
+.lab-meters p{font-size:12px;opacity:.7;margin:0}
+.lab-meters b{font-size:15px;font-variant-numeric:tabular-nums}
+.lab-iv{margin:0;background:#fff;border:1px solid #eee3ea;border-radius:12px;padding:8px;max-width:360px}
+.lab-iv svg{width:100%;height:auto;display:block}
+.lab-iv figcaption{font-size:12px;opacity:.7;text-align:center}
+.lab-step{background:#fffbea;border:1px solid #fde68a;border-radius:14px;padding:12px 14px}
+.lab-step-n{font-size:12px;font-weight:700;color:#a16207;margin:0}
+.lab-step-t{font-weight:700;font-size:15.5px;margin:2px 0}
+.lab-step-d{margin:0;font-size:14.5px;line-height:1.5}
+.lab-stages{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.lab-stages button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid #e4d7e0;background:#fff;font-size:12.5px;font-weight:600}
+.lab-stages button.is-on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.lab-stage-body{font-size:14.5px;line-height:1.55}
+.lab-stage-body ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.lab-note{font-size:12px;opacity:.65;margin:0}
+:root[data-theme=dark] .lab-entry,.vc-reader[data-theme=dark] .lab-entry{background:#1f1630}
+@media (prefers-reduced-motion: reduce){.lab-btn:hover{transform:none}}

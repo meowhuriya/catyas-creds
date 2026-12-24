@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Lock, PanelLeftClose, PanelLeftOpen } from "luci
 import { ReaderSettings, useReader } from "@/components/lessons/reader";
 import { LessonTimer, usePace } from "@/components/lessons/lesson-timer";
 import rawPlan from "@/data/edc-plan.json";
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { AnswerView, TI } from "@/components/tutor/answer";
 import { SectionCheck, buildSectionChecks, cleanChecks, type CheckItem } from "@/components/lessons/section-check";
@@ -169,6 +170,8 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
           <p className="rd-muted text-[1.05em]"><TI text={lesson.promise} noBlur /></p>
           <div className={cn("grid max-w-md gap-3 pt-1", prefs.rail && "lg:hidden")}><LessonTimer lesson={lesson} done={s.understood} pace={pace} compact /><StageBar stage={s.stage} foundation={foundation} /></div>
         </header>
+
+      {LABS[lesson.id] && <VisualLab id={lesson.id} />}
 
       <details className="edc-intro">
         <summary>
@@ -394,6 +397,27 @@ function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: nu
             </Link>
           </li>))}
       </ol>
+    </section>
+  );
+}
+
+
+/* ---------- Visual Lab (optional, loads only when opened) ---------- */
+const PnLab = dynamic(() => import("@/components/lab/pn-junction-lab").then((m) => m.PnJunctionLab), { ssr: false, loading: () => <p className="rd-muted p-4 text-sm">Loading the lab…</p> });
+const LABS: Record<string, { title: string; blurb: string; C: React.ComponentType }> = {
+  "D1-1": { title: "PN junction", blurb: "Watch the junction form, then switch to forward and reverse bias and see the depletion region move.", C: PnLab },
+};
+function VisualLab({ id }: { id: string }) {
+  const lab = LABS[id];
+  const [open, setOpen] = React.useState(false);
+  return (
+    <section className="lab-entry">
+      <button type="button" className="lab-entry-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="lab-entry-ic">🔬</span>
+        <span className="min-w-0 flex-1 text-left"><b>Visual Lab · {lab.title}</b><span>{lab.blurb}</span></span>
+        <span className="lab-entry-go">{open ? "Close lab" : "Open lab"}</span>
+      </button>
+      {open && <lab.C />}
     </section>
   );
 }
