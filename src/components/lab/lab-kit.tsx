@@ -136,7 +136,7 @@ export function Resistor({ x, y, vertical = true, label = "R_L", len = 60 }: { x
   return (
     <g>
       <polyline points={pts.join(" ")} fill="none" stroke="#4b3a46" strokeWidth={2.2} strokeLinejoin="round" />
-      <text x={vertical ? x + 14 : x} y={vertical ? y + 4 : y - 12} fontSize={12} fontWeight={700} fill="#4b3a46" textAnchor={vertical ? "start" : "middle"} className="lab-svgt">{label.replace("_L", "")}<tspan fontSize={9} dy={3}>{label.includes("_") ? label.split("_")[1] : ""}</tspan></text>
+      <text x={vertical ? x + 14 : x} y={vertical ? y + 4 : y - 12} fontSize={12} fontWeight={700} fill="#4b3a46" textAnchor={vertical ? "start" : "middle"} className="lab-svgt">{label.split("_")[0]}<tspan fontSize={9} dy={3}>{label.includes("_") ? label.split("_")[1] : ""}</tspan></text>
     </g>
   );
 }
