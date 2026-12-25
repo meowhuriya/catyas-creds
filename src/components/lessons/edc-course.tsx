@@ -412,6 +412,7 @@ function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: nu
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const lazyLab = (load: () => Promise<React.ComponentType<any>>) => dynamic(() => load(), { ssr: false, loading: () => <p className="rd-muted p-4 text-sm">Loading the lab…</p> });
 const PnLab = lazyLab(() => import("@/components/lab/pn-junction-lab").then((m) => m.PnJunctionLab));
+const MicroLab = lazyLab(() => import("@/components/lab/micro-pn-lab").then((m) => m.MicroPnLab));
 const RectLab = lazyLab(() => import("@/components/lab/rectifier-lab").then((m) => m.RectifierLab));
 const WaveLab = lazyLab(() => import("@/components/lab/waveshaper-lab").then((m) => m.WaveShaperLab));
 const BreakLab = lazyLab(() => import("@/components/lab/breakdown-lab").then((m) => m.BreakdownLab));
@@ -433,8 +434,8 @@ const LABS: Record<string, LabDef[]> = {
   "D0-2": [L("Inside silicon", "Heat the crystal and watch bonds break into free electrons and holes.", SemiLab, { initial: "pure" })],
   "D0-3": [L("Doping: N-type and P-type", "Add donors or acceptors and see which carrier becomes the majority.", SemiLab, { initial: "n" })],
   "D0-4": [L("Average = area ÷ base", "See why half-wave gives V_m/π and full-wave 2V_m/π.", AvgLab)],
-  "D1-1": [L("PN junction", "Watch the junction form, then switch to forward and reverse bias and see the depletion region move.", PnLab)],
-  "D1-2": [L("PN junction and its V-I graph", "Slide the voltage and watch your dot move along the V-I curve: the knee, the big forward current, the tiny reverse current.", PnLab)],
+  "D1-1": [L("PN junction, under the microscope", "Atoms, bond electrons, free electrons and holes: watch the junction form, then forward and reverse bias.", MicroLab), L("PN junction with a voltage slider", "Slide the voltage and watch the depletion region and the V-I dot move.", PnLab)],
+  "D1-2": [L("PN junction and its V-I graph", "Slide the voltage and watch your dot move along the V-I curve: the knee, the big forward current, the tiny reverse current.", PnLab), L("PN junction, under the microscope", "See what the carriers are doing in forward and reverse bias.", MicroLab, { initial: "fwd" })],
   "D1-3": [L("Zener vs avalanche breakdown", "Push the reverse voltage past breakdown. See the field rip electrons out (Zener) or a chain of collisions (avalanche).", BreakLab)],
   "D1-4": [L("Half-wave rectifier", "Follow the current through the diode each half-cycle and watch the output build.", RectLab, { initial: "half" })],
   "D1-5": [L("Full-wave and bridge rectifiers", "See which diodes turn ON in each half, and why the current through R_L always goes the same way.", RectLab, { initial: "ct" })],
@@ -500,12 +501,21 @@ function Board({ lesson, active }: { lesson: Lesson; active: string }) {
   React.useEffect(() => { if (c) setTab(c[0]); }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
   const cue = React.useMemo(() => (c && c[0] === tab ? { ...c[1], _k: cur ?? "" } : undefined), [cur, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const lab = labs[Math.min(tab, labs.length - 1)];
+  const [full, setFull] = React.useState(false);
+  React.useEffect(() => {
+    if (!full) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    document.addEventListener("keydown", esc);
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = prev; };
+  }, [full]);
   return (
-    <section className="edc-board" aria-label="Classroom board">
+    <section className={cn("edc-board", full && "is-full")} aria-label="Classroom board">
       <div className="edc-board-head">
         <span className="edc-board-tag">📺 Board</span>
         <b className="min-w-0 flex-1 truncate">{lab.title}</b>
         {labs.length > 1 && <span className="flex gap-1">{labs.map((l, k) => <button key={k} type="button" className={cn("edc-board-tab", k === tab && "is-on")} onClick={() => setTab(k)}>{k + 1}</button>)}</span>}
+        <button type="button" className="edc-board-tab edc-board-full" aria-pressed={full} onClick={() => setFull(!full)}>{full ? "Close" : "Expand"}</button>
       </div>
       <div className="edc-board-say" aria-live="polite">
         {c ? <><span className="edc-board-now">Now teaching</span><b><TI text={cur ?? ""} noBlur /></b><span>{c[2]}</span></> : <span>{lab.blurb} As you read, the board follows along and shows each part.</span>}

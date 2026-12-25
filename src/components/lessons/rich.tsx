@@ -21,7 +21,7 @@ export function Mat({ src, det }: { src: string; det?: boolean }) {
 /** Inline markup: **bold**, `code`, _{sub}, ^{sup}, [[a b; c d]] matrix, |[a b; c d]| determinant. */
 export function Inline({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
-  const re = /\|\[([^\]]+)\]\||\[\[([^\]]+)\]\]|\*\*(.+?)\*\*|_\{([^}]*)\}|\^\{([^}]*)\}|`([^`\n]+)`/g;
+  const re = /\|\[([^\]]+)\]\||\[\[([^\]]+)\]\]|\*\*(.+?)\*\*|(_|\^)\{|`([^`\n]+)`/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
@@ -30,9 +30,16 @@ export function Inline({ text }: { text: string }) {
     if (m[1] !== undefined) parts.push(<Mat key={k++} src={m[1]} det />);
     else if (m[2] !== undefined) parts.push(<Mat key={k++} src={m[2]} />);
     else if (m[3] !== undefined) parts.push(<strong key={k++} className="font-semibold"><Inline text={m[3]} /></strong>);
-    else if (m[4] !== undefined) parts.push(<sub key={k++}>{m[4]}</sub>);
-    else if (m[5] !== undefined) parts.push(<sup key={k++}>{m[5]}</sup>);
-    else parts.push(<code key={k++} className="lesson-code-inline">{m[6]}</code>);
+    else if (m[4] !== undefined) {
+      // _{...} / ^{...}, braces may nest: e^{V/ηV_{T}}
+      let d = 0, j = m.index + 1;
+      for (; j < text.length; j++) { if (text[j] === "{") d++; else if (text[j] === "}" && --d === 0) break; }
+      if (j >= text.length) { parts.push(m[0]); last = m.index + m[0].length; continue; }
+      const inner = <Inline text={text.slice(m.index + 2, j)} />;
+      parts.push(m[4] === "_" ? <sub key={k++}>{inner}</sub> : <sup key={k++}>{inner}</sup>);
+      last = j + 1; re.lastIndex = j + 1; continue;
+    }
+    else parts.push(<code key={k++} className="lesson-code-inline">{m[5]}</code>);
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
