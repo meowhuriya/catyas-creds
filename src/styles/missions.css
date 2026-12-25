@@ -135,3 +135,6 @@
 .ms-confetti i { position: absolute; top: -12px; width: 10px; height: 14px; border-radius: 3px; animation: ms-fall 1.4s ease-in forwards; }
 @keyframes ms-fall { to { transform: translateY(105vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+.ms-wrap .ms-bridge { color: var(--r-accent); font-weight: 700; font-size: .92em; margin: 0 0 .5em; padding-left: 10px; border-left: 3px solid var(--r-accent); }
+.ms-wrap .ms-word { background: color-mix(in srgb, #18a36b 11%, var(--r-card)); border-radius: 12px; padding: 8px 12px; margin: 6px 0; font-size: .92em; }
+.ms-wrap .ms-word span { display: block; font-size: 11.5px; font-weight: 800; color: #138456; }

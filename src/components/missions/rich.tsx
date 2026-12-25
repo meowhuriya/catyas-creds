@@ -86,6 +86,8 @@ export function Md({ text, figs = [], parts = true }: { text: string; figs?: Fig
       continue;
     }
     if (l.startsWith("## ")) { out.push(<p className="ms-sech" key={k++}><Inl t={l.slice(3)} /></p>); continue; }
+    if (l.startsWith("🔗")) { out.push(<p className="ms-bridge" key={k++}><Inl t={l.replace(/^🔗\s*/, "")} /></p>); continue; }
+    if (l.startsWith("📘")) { out.push(<div className="ms-word" key={k++}><span>New word</span><Inl t={l.replace(/^📘\s*/, "")} /></div>); continue; }
     if (l.startsWith("= ")) { out.push(<div className="ms-eq" key={k++}><Inl t={l.slice(2)} /></div>); continue; }
     if (l.startsWith("! ")) { out.push(<div key={k++}><span className="ms-boxed"><Inl t={l.slice(2)} /></span></div>); continue; }
     out.push(<p key={k++}><Inl t={l} /></p>);
