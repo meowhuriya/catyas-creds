@@ -10,6 +10,7 @@ import {
   nextMorning, readMissions, stOf, targetToday, tickTracker, updateMission, useMissions,
 } from "@/lib/missions/store";
 import { FigureBox, Inl, Md } from "./rich";
+import { MissionLab, useWide } from "./mission-lab";
 
 type View =
   | { name: "home" }
@@ -252,9 +253,11 @@ function Learn({ q, store, onDone }: { q: Mission; store: MStore; onDone: () => 
     else setWrong((w) => [...w, k]);
   };
   const rightIdx = opts.findIndex((o) => o.ok);
+  const wide = useWide();
+  const lab = L.lab ? <MissionLab spec={L.lab} k={`${q.id}-${i}`} /> : null;
   return (
     <>
-      <div className="ms-learn">
+      <div className={`ms-learn${lab ? " has-lab" : ""}`}>
         <div className="ms-card">
           {i === 0 && (q.need || q.big) && (
             <div className="ms-intro">
@@ -266,6 +269,7 @@ function Learn({ q, store, onDone }: { q: Mission; store: MStore; onDone: () => 
           <p className="ms-small">Link {i + 1} of {n}</p>
           <p className="ms-ltitle"><Inl t={L.t} /></p>
           <div className="ms-lbody rd-prose"><Md text={L.body} figs={q.figs} /></div>
+          {!wide && lab}
           <div className="ms-check">
             {L.check ? (
               <>
@@ -287,7 +291,10 @@ function Learn({ q, store, onDone }: { q: Mission; store: MStore; onDone: () => 
             )}
           </div>
         </div>
-        <aside className="ms-card ms-chainbox"><p className="ms-small">Your chain so far. Each link you learn joins it, and the whole chain is your answer.</p><Chain q={q} upto={Math.max(i, st.steps[0] ? n : 0)} /></aside>
+        <aside className="ms-aside">
+          {wide && lab}
+          <details className="ms-card ms-chainbox" open={!lab}><summary className="ms-small">Your chain so far. Each link you learn joins it, and the whole chain is your answer.</summary><Chain q={q} upto={Math.max(i, st.steps[0] ? n : 0)} /></details>
+        </aside>
       </div>
       <div className="ms-nav"><button className="ms-btn ms-ghost" disabled={!i} onClick={() => setI(i - 1)}>← Previous link</button></div>
     </>

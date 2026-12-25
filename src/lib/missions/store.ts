@@ -18,7 +18,7 @@ export const EDC_EXAM = "2026-12-28T10:00:00+05:30";
 export const SUBJECT = "EC104ES";
 
 export interface Opt { t: string; ok: boolean; why: string }
-export interface Link { t: string; body: string; gist: string; check: { p: string; opts: Opt[] } | null }
+export interface Link { t: string; body: string; gist: string; check: { p: string; opts: Opt[] } | null; lab?: [string, Record<string, unknown>, Record<string, string | number | boolean>, string] }
 export interface Anchor { p: string; a: string; tip: string }
 export interface Fig { f: string; cap: string; parts: [string, string][]; draw: string[]; watch: string }
 export interface CheckItem { k: "head" | "point" | "eq" | "box" | "fig" | "row"; t: string; f?: string }
