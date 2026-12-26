@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Lock, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { ReaderSettings, useReader } from "@/components/lessons/reader";
+import { ArrowLeft, ArrowRight, Lock, PanelLeftOpen } from "lucide-react";
 import { LessonTimer, usePace } from "@/components/lessons/lesson-timer";
 import rawPlan from "@/data/edc-plan.json";
 import dynamic from "next/dynamic";
@@ -18,7 +17,7 @@ import type { TutorQ } from "@/lib/tutor/store";
 
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 export const EDC_STAGES = ["Not started", "Foundation learning", "Concept learning", "Technical understanding", "Exam preparation", "Recall practice", "Mastered"];
-const STAGE_LABEL: Record<LessonStage, string> = { foundation: "🌱 Foundation", concept: "💭 How it works", technical: "🔧 Technical", visual: "🖼️ Picture it", apps: "🌍 Where it's used" };
+const STAGE_LABEL: Record<LessonStage, string> = { foundation: "Basics", concept: "How it works", technical: "The technical part", visual: "Picture it", apps: "Where it's used" };
 const STAGE_RANK: Record<LessonStage, number> = { foundation: 1, concept: 2, technical: 3, visual: 3, apps: 3 };
 
 export const EDC_LESSONS = LESSONS.filter((l) => l.subject === "EC104ES" && l.order !== undefined).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -26,6 +25,9 @@ export const isEdcCourse = (l: Lesson) => l.subject === "EC104ES" && l.order !==
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
 const today = () => new Date().toLocaleDateString("en-CA");
+
+/** stable progress key of a section (merged lessons keep the keys their sections had) */
+export const secKey = (l: Lesson, i: number) => (l.sections[i] as { key?: string }).key ?? String(i);
 
 export function sectionChecks(l: Lesson): CheckItem[][] {
   return l.sections.map((s) => (s.checks ? (s.checks as CheckItem[]) : cleanChecks(buildSectionChecks(s.body, s.h))));
@@ -43,10 +45,10 @@ export function qStatus(lp: LessonProgress | undefined, q: TutorQ): QStatus {
 
 export function edcStatus(l: Lesson, lp: LessonProgress | undefined, checks = sectionChecks(l)) {
   const qs = lessonExamQs(l.subject, l.unit, l.qbank);
-  const secDone = l.sections.map((_, i) => (checks[i].length ? checks[i].every((_, j) => lp?.sec?.[`${i}-${j}`]) : !!lp?.sec?.[`${i}-ok`]));
+  const secDone = l.sections.map((_, i) => (checks[i].length ? checks[i].every((_, j) => lp?.sec?.[`${secKey(l, i)}-${j}`]) : !!lp?.sec?.[`${secKey(l, i)}-ok`]));
   const firstOpen = secDone.findIndex((d) => !d);
   const totalChecks = checks.reduce((a, c) => a + Math.max(1, c.length), 0) + l.quick.length;
-  const gotChecks = checks.reduce((a, c, i) => a + (c.length ? c.filter((_, j) => lp?.sec?.[`${i}-${j}`] === "got").length : lp?.sec?.[`${i}-ok`] ? 1 : 0), 0);
+  const gotChecks = checks.reduce((a, c, i) => a + (c.length ? c.filter((_, j) => lp?.sec?.[`${secKey(l, i)}-${j}`] === "got").length : lp?.sec?.[`${secKey(l, i)}-ok`] ? 1 : 0), 0);
   const quickRight = l.quick.filter((q, i) => lp?.quick?.[i] === q.answer).length;
   const quickAnswered = l.quick.filter((_, i) => lp?.quick?.[i] !== undefined).length;
   const understanding = totalChecks ? (gotChecks + quickRight) / totalChecks : 0;
@@ -108,7 +110,6 @@ const qName = (q: TutorQ) => `U${q.unit} ${q.kind === "saq" ? "SA" : "Essay"} ${
 /* ------------------------------------------------------------------ lesson page */
 export function EdcLessonView({ lesson }: { lesson: Lesson }) {
   const store = useLessonStore();
-  const [prefs, setPrefs] = useReader();
   const lp = store[lesson.id];
   const pace = usePace(EDC_LESSONS, store, (x) => edcStatus(x, store[x.id]).understood);
   const checks = React.useMemo(() => sectionChecks(lesson), [lesson]);
@@ -127,8 +128,19 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
     ...(s.firstOpen < 0 && lesson.quick.length ? [["check", "Knowledge check"] as [string, string]] : []), ...(s.qs.length ? [["exam", "In your exam"] as [string, string]] : []), ["where", "Where you are"]];
   const active = useActiveId(outline.map(([x]) => x));
   const hasLab = !!LABS[lesson.id];
-  const wide = useWideScreen();
-  const col = prefs.wide ? "" : "max-w-[68ch]";
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const [cw, setCw] = React.useState(0);
+  React.useEffect(() => {
+    const el = rootRef.current; if (!el) return;
+    const ro = new ResizeObserver(([e]) => setCw(e.contentRect.width)); ro.observe(el);
+    return () => ro.disconnect();
+  }, [lesson.ready]);
+  const wide = cw >= 980; // decided by the space the lesson really has, not the window
+  const [labBig, setLabBig] = React.useState(false);
+  React.useEffect(() => { try { setLabBig(localStorage.getItem("vc_lab_big") === "1"); } catch {} }, []);
+  const toggleBig = () => { const v = !labBig; setLabBig(v); try { localStorage.setItem("vc_lab_big", v ? "1" : "0"); } catch {} };
+  const [navOpen, setNavOpen] = React.useState(false);
+  const [showLab, setShowLab] = React.useState(false);
   if (lesson.ready === false) return (
     <div className="mx-auto max-w-3xl space-y-4 px-5 py-10">
       <Link href="/lessons" className="rd-muted inline-flex items-center gap-1 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
@@ -136,148 +148,196 @@ export function EdcLessonView({ lesson }: { lesson: Lesson }) {
       <p className="rd-soft p-5">This lesson is being written. It will cover {s.qs.map(qName).join(", ") || "the basics for later answers"}.</p>
     </div>
   );
-  return (
-    <div className={cn("grid gap-10 px-5 py-7 sm:px-8 sm:py-10 lg:gap-12 xl:px-12", hasLab ? cn("xl:grid-cols-[minmax(0,1fr)_minmax(400px,44%)] xl:gap-8", prefs.rail && "2xl:grid-cols-[240px_minmax(0,1fr)_minmax(460px,42%)]") : prefs.rail && "lg:grid-cols-[260px_minmax(0,1fr)]")}>
-      <aside className={cn("hidden", prefs.rail && (hasLab ? "2xl:block" : "lg:block"))}>
-        <div className="sticky top-24 space-y-6 text-[14px]">
-          <div className="flex items-center justify-between">
-            <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
-            <button type="button" onClick={() => setPrefs({ rail: false })} className="rd-pill px-2 py-1.5" title="Hide this panel" aria-label="Hide side panel"><PanelLeftClose className="h-4 w-4" /></button>
-          </div>
-          <LessonTimer lesson={lesson} done={s.understood} pace={pace} />
-          <StageBar stage={s.stage} foundation={foundation} />
-          <div className="space-y-3">
-            <Meter label="Understanding" v={s.understanding} />
-            <Meter label="Recall" v={s.recall} />
-            {s.qs.length > 0 && <Meter label="Exam readiness" v={s.readiness} />}
-          </div>
-          <nav className="rd-outline max-h-[38vh] overflow-y-auto pr-1" aria-label="Contents">
-            {outline.map(([x, t]) => <a key={x} href={`#${x}`} className={cn(active === x && "is-on")}><TI text={t} noBlur /></a>)}
-          </nav>
-          <ReaderSettings />
+  const doneCount = s.secDone.filter(Boolean).length;
+  const unitLessons = EDC_LESSONS.filter((x) => (foundation ? x.kind === "foundation" : x.unit === lesson.unit && x.kind !== "foundation"));
+  const steps = foundation ? [0, 1, 2, 3, 5, 6] : [0, 1, 2, 3, 4, 5, 6];
+  const at = Math.max(0, steps.indexOf(s.stage));
+  const stageName = (x: number) => (foundation && x === 5 ? "Recall check" : EDC_STAGES[x]);
+  const SHORT = ["Start", "Basics", "Concepts", "Technical", "Exam prep", "Recall", "Mastered"];
+  const secLabel = (sec: Lesson["sections"][number]) => sec.h === "How this becomes your exam answer" ? "Exam answer" : sec.h === "Can you do it alone?" ? "On your own" : STAGE_LABEL[sec.stage ?? "technical"];
+  const go = (id: string) => { setNavOpen(false); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const blockedBy = pre.filter((p) => !edcStatus(p, store[p.id]).understood);
+
+  const nav = (
+    <>
+      <div className="lx-nav-top">
+        <Link href="/lessons" className="lx-back"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
+        <button type="button" className="lx-icon lx-only-drawer" onClick={() => setNavOpen(false)} aria-label="Close contents">✕</button>
+      </div>
+      <LessonTimer lesson={lesson} done={s.understood} pace={pace} compact />
+      <div className="lx-block">
+        <p className="lx-cap">This lesson</p>
+        <ol className="lx-outline">
+          <li><button type="button" className={cn(active === "top" && "is-on")} onClick={() => go("top")}><span className="lx-dot" />Overview</button></li>
+          {lesson.sections.map((x, i) => { const locked = i >= shown; return (
+            <li key={i}><button type="button" disabled={locked} className={cn(active === `s${i}` && "is-on", s.secDone[i] && "is-done", locked && "is-locked")} onClick={() => go(`s${i}`)}>
+              <span className="lx-dot">{s.secDone[i] ? "✓" : locked ? "" : i + 1}</span><span className="lx-tx"><TI text={x.h} noBlur /></span></button></li>); })}
+          {lesson.quick.length > 0 && <li><button type="button" disabled={s.firstOpen >= 0} className={cn(active === "check" && "is-on", s.firstOpen >= 0 && "is-locked")} onClick={() => go("check")}><span className="lx-dot">?</span>Knowledge check</button></li>}
+          {s.qs.length > 0 && <li><button type="button" className={cn(active === "exam" && "is-on")} onClick={() => go("exam")}><span className="lx-dot">✎</span>In your exam</button></li>}
+        </ol>
+      </div>
+      <div className="lx-block">
+        <p className="lx-cap">Readiness</p>
+        <div className="lx-meters">
+          <Meter label="Understanding" v={s.understanding} />
+          <Meter label="Recall" v={s.recall} />
+          {s.qs.length > 0 && <Meter label="Exam answer" v={s.readiness} />}
         </div>
-      </aside>
+      </div>
+      <div className="lx-block">
+        <p className="lx-cap">{foundation ? "Foundations" : `Unit ${ROMAN[lesson.unit]}`}</p>
+        <ol className="lx-unitlist">
+          {unitLessons.map((x) => { const st = edcStatus(x, store[x.id]); return (
+            <li key={x.id}><Link href={`/lessons/${x.id}`} className={cn(x.id === lesson.id && "is-on")} onClick={() => setNavOpen(false)}>
+              <span className={cn("lx-ring", st.stage === 6 ? "is-done" : st.stage > 0 && "is-part")} style={{ ["--p" as string]: `${Math.round((st.stage / 6) * 100)}%` }} />
+              <span className="lx-tx">{lessonNo(x)}. {x.title}</span></Link></li>); })}
+        </ol>
+      </div>
+    </>
+  );
 
-      <article className={cn("min-w-0 space-y-10", hasLab ? "max-w-[72ch]" : col)}>
-        {!prefs.rail && (
-          <div className="hidden items-center justify-between lg:flex">
-            <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] hover:underline"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
-            <button type="button" onClick={() => setPrefs({ rail: true })} className="rd-pill"><PanelLeftOpen className="h-4 w-4" /> Show panel</button>
-          </div>
-        )}
-        <Link href="/lessons" className="rd-muted inline-flex items-center gap-1.5 text-[14px] lg:hidden"><ArrowLeft className="h-4 w-4" /> EDC course</Link>
+  return (
+    <div ref={rootRef} className={cn("lx", hasLab && "lx-haslab", cw >= 1360 ? "w3" : cw >= 980 ? "w2" : "w1", hasLab && labBig && "lab-big")}>
+      <div className="lx-bar">
+        <button type="button" className="lx-icon lx-navbtn" onClick={() => setNavOpen(true)} aria-label="Open contents"><PanelLeftOpen className="h-4 w-4" /></button>
+        <div className="lx-crumb"><Link href="/lessons">EDC</Link><span>/</span><span>{foundation ? "Foundations" : `Unit ${ROMAN[lesson.unit]}`}</span><span>/</span><b>Lesson {lessonNo(lesson)}</b></div>
+        <div className="lx-segs" aria-label="Lesson progress">
+          {lesson.sections.map((x, i) => <button key={i} type="button" title={x.h} disabled={i >= shown} onClick={() => go(`s${i}`)} className={cn(s.secDone[i] && "is-done", active === `s${i}` && "is-on")} />)}
+        </div>
+        <span className="lx-count">{doneCount}/{lesson.sections.length}</span>
+        {hasLab && wide && <button type="button" className={cn("lx-labtoggle", labBig && "is-on")} onClick={toggleBig} aria-pressed={labBig}>{labBig ? "Normal layout" : "Bigger lab"}</button>}
+        <div className="lx-barnav">
+          {prev ? <Link href={`/lessons/${prev.id}`} className="lx-icon" title={`Previous: ${prev.title}`}><ArrowLeft className="h-4 w-4" /></Link> : <span className="lx-icon is-off"><ArrowLeft className="h-4 w-4" /></span>}
+          {next ? <Link href={`/lessons/${next.id}`} className="lx-icon" title={`Next: ${next.title}`}><ArrowRight className="h-4 w-4" /></Link> : <span className="lx-icon is-off"><ArrowRight className="h-4 w-4" /></span>}
+        </div>
+      </div>
 
-        <header id="top" className="scroll-mt-28 space-y-3">
-          <p className="rd-accent text-[14px] font-semibold">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`} · Lesson {lessonNo(lesson)} of {EDC_LESSONS.length} · about {lesson.budget ?? lesson.minutes} min{lesson.slots?.[0] ? ` · planned ${new Date(lesson.slots[0].date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} ${lesson.slots[0].start}` : ""}</p>
-          <h1 className="rd-title text-[clamp(1.9rem,3.2vw,2.6rem)]">{lesson.title}</h1>
-          <p className="rd-muted text-[1.05em]"><TI text={lesson.promise} noBlur /></p>
-          <div className={cn("grid max-w-md gap-3 pt-1", prefs.rail && (hasLab ? "2xl:hidden" : "lg:hidden"))}><LessonTimer lesson={lesson} done={s.understood} pace={pace} compact /><StageBar stage={s.stage} foundation={foundation} /></div>
-        </header>
+      <div className={cn("lx-grid", hasLab && "has-lab")}>
+        <aside className={cn("lx-nav", navOpen && "is-open")}><div className="lx-nav-in">{nav}</div></aside>
+        {navOpen && <button type="button" className="lx-scrim" aria-label="Close contents" onClick={() => setNavOpen(false)} />}
 
-
-      <details className="edc-intro">
-        <summary>
-          <span>📋 Before you start</span>
-          {pre.some((p) => !edcStatus(p, store[p.id]).understood)
-            ? <span className="edc-intro-pill">🔒 Do Lesson {pre.filter((p) => !edcStatus(p, store[p.id]).understood).map(lessonNo).join(", ")} first</span>
-            : <span className="edc-intro-pill">{pre.length ? "✓ Ready" : "Starts from zero"}</span>}
-          <span className="edc-intro-pill">🎯 {lesson.outcomes.length} goals</span>
-          {lesson.terms.length > 0 && <span className="edc-intro-pill">📖 {lesson.terms.length} words</span>}
-          {foundation && supports.length > 0 && <span className="edc-intro-pill">🔗 helps {supports.length} answers</span>}
-        </summary>
-        <div className="edc-intro-body">
-          <div className="space-y-4">
-            <div>
-              <p className="rd-label">Do these first</p>
-              {pre.length ? (
-                <ul className="mt-2 grid gap-1.5">
-                  {pre.map((p) => { const ok = edcStatus(p, store[p.id]).understood; return (
-                    <li key={p.id} className="flex items-center gap-2 text-[0.95em]">{ok ? <span className="text-[var(--r-good)]">✓</span> : <Lock className="h-4 w-4 text-[var(--r-warn)]" />}
-                      <Link href={`/lessons/${p.id}`} className="underline-offset-2 hover:underline">Lesson {lessonNo(p)}: {p.title}</Link></li>); })}
-                </ul>
-              ) : <p className="mt-1 text-[0.95em]">Nothing. This lesson starts from zero.</p>}
+        <main className="lx-main">
+          <header id="top" className="lx-hero">
+            <div className="lx-kicker">
+              <span className="lx-tag">{foundation ? "Foundation" : `Unit ${ROMAN[lesson.unit]}`}</span>
+              <span>Lesson {lessonNo(lesson)} of {EDC_LESSONS.length}</span>
+              <span>About {lesson.budget ?? lesson.minutes} min</span>
+              {lesson.slots?.[0] && <span>Planned {new Date(lesson.slots[0].date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} {lesson.slots[0].start}</span>}
             </div>
-            {foundation && lesson.why && (
-              <div>
-                <p className="rd-label">Why you need this</p>
-                <p className="mt-1 text-[0.95em]"><TI text={lesson.why} noBlur /></p>
-                {supports.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{supports.map((q) => <span key={q.id} className="les-key" title={q.q}>{qName(q)}</span>)}</p>}
-              </div>
+            <h1 className="lx-title">{lesson.title}</h1>
+            <p className="lx-promise"><TI text={lesson.promise} noBlur /></p>
+            {s.qs.length > 0 && (
+              <div className="lx-qchips">{s.st.map((x) => (
+                <button key={x.q.id} type="button" onClick={() => go("exam")} className={cn("lx-qchip", x.mastered ? "is-m" : x.tries ? "is-t" : "")} title={x.q.q}>
+                  <b>{qName(x.q)}</b><span>{x.mastered ? "Mastered" : x.tries ? `${x.last}/10` : "Not written"}</span></button>))}</div>
             )}
-          </div>
-          <div>
-            <p className="rd-label">By the end you can</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[0.95em]">{lesson.outcomes.map((o, i) => <li key={i}><TI text={o} noBlur /></li>)}</ul>
-          </div>
-          {lesson.terms.length > 0 && (
-            <div className="span2">
-              <p className="rd-label">Words you&apos;ll meet</p>
-              <dl className="mt-2 grid gap-1.5 text-[0.95em]">{lesson.terms.map(([t, d]) => <div key={t}><dt className="inline font-semibold"><TI text={t} noBlur />: </dt><dd className="inline"><TI text={d} noBlur /></dd></div>)}</dl>
+            <ol className="lx-stages" aria-label="Learning stage">
+              {steps.map((x, i) => <li key={x} className={cn(i < at && "is-done", i === at && "is-now")}><span>{i < at ? "✓" : i + 1}</span><em>{foundation && x === 5 ? "Recall" : SHORT[x]}</em></li>)}
+            </ol>
+          </header>
+
+          <details className="lx-brief">
+            <summary>
+              <span className="lx-brief-t">Before you start</span>
+              <span className={cn("lx-pill", blockedBy.length ? "is-warn" : "is-ok")}>{blockedBy.length ? <><Lock className="h-3.5 w-3.5" /> Lesson {blockedBy.map(lessonNo).join(", ")} first</> : pre.length ? "Ready" : "Starts from zero"}</span>
+              <span className="lx-pill">{lesson.outcomes.length} goals</span>
+              {lesson.terms.length > 0 && <span className="lx-pill">{lesson.terms.length} new words</span>}
+              {foundation && supports.length > 0 && <span className="lx-pill">Helps {supports.length} answers</span>}
+            </summary>
+            <div className="lx-brief-body">
+              <div>
+                <p className="lx-cap">Do these first</p>
+                {pre.length ? (
+                  <ul className="lx-list">{pre.map((p) => { const ok = edcStatus(p, store[p.id]).understood; return (
+                    <li key={p.id}>{ok ? <span className="lx-ok">✓</span> : <Lock className="h-4 w-4 lx-warn" />}<Link href={`/lessons/${p.id}`}>Lesson {lessonNo(p)}: {p.title}</Link></li>); })}</ul>
+                ) : <p>Nothing. This lesson starts from zero.</p>}
+                {foundation && lesson.why && (<><p className="lx-cap" style={{ marginTop: 14 }}>Why you need this</p><p><TI text={lesson.why} noBlur /></p>
+                  {supports.length > 0 && <p className="lx-keys">{supports.map((q) => <span key={q.id} className="les-key" title={q.q}>{qName(q)}</span>)}</p>}</>)}
+              </div>
+              <div>
+                <p className="lx-cap">By the end you can</p>
+                <ul className="lx-list lx-bullets">{lesson.outcomes.map((o, i) => <li key={i}><TI text={o} noBlur /></li>)}</ul>
+              </div>
+              {lesson.terms.length > 0 && (
+                <div className="lx-span2">
+                  <p className="lx-cap">Words you&apos;ll meet</p>
+                  <dl className="lx-terms">{lesson.terms.map(([t, d]) => <div key={t}><dt><TI text={t} noBlur /></dt><dd><TI text={d} noBlur /></dd></div>)}</dl>
+                </div>
+              )}
+            </div>
+          </details>
+
+          {hasLab && !wide && (
+            <div id="board" className="lx-labdock">
+              <button type="button" className="lx-labbar" onClick={() => setShowLab(!showLab)} aria-expanded={showLab}>
+                <span className="lx-labbar-ic">▶</span><span><b>Visual lab</b><em>{LABS[lesson.id][0].title}</em></span><span className="lx-grow" /><span className="lx-labbar-go">{showLab ? "Hide" : "Open"}</span>
+              </button>
+              {showLab && <Board lesson={lesson} active={active} />}
             </div>
           )}
-        </div>
-      </details>
 
-      {hasLab && !wide && <div id="board" className="scroll-mt-24"><Board lesson={lesson} active={active} /></div>}
+          {lesson.sections.slice(0, shown).map((sec, i) => (
+            <section key={i} id={`s${i}`} className={cn("lx-sec", sec.h === "How this becomes your exam answer" && "is-exam", sec.h === "Can you do it alone?" && "is-solo")}>
+              <div className="lx-sec-h">
+                <span className={cn("lx-num", s.secDone[i] && "is-done")}>{s.secDone[i] ? "✓" : i + 1}</span>
+                <div><p className="lx-sec-k">{secLabel(sec)}</p><h2 className="lx-h2"><TI text={sec.h} noBlur /></h2></div>
+              </div>
+              {hasLab && CUES[lesson.id]?.[sec.h] && <BoardPill say={CUES[lesson.id][sec.h][2]} wide={wide} onLook={() => setShowLab(true)} />}
+              <div className="lx-body"><AnswerView text={sec.body} /></div>
+              {checks[i].length > 0
+                ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, lp?.sec?.[`${secKey(lesson, i)}-${j}`]]))} onMark={(j, m) => markSectionCheck(lesson.id, `${secKey(lesson, i)}-${j}`, m)} />
+                : !s.secDone[i] && <button type="button" className="lx-btn" onClick={() => markSectionCheck(lesson.id, `${secKey(lesson, i)}-ok`, "got")}>Got it, keep reading</button>}
+            </section>
+          ))}
+          {s.firstOpen >= 0 && <div className="lx-locked"><Lock className="h-4 w-4" /><span>Answer the test above to open part {shown + 1} of {lesson.sections.length}.</span></div>}
 
-      {lesson.sections.slice(0, shown).map((sec, i) => (
-        <section key={i} id={`s${i}`} className={cn("scroll-mt-28 space-y-3", sec.h === "How this becomes your exam answer" && "edc-sec-exam", sec.h === "Can you do it alone?" && "edc-sec-solo")}>
-          <p className="flex flex-wrap items-center gap-2">{sec.h === "How this becomes your exam answer" ? <span className="edc-stage">📝 Exam answer</span> : sec.h === "Can you do it alone?" ? <span className="edc-stage">🎯 On your own</span> : <span className="edc-stage">{STAGE_LABEL[sec.stage ?? "technical"]}</span>}<span className="rd-h2"><TI text={sec.h} noBlur /></span></p>
-          {hasLab && CUES[lesson.id]?.[sec.h] && <BoardPill say={CUES[lesson.id][sec.h][2]} wide={wide} />}
-          <AnswerView text={sec.body} />
-          {checks[i].length > 0
-            ? <SectionCheck items={checks[i]} marks={Object.fromEntries(checks[i].map((_, j) => [j, lp?.sec?.[`${i}-${j}`]]))} onMark={(j, m) => markSectionCheck(lesson.id, `${i}-${j}`, m)} />
-            : !s.secDone[i] && <button type="button" className="rd-pill" onClick={() => markSectionCheck(lesson.id, `${i}-ok`, "got")}>Got it, keep reading</button>}
-        </section>
-      ))}
-      {s.firstOpen >= 0 && <p className="les-lockbox">Answer the test above to open the next part.</p>}
+          {s.firstOpen < 0 && lesson.quick.length > 0 && (
+            <section id="check" className="lx-panel">
+              <div className="lx-panel-h"><div><p className="lx-sec-k">Whole lesson</p><h2 className="lx-h2">Knowledge check</h2></div><span className="lx-pill">{Object.keys(lp?.quick ?? {}).length}/{lesson.quick.length} answered</span></div>
+              <p className="lx-muted">Answer without scrolling up.</p>
+              {lesson.quick.map((qq, i) => { const ch = lp?.quick?.[i]; return (
+                <div key={i} className="lx-q">
+                  <p className="lx-q-p"><span>{i + 1}</span><TI text={qq.q} noBlur /></p>
+                  <div className="lx-opts">{qq.options.map((o, j) => (
+                    <button key={j} type="button" disabled={ch !== undefined} onClick={() => answerQuick(lesson.id, i, j)}
+                      className={cn("edc-opt", ch !== undefined && j === qq.answer && "is-right", ch === j && j !== qq.answer && "is-wrong")}><TI text={o} noBlur /></button>))}</div>
+                  {ch !== undefined && <p className={cn("lx-fb", ch === qq.answer ? "is-ok" : "is-no")}><b>{ch === qq.answer ? "Right." : "Not quite."}</b> {ch !== qq.answer && qq.whys?.[ch] && <><TI text={qq.whys[ch]} noBlur />{" "}<b>The reasoning:</b>{" "}</>}<TI text={qq.why} noBlur /></p>}
+                </div>); })}
+            </section>
+          )}
 
-      {s.firstOpen < 0 && lesson.quick.length > 0 && (
-        <section id="check" className="rd-card scroll-mt-28 space-y-4 p-5">
-          <p className="rd-h2">Knowledge check</p>
-          <p className="rd-muted text-[0.95em]">Answer without scrolling up.</p>
-          {lesson.quick.map((qq, i) => { const ch = lp?.quick?.[i]; return (
-            <div key={i} className="space-y-2">
-              <p className="font-semibold">{i + 1}. <TI text={qq.q} noBlur /></p>
-              <div className="grid gap-1.5 sm:grid-cols-2">{qq.options.map((o, j) => (
-                <button key={j} type="button" disabled={ch !== undefined} onClick={() => answerQuick(lesson.id, i, j)}
-                  className={cn("edc-opt", ch !== undefined && j === qq.answer && "is-right", ch === j && j !== qq.answer && "is-wrong")}><TI text={o} noBlur /></button>))}</div>
-              {ch !== undefined && <p className={cn("text-[0.93em]", ch === qq.answer ? "text-[var(--r-good)]" : "text-[var(--r-bad)]")}>{ch === qq.answer ? "Right. " : "Not quite. "}<span className="rd-ink">{ch !== qq.answer && qq.whys?.[ch] && <><TI text={qq.whys[ch]} noBlur />{" "}<b>The reasoning:</b>{" "}</>}<TI text={qq.why} noBlur /></span></p>}
-            </div>); })}
-        </section>
-      )}
+          {s.qs.length > 0 && (
+            <section id="exam" className="lx-panel lx-exam">
+              <div className="lx-panel-h"><div><p className="lx-sec-k">Exam answer practice</p><h2 className="lx-h2">In your exam</h2></div></div>
+              <p className="lx-muted">{s.understood ? "For each question: learn the answer section by section, plan its skeleton, write it on paper by yourself, then check every section." : "Finish the lesson and the knowledge check first. These are the questions it prepares you for:"}</p>
+              <ul className="lx-qrows">{s.st.map((x) => (
+                <li key={x.q.id}>
+                  <span className="les-key">{qName(x.q)}</span>
+                  <span className="lx-tx"><TI text={x.q.q} noBlur /></span>
+                  <span className={cn("lx-pill", x.mastered ? "is-ok" : x.tries ? (x.last ?? 0) >= 9 ? "is-acc" : "is-warn" : "")}>{x.mastered ? "Mastered" : x.tries ? `Last ${x.last}/10` : "Not written yet"}</span>
+                </li>))}</ul>
+              {s.understood && <ExamWrite qs={s.qs} />}
+            </section>
+          )}
 
-      {s.qs.length > 0 && (
-        <section id="exam" className="scroll-mt-28 space-y-4">
-          <div>
-            <p className="rd-h2">In your exam</p>
-            <p className="rd-muted mt-1 text-[0.95em]">{s.understood ? "Each question: learn the answer section by section, plan its skeleton, write it on paper by yourself, then check every section." : "Finish the lesson and the knowledge check first. These are the questions it prepares you for:"}</p>
-          </div>
-          <ul className="grid gap-2">{s.st.map((x) => (
-            <li key={x.q.id} className="edc-qrow">
-              <span className="les-key">{qName(x.q)}</span>
-              <span className="min-w-0 flex-1"><TI text={x.q.q} noBlur /></span>
-              <span className={cn("rd-chip", x.mastered ? "m-mastered" : x.tries ? (x.last ?? 0) >= 9 ? "m-good" : "m-shaky" : "m-new")}>{x.mastered ? "Mastered" : x.tries ? `Last ${x.last}/10` : "Not written yet"}</span>
-            </li>))}</ul>
-          {s.understood && <ExamWrite qs={s.qs} />}
-        </section>
-      )}
+          <section id="where" className="lx-panel lx-where">
+            <div className="lx-panel-h"><div><p className="lx-sec-k">Where you are</p><h2 className="lx-h2">{stageName(s.stage)}</h2></div><span className="lx-pill is-acc">Stage {at + 1} of {steps.length}</span></div>
+            <div className="lx-meters lx-meters-3">
+              <Meter label="Understanding" v={s.understanding} note="Tests in the lesson + knowledge check" />
+              <Meter label="Recall" v={s.recall} note={s.qs.length ? "Your last self-check of each answer" : "Knowledge check without looking"} />
+              {s.qs.length > 0 && <Meter label="Exam-answer readiness" v={s.readiness} note="9+/10 on two different days = ready" />}
+            </div>
+            <p className="lx-muted">{s.stage === 6 ? "Done. It comes back in your revision list only if a later check slips." : s.stage === 5 ? "Write each answer again tomorrow. Two 9+/10 days make it mastered." : s.stage === 4 ? "Now write the exam answers above by yourself and check them." : "Keep going through the lesson."}</p>
+          </section>
 
-      <section id="where" className="rd-card scroll-mt-28 space-y-4 p-5">
-        <p className="rd-h2">Where you are</p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Meter label="Understanding" v={s.understanding} note="Tests in the lesson + knowledge check" />
-          <Meter label="Recall" v={s.recall} note={s.qs.length ? "Your last self-check of each answer" : "Knowledge check without looking"} />
-          {s.qs.length > 0 && <Meter label="Exam-answer readiness" v={s.readiness} note="9+/10 on two different days = ready" />}
-        </div>
-        <p className="text-[0.95em]">Stage: <b>{EDC_STAGES[s.stage]}</b>. {s.stage === 6 ? "Done. It will come back in your revision list only if a later check slips." : s.stage === 5 ? "Write each answer again tomorrow. Two 9+/10 days make it mastered." : s.stage === 4 ? "Now write the exam answers above by yourself and check them." : "Keep going through the lesson."}</p>
-        <div className="flex flex-wrap justify-between gap-3">
-          {prev ? <Link href={`/lessons/${prev.id}`} className="rd-pill"><ArrowLeft className="h-4 w-4" /> {prev.title}</Link> : <span />}
-          {next && <Link href={`/lessons/${next.id}`} className={s.understood ? "rd-primary" : "rd-pill"}>Next: {next.title} <ArrowRight className="h-4 w-4" /></Link>}
-        </div>
-      </section>
-      </article>
-      {hasLab && wide && <aside className="min-w-0"><div className="edc-board-sticky"><Board lesson={lesson} active={active} /></div></aside>}
+          <nav className="lx-pager">
+            {prev ? <Link href={`/lessons/${prev.id}`} className="lx-pagecard"><small>Previous</small><span><ArrowLeft className="h-4 w-4" /> {prev.title}</span></Link> : <span />}
+            {next && <Link href={`/lessons/${next.id}`} className={cn("lx-pagecard is-next", s.understood && "is-ready")}><small>Next lesson</small><span>{next.title} <ArrowRight className="h-4 w-4" /></span></Link>}
+          </nav>
+        </main>
+
+        {hasLab && wide && <aside className="lx-lab"><div className="edc-board-sticky"><Board lesson={lesson} active={active} /></div></aside>}
+      </div>
     </div>
   );
 }
@@ -303,56 +363,65 @@ export function EdcCourseMap() {
   };
   const exam = new Date("2026-12-28T10:00:00");
   const days = Math.max(0, Math.ceil((exam.getTime() - Date.now()) / 86400000));
+  const pctM = allQ.length ? mastered / allQ.length : 0;
+  const R = 46, C = 2 * Math.PI * R;
   return (
-    <div className="space-y-7">
-      <div className="edc-strip">
-        <span className="kpi"><b>{understood}</b>/{rows.length} lessons</span>
-        <span className="bar" aria-hidden><span style={{ width: `${(understood / Math.max(1, rows.length)) * 100}%` }} /></span>
-        <span className="kpi"><b>{mastered}</b>/{allQ.length} answers mastered</span>
-        <span className="kpi"><b>{due.length}</b> to revise</span>
-        <span className="kpi">🗓️ <b>{days}</b> {days === 1 ? "day" : "days"} to exam</span>
+    <div className="lx-hub">
+      <div className="lx-dash">
+        {next ? (
+          <Link href={`/lessons/${next.l.id}`} className="lx-up">
+            <p className="lx-kicker"><span className="lx-tag">Up next</span><span>Lesson {lessonNo(next.l)} of {rows.length}</span><span>About {next.l.budget ?? next.l.minutes} min</span></p>
+            <p className="lx-up-t">{next.l.title}</p>
+            <p className="lx-up-p"><TI text={next.l.promise} noBlur /></p>
+            {next.s.qs.length > 0 && <p className="lx-keys">{next.s.qs.map((q) => <span key={q.id} className="les-key">{qName(q)}</span>)}</p>}
+            <span className="lx-btn is-pri">{next.s.stage ? "Continue lesson" : "Start lesson"} <ArrowRight className="h-4 w-4" /></span>
+          </Link>
+        ) : <div className="lx-up"><p className="lx-up-t">Every lesson is done.</p></div>}
+        <div className="lx-ready">
+          <div className="lx-ring-big">
+            <svg viewBox="0 0 110 110" aria-hidden><circle cx="55" cy="55" r={R} className="bg" /><circle cx="55" cy="55" r={R} className="fg" style={{ strokeDasharray: C, strokeDashoffset: C * (1 - pctM) }} /></svg>
+            <div><b>{Math.round(pctM * 100)}%</b><span>exam ready</span></div>
+          </div>
+          <dl className="lx-stats">
+            <div><dt>Lessons understood</dt><dd>{understood}<small>/{rows.length}</small></dd></div>
+            <div><dt>Answers mastered</dt><dd>{mastered}<small>/{allQ.length}</small></dd></div>
+            <div><dt>To revise</dt><dd>{due.length}</dd></div>
+            <div><dt>Days to exam</dt><dd>{days}</dd></div>
+          </dl>
+        </div>
       </div>
 
       <TodayPlan isDone={isDone} pace={pace} />
 
-      {next && (
-        <Link href={`/lessons/${next.l.id}`} className="edc-next rd-hover flex flex-wrap items-center gap-x-6 gap-y-3 p-5 sm:p-6">
-          <div className="min-w-0 flex-1">
-            <p className="rd-accent text-[13.5px] font-semibold">✨ Up next · Lesson {lessonNo(next.l)}</p>
-            <p className="rd-title mt-1 text-[1.45em]">{next.l.title}</p>
-            <p className="rd-muted mt-1 text-[14px]">About {next.l.budget ?? next.l.minutes} min{next.s.qs.length ? ` · prepares ${next.s.qs.map(qName).join(", ")}` : ""}</p>
-          </div>
-          <span className="rd-primary">{next.s.stage ? "Continue" : "Start"} <ArrowRight className="h-4 w-4" /></span>
-        </Link>
-      )}
-
       {due.length > 0 && (
-        <section className="rd-card space-y-2 p-5">
-          <p className="rd-h2">📝 Revise these answers</p>
-          <p className="rd-muted text-[0.93em]">Written before but not yet 9+/10 on two different days. Open the lesson and write it again.</p>
-          <ul className="grid gap-1">{due.map((x) => (
-            <li key={x.q.id}><Link href={`/lessons/${x.lesson.id}#exam`} className="edc-row"><span className="edc-dot s2" /><span className="les-key">{qName(x.q)}</span><span className="min-w-0 flex-1 truncate text-[0.95em]"><TI text={x.q.q} noBlur /></span><span className="rd-muted text-[13px] tabular-nums">{x.last}/10</span></Link></li>))}</ul>
+        <section className="lx-panel">
+          <div className="lx-panel-h"><div><p className="lx-sec-k">Revision</p><h2 className="lx-h2">Revise these answers</h2></div><span className="lx-pill is-warn">{due.length} due</span></div>
+          <p className="lx-muted">Written before but not yet 9+/10 on two different days. Open the lesson and write it again.</p>
+          <ul className="lx-rows">{due.map((x) => (
+            <li key={x.q.id}><Link href={`/lessons/${x.lesson.id}#exam`} className="edc-row"><span className="les-key">{qName(x.q)}</span><span className="min-w-0 flex-1 truncate"><TI text={x.q.q} noBlur /></span><span className="lx-muted tabular-nums">{x.last}/10</span></Link></li>))}</ul>
         </section>
       )}
 
-      {groups.map(([name, rs]) => rs.length > 0 && (
-        <section key={name} className="space-y-2">
-          <p className="rd-h2">{name}</p>
-          <ol className="edc-unit">
-            {rs.map(({ l, s }) => { const b = blocked(l); return (
-              <li key={l.id}>
-                <Link href={`/lessons/${l.id}`} className="edc-row">
-                  <span className={cn("rd-num", s.stage === 6 && "is-done")}>{s.stage === 6 ? "✓" : lessonNo(l)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium leading-snug">{l.title}</p>
-                    <p className="rd-muted text-[12.5px]">~{l.budget ?? l.minutes} min{s.qs.length > 0 && <> · {s.qs.map(qName).join(", ")}</>}{b.length > 0 && <> · <Lock className="inline h-3 w-3" /> after Lesson {b.map((id) => lessonNo(EDC_LESSONS.find((x) => x.id === id)!)).join(", ")}</>}</p>
-                  </div>
-                  <span className="hidden items-center gap-1.5 sm:flex"><span className={cn("edc-dot", s.stage && `s${s.stage}`)} /><span className="rd-muted text-[12.5px]">{EDC_STAGES[s.stage]}</span></span>
-                </Link>
-              </li>); })}
-          </ol>
-        </section>
-      ))}
+      <div className="lx-units">
+        {groups.map(([name, rs]) => { if (!rs.length) return null; const d = rs.filter((r) => r.s.stage === 6 || r.s.understood).length; return (
+          <section key={name} className="lx-unit">
+            <div className="lx-unit-h">
+              <div><p className="lx-sec-k">{name.split(" · ")[0]}</p><h2 className="lx-h2">{name.split(" · ")[1] || "The basics every answer uses"}</h2></div>
+              <div className="lx-unit-p"><span>{d}/{rs.length}</span><i><b style={{ width: `${(d / rs.length) * 100}%` }} /></i></div>
+            </div>
+            <ol className="lx-lessons">
+              {rs.map(({ l, s }) => { const b = blocked(l); return (
+                <li key={l.id}>
+                  <Link href={`/lessons/${l.id}`} className={cn("lx-lrow", next?.l.id === l.id && "is-next")}>
+                    <span className={cn("lx-ring", s.stage === 6 ? "is-done" : s.stage > 0 && "is-part")} style={{ ["--p" as string]: `${Math.round((s.stage / 6) * 100)}%` }} />
+                    <span className="lx-lno">{lessonNo(l)}</span>
+                    <span className="lx-tx"><b>{l.title}</b><small>~{l.budget ?? l.minutes} min{s.qs.length > 0 && <> · {s.qs.map(qName).join(", ")}</>}{b.length > 0 && <> · after Lesson {b.map((id) => lessonNo(EDC_LESSONS.find((x) => x.id === id)!)).join(", ")}</>}</small></span>
+                    <span className={cn("lx-pill", s.stage === 6 ? "is-ok" : s.stage >= 4 ? "is-acc" : "")}>{EDC_STAGES[s.stage]}</span>
+                  </Link>
+                </li>); })}
+            </ol>
+          </section>); })}
+      </div>
     </div>
   );
 }
@@ -363,6 +432,7 @@ const PLAN = rawPlan as { exam: string; days: { date: string; label: string; stu
 const toMin = (t: string) => { const m = /(\d+):(\d+)\s*(am|pm)/.exec(t); if (!m) return 0; let h = Number(m[1]) % 12; if (m[3] === "pm") h += 12; return h * 60 + Number(m[2]); };
 const clock = (m: number) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
 
+const realId = (id: string) => LESSONS.find((l) => l.id === id)?.mergedInto ?? id;
 function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: number | null }) {
   const [now, setNow] = React.useState<Date | null>(null);
   React.useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
@@ -375,7 +445,7 @@ function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: nu
     if (!r.id) continue;
     const s = toMin(r.start), e = toMin(r.end), last = items[items.length - 1];
     if (last && last.id === r.id) { last.end = e; last.mins += e - s; }
-    else items.push({ id: r.id, title: r.title.replace(" (continue)", ""), start: s, end: e, mins: e - s, kind: r.kind });
+    else items.push({ id: realId(r.id), title: r.title.replace(" (continue)", ""), start: s, end: e, mins: e - s, kind: r.kind });
   }
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const firstOpen = items.findIndex((x) => !isDone(x.id));
@@ -384,11 +454,11 @@ function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: nu
   const leftMins = items.filter((x) => !isDone(x.id)).reduce((a, x) => a + x.mins * p, 0);
   const finish = Math.max(nowMin, firstOpen >= 0 ? Math.min(nowMin, items[firstOpen].start) : nowMin) + leftMins * 1.2 + 60; // + breaks and meals, roughly
   const behind = firstOpen >= 0 ? Math.max(0, nowMin - items[firstOpen].start) : 0;
-  const status = firstOpen < 0 ? "All done for today 🎉" : behind > 15 ? `Behind by ${behind >= 60 ? `${Math.floor(behind / 60)} h ${behind % 60} min` : `${behind} min`}` : "On track ✨";
+  const status = firstOpen < 0 ? "All done for today" : behind > 15 ? `Behind by ${behind >= 60 ? `${Math.floor(behind / 60)} h ${behind % 60} min` : `${behind} min`}` : "On track";
   return (
-    <section className="rd-card space-y-3 p-5">
+    <section className="lx-panel lx-today">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="rd-h2">🗓️ Today · {day.label}</p>
+        <p className="lx-h2">Today · {day.label}</p>
         <p className={cn("text-[13.5px] font-semibold", firstOpen >= 0 && behind > 15 ? "text-[var(--r-warn)]" : "text-[var(--r-good)]")}>{status}</p>
       </div>
       <p className="rd-muted text-[13px]">{doneCount}/{items.length} done{firstOpen >= 0 && <> · at your pace{pace ? ` (${pace.toFixed(2)}×)` : ""} you finish around <b className="rd-ink">{clock(finish)}</b>{finish > 22 * 60 + 15 ? ", past tonight's catch-up, so move the last item to tomorrow's first slot" : finish > 20 * 60 + 30 ? ", using tonight's 9:30 catch-up" : ""}</>}</p>
@@ -470,29 +540,39 @@ const LABS: Record<string, LabDef[]> = {
 };
 
 
+/* folded foundation lessons bring their labs and board cues into the lesson that now holds them */
+for (const l of LESSONS) {
+  if (!l.merged) continue;
+  for (const f of l.merged) {
+    const off = (LABS[l.id] ??= []).length;
+    LABS[l.id].push(...(LABS[f] ?? []));
+    for (const [h, c] of Object.entries(CUES[f] ?? {})) (CUES[l.id] ??= {})[h] = [c[0] + off, c[1], c[2]] as typeof c;
+  }
+}
+
 /* ---------- classroom board: the lab beside the lesson, following the section you're reading ---------- */
 function useWideScreen() {
   const [w, setW] = React.useState(false);
   React.useEffect(() => {
     let mm: MediaQueryList | null = null;
-    try { mm = window.matchMedia("(min-width: 1280px)"); } catch { return; }
+    try { mm = window.matchMedia("(min-width: 1100px)"); } catch { return; }
     const f = () => setW(!!mm?.matches); f();
     mm.addEventListener?.("change", f);
     return () => mm?.removeEventListener?.("change", f);
   }, []);
   return w;
 }
-function BoardPill({ say, wide }: { say: string; wide: boolean }) {
+function BoardPill({ say, wide, onLook }: { say: string; wide: boolean; onLook?: () => void }) {
   return (
     <p className="edc-board-pill">
-      <span>📺</span><span className="min-w-0 flex-1">{wide ? "On the board → " : "On the board: "}{say}</span>
-      {!wide && <a href="#board" className="edc-board-go">Look</a>}
+      <span className="edc-board-pill-k">Lab</span><span className="min-w-0 flex-1">{say}</span>
+      {!wide && <a href="#board" className="edc-board-go" onClick={onLook}>Look</a>}
     </p>
   );
 }
 function Board({ lesson, active }: { lesson: Lesson; active: string }) {
   const labs = LABS[lesson.id]; const cues = CUES[lesson.id] ?? {};
-  const i = active?.startsWith("s") ? Number(active.slice(1)) : -1;
+  const i = active?.startsWith("s") ? Number(active.slice(1)) : active === "top" ? 0 : -1;
   const heading = i >= 0 ? lesson.sections[i]?.h : undefined;
   const [cur, setCur] = React.useState<string | null>(null);
   React.useEffect(() => { if (heading && cues[heading]) setCur(heading); }, [heading]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -512,7 +592,7 @@ function Board({ lesson, active }: { lesson: Lesson; active: string }) {
   return (
     <section className={cn("edc-board", full && "is-full")} aria-label="Classroom board">
       <div className="edc-board-head">
-        <span className="edc-board-tag">📺 Board</span>
+        <span className="edc-board-tag">Visual lab</span>
         <b className="min-w-0 flex-1 truncate">{lab.title}</b>
         {labs.length > 1 && <span className="flex gap-1">{labs.map((l, k) => <button key={k} type="button" className={cn("edc-board-tab", k === tab && "is-on")} onClick={() => setTab(k)}>{k + 1}</button>)}</span>}
         <button type="button" className="edc-board-tab edc-board-full" aria-pressed={full} onClick={() => setFull(!full)}>{full ? "Close" : "Expand"}</button>

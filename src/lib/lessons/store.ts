@@ -30,6 +30,9 @@ export interface Practice {
 export interface QuickCheck { q: string; options: string[]; answer: number; why: string; whys?: string[] }
 export interface Lesson {
   id: string;
+  /** foundation lesson folded into another lesson */
+  mergedInto?: string;
+  merged?: string[];
   subject: string;
   unit: number;
   kind: "foundation" | "lesson";

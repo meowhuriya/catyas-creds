@@ -44,7 +44,7 @@ function UnitTest({ subject, unit, onClose }: { subject: string; unit: number; o
 
 export default function LessonsPage() {
   return (
-    <ReaderRoot className="-mx-2 sm:mx-0">
+    <ReaderRoot className="-mx-2 sm:mx-0 lx-root">
       <Index />
     </ReaderRoot>
   );

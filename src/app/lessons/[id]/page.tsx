@@ -18,11 +18,12 @@ const RUNGS: Practice["rung"][] = ["warm", "build", "saq", "exam"];
 
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
-  const lesson = lessonById(id);
+  const found = lessonById(id);
+  const lesson = found?.mergedInto ? lessonById(found.mergedInto) : found;
   React.useEffect(() => { if (lesson && lesson.ready !== false) markOpened(lesson.id); }, [lesson]);
   if (!lesson) return <p className="p-6">Lesson not found. <Link href="/lessons" className="underline">All lessons</Link></p>;
   return (
-    <ReaderRoot className="-mx-2 sm:mx-0">
+    <ReaderRoot className={cn("-mx-2 sm:mx-0", isEdcCourse(lesson) && "lx-root")}>
       {isEdcCourse(lesson) ? <EdcLessonView lesson={lesson} /> : <LessonBody lesson={lesson} />}
     </ReaderRoot>
   );
