@@ -7,7 +7,6 @@
 import rawMc from "@/data/lessons-mc.json";
 import rawCh from "@/data/lessons-ch.json";
 import rawEdc from "@/data/lessons-edc.json";
-import rawPps from "@/data/lessons-pps.json";
 import { StudyItem, readKey, useStored, writeKey } from "@/lib/notes/study";
 import { FINALS, finalsItemId, finalsNoteId } from "@/lib/focus/finals-plan";
 import { tickTasksWhere } from "@/lib/focus/store";
@@ -81,7 +80,8 @@ export type LessonStore = Record<string, LessonProgress>;
 
 export const LESSONS_KEY = "vc_lessons_v1";
 type LessonFile = { subject: string; name: string; exam: string; units: Record<string, string>; lessons: Lesson[] };
-const FILES = [rawMc, rawCh, rawEdc, rawPps] as unknown as LessonFile[];
+/* PPS now lives in its own course at /pps; the old PPS lessons are no longer listed here. */
+const FILES = [rawMc, rawCh, rawEdc] as unknown as LessonFile[];
 export const LESSON_SUBJECTS = FILES.map((f) => ({ code: f.subject, name: f.name, exam: f.exam }));
 export const LESSONS: Lesson[] = FILES.flatMap((f) => f.lessons.map((l) => ({ ...l, subject: l.subject ?? f.subject })));
 /** Unit names per subject: UNIT_NAMES[subject][unit] */
