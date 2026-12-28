@@ -47,6 +47,7 @@ export function MobileTabBar() {
     { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
     { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
     { label: "Lessons", href: "/lessons", icon: LessonsIcon },
+    { label: "PPS course", href: "/pps", icon: LessonsIcon },
     { label: "Flashcards", href: "/cards", icon: Layers },
       { label: "Brain map", href: "/brain", icon: BrainMapIcon },
     { label: "Step checker", href: "/coach", icon: CheckerIcon },

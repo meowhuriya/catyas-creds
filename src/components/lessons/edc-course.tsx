@@ -482,6 +482,7 @@ function TodayPlan({ isDone, pace }: { isDone: (id: string) => boolean; pace: nu
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const lazyLab = (load: () => Promise<React.ComponentType<any>>) => dynamic(() => load(), { ssr: false, loading: () => <p className="rd-muted p-4 text-sm">Loading the lab…</p> });
 const PnLab = lazyLab(() => import("@/components/lab/pn-junction-lab").then((m) => m.PnJunctionLab));
+const HwrBench = lazyLab(() => import("@/components/lab/hwr-bench-lab").then((m) => m.HwrBenchLab));
 const MicroLab = lazyLab(() => import("@/components/lab/micro-pn-lab").then((m) => m.MicroPnLab));
 const RectLab = lazyLab(() => import("@/components/lab/rectifier-lab").then((m) => m.RectifierLab));
 const WaveLab = lazyLab(() => import("@/components/lab/waveshaper-lab").then((m) => m.WaveShaperLab));
@@ -539,6 +540,16 @@ const LABS: Record<string, LabDef[]> = {
   "D5-6": [L("CMOS, FinFET and CNTFET", "Flip a CMOS inverter, then compare all three in their tabs.", NanoLab, { initial: "cmos" })],
 };
 
+
+/* Lesson 4: the half-wave rectifier on a real bench comes first; the board follows the reading */
+LABS["D1-4"].unshift(L("Half-wave rectifier on the lab bench", "A real breadboard, the schematic, a scope and the waveforms, all on one clock.", HwrBench));
+CUES["D1-4"] = {
+  "Why we need a rectifier": [0, {}, "AC in on the left, one-way DC out across R_L. Watch the scope: yellow in, cyan out."],
+  "How the half-wave rectifier works": [0, { step: "pos" }, "Positive half: S1 is +, the diode is ON and current flows A → K, down through R_L."],
+  "Circuit and waveforms": [0, { step: "neg" }, "Negative half: S1 is −, the diode is OFF, no current, v_o = 0. Press Play to watch both halves."],
+  "Deriving V_{dc}": [0, { area: true }, "The shaded flat block has the same area as one hump: its height is V_dc = V_m/π."],
+  "Deriving I_{rms} and γ": [0, {}, "Scroll to 'The numbers, checked': V_rms = V_m/2, γ = 1.21, η = 40.6%."],
+} as (typeof CUES)[string];
 
 /* folded foundation lessons bring their labs and board cues into the lesson that now holds them */
 for (const l of LESSONS) {
