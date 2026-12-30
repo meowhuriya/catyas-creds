@@ -17,6 +17,8 @@ function daysLeft() {
 
 export default function PpsHub() {
   const s = usePps();
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
   const done = LESSONS.filter((l) => lessonState(s, l.id).doneAt).length;
   const st = ALL_QIDS.map((q) => mastery(s, q));
   const mastered = st.filter((x) => x === "mastered").length;
@@ -27,6 +29,7 @@ export default function PpsHub() {
   const day = PLAN.find((d) => d.date === td) ?? PLAN.find((d) => d.date > td);
   const nextLesson = LESSONS.find((l) => !lessonState(s, l.id).doneAt);
 
+  if (!mounted) return <div className="pp-root"><div className="pp-page" /></div>;
   return (
     <div className="pp-root">
       <div className="pp-page">

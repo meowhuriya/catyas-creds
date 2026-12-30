@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import type { Check } from "@/lib/pps/course";
+import { lessonById } from "@/lib/pps/course";
+import { today } from "@/lib/pps/store";
 import { Inline } from "@/components/pps/rich";
 import { Code } from "@/components/pps/code";
 import { lessonState, recordCheck, usePps } from "@/lib/pps/store";
@@ -93,5 +95,32 @@ export function SectionChecks({ lessonId, si, checks }: { lessonId: string; si: 
         );
       })}
     </div>
+  );
+}
+
+/** Two quick questions from the previous lesson, different each day: a short recall warm-up. */
+export function Warmup({ prevId }: { prevId?: string }) {
+  const prev = prevId ? lessonById(prevId) : undefined;
+  const [open, setOpen] = React.useState(true);
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  if (!prev || !mounted) return null;
+  const all = prev.sections.flatMap((s) => s.checks).filter((c) => c.kind === "mcq") as Extract<Check, { kind: "mcq" }>[];
+  if (!all.length) return null;
+  const seed = today().split("-").reduce((a, b) => a * 31 + Number(b), 7) + prev.n;
+  const pick = [all[seed % all.length], all[(seed * 7 + 3) % all.length]].filter((c, i, a) => a.indexOf(c) === i);
+  return (
+    <section className="pp-card pp-warm">
+      <div className="pp-row pp-row-tight">
+        <p className="pp-card-k">Warm-up from Lesson {prev.n}</p>
+        <button className="pp-link-btn pp-small" onClick={() => setOpen((x) => !x)}>{open ? "Skip" : "Show"}</button>
+      </div>
+      {open ? (
+        <>
+          <p className="pp-muted pp-small">Answer from memory before you start. Pulling something back out of your head is what makes it stay.</p>
+          {pick.map((c, i) => <div key={i} className="pp-check"><Mcq c={c} done={false} onResult={() => {}} /></div>)}
+        </>
+      ) : null}
+    </section>
   );
 }

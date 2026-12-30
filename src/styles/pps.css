@@ -177,3 +177,9 @@
 .pp-fixl{margin:0 0 8px;padding-left:20px}.pp-fixl li{margin:4px 0}.pp-fix-rep{font-weight:600}
 .pp-toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}.pp-toc a{font-size:13px;border:1px solid var(--pp-line);border-radius:20px;padding:4px 10px;text-decoration:none;color:var(--pp-ink2);background:var(--pp-card)}.pp-toc a:hover{border-color:var(--pp-acc);color:var(--pp-acc)}
 .pp-cheat{scroll-margin-top:12px}
+
+/* home page card */
+.pp-embed{background:transparent;min-height:0;margin:0 0 16px}
+.pp-home{margin:0}
+.pp-home-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.pp-warm{border-style:dashed}

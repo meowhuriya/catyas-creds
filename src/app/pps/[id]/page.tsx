@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { LESSONS, QUESTIONS, ROMAN, UNIT_NAME, lessonById, qLabel } from "@/lib/pps/course";
 import { lessonState, mastery, setLesson, usePps } from "@/lib/pps/store";
 import { Inline, Md } from "@/components/pps/rich";
-import { SectionChecks } from "@/components/pps/checks";
+import { SectionChecks, Warmup } from "@/components/pps/checks";
 import { WriteIt } from "@/components/pps/write";
 import { LessonTimer } from "@/components/pps/timer";
 
@@ -68,6 +68,8 @@ export default function PpsLessonPage() {
             <p className="pp-muted">About {lesson.minutes} minutes · {lesson.sections.length} parts{lesson.qs.length ? ` · prepares ${lesson.qs.map(qLabel).join(", ")}` : ""}</p>
             <div className="pp-mobile-timer"><LessonTimer lessonId={lesson.id} minutes={lesson.minutes} /></div>
           </header>
+
+          <Warmup prevId={prev?.id} />
 
           <section className="pp-card pp-qcard">
             {lesson.qs.length ? (

@@ -38,25 +38,25 @@ export function MobileTabBar() {
     { label: "Today", href: "/", icon: LayoutDashboard },
     { label: "Courses", href: "/notes", icon: NotebookPen },
     { label: "Exams", href: "/prep", icon: Target },
-    { label: "Tracker", href: "/tracker", icon: TrackerIcon },
+    { label: "PPS", href: "/pps", icon: LessonsIcon },
     { label: "Focus", href: "/focus", icon: Timer },
   ];
 
   const moreItems = [
-    { label: "Missions", href: "/missions", icon: MissionsIcon },
     { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
-    { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
-    { label: "Lessons", href: "/lessons", icon: LessonsIcon },
-    { label: "PPS course", href: "/pps", icon: LessonsIcon },
-    { label: "Flashcards", href: "/cards", icon: Layers },
-      { label: "Brain map", href: "/brain", icon: BrainMapIcon },
-    { label: "Step checker", href: "/coach", icon: CheckerIcon },
     { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Class board", href: "/class", icon: Megaphone },
     { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },
     { label: "Certificates", href: "/certificates", icon: Award },
     { label: "Calendar", href: "/planner", icon: Calendar },
     { label: "Settings", href: "/settings", icon: Settings },
+    { label: "Missions", href: "/missions", icon: MissionsIcon },
+    { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
+    { label: "Lessons (earlier)", href: "/lessons", icon: LessonsIcon },
+    { label: "Question tracker", href: "/tracker", icon: TrackerIcon },
+    { label: "Flashcards", href: "/cards", icon: Layers },
+    { label: "Brain map", href: "/brain", icon: BrainMapIcon },
+    { label: "Step checker", href: "/coach", icon: CheckerIcon },
   ];
 
   return (
