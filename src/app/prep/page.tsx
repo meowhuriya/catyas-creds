@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, FileQuestion, Plus, Target, Upload } from "lucide-react";
+import { FileQuestion, Plus, Target, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExamCard, ExamForm } from "@/components/notes/exam-panel";
 import { SeasonPlanner } from "@/components/prep/season-planner";
-import { FinalsPlanCard } from "@/components/prep/finals-plan-card";
+import { PpsTodayCard } from "@/components/pps/today-card";
 import { daysLeft, useExams } from "@/lib/notes/study";
 import { useVault } from "@/lib/notes/use-vault";
 
@@ -16,7 +16,6 @@ export default function ExamPrepHub() {
   const [form, setForm] = React.useState(false);
   const sorted = [...exams].sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
   const upcoming = sorted.filter((e) => (daysLeft(e.date) ?? 1) >= 0);
-  const past = sorted.filter((e) => (daysLeft(e.date) ?? 1) < 0).reverse();
   const qbanks = notes.filter((n) => n.section === "qbank").length;
 
   return (
@@ -31,7 +30,7 @@ export default function ExamPrepHub() {
         </Button>
       </header>
 
-      <FinalsPlanCard />
+      <PpsTodayCard />
 
       {upcoming.length === 0 && (
         <section className="grid gap-3 sm:grid-cols-3">
@@ -58,19 +57,6 @@ export default function ExamPrepHub() {
             ))}
           </div>
         </section>
-      )}
-
-      {past.length > 0 && (
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-semibold text-app-ink-muted">
-            Past exams ({past.length}) <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {past.map((e) => (
-              <ExamCard key={e.id} exam={e} allNotes={notes} showSubject />
-            ))}
-          </div>
-        </details>
       )}
 
       {form && <ExamForm notes={notes} onClose={() => setForm(false)} />}
