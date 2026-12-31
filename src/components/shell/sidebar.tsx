@@ -27,6 +27,7 @@ import {
   Megaphone,
   Layers,
   BookOpenCheck as LessonsIcon,
+  CalendarRange as Sem2Icon,
   Swords as MissionsIcon,
   FlaskConical as TutorIcon,
   ListChecks as TrackerIcon,
@@ -51,6 +52,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: null,
     items: [
       { label: "Today", href: "/", icon: LayoutDashboard },
+      { label: "Semester 2", href: "/hq", icon: Sem2Icon },
       { label: "PPS course", href: "/pps", icon: LessonsIcon },
       { label: "Focus", href: "/focus", icon: Timer },
       { label: "Courses", href: "/notes", icon: NotebookPen },

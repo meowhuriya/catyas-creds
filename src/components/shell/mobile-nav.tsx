@@ -27,6 +27,7 @@ import {
   ListChecks as TrackerIcon,
   Network as BrainMapIcon,
   ListChecks as CheckerIcon,
+  CalendarRange as Sem2Icon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,7 @@ export function MobileTabBar() {
   ];
 
   const moreItems = [
+    { label: "Semester 2", href: "/hq", icon: Sem2Icon },
     { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
     { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Class board", href: "/class", icon: Megaphone },

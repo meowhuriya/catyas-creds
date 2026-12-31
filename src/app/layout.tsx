@@ -5,6 +5,7 @@ import "@/styles/missions.css";
 import "@/styles/lessons-x.css";
 import "@/styles/tutor.css";
 import "@/styles/pps.css";
+import "@/styles/hq.css";
 import { DataStoreProvider } from "@/lib/repository";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider } from "@/lib/theme/theme-context";

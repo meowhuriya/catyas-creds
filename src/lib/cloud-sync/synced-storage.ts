@@ -50,6 +50,7 @@ export const SYNCED_KEYS = [
   "vc_deen_v1",
   "vc_marks_v1",
   "vc_pps_v1",
+  "vc_hq_v1",
   "vc_cards_v1",
   "vc_lessons_v1",
   "vc_tutor_v1",
