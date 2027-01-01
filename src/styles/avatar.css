@@ -1,6 +1,8 @@
 /* Pixel avatars and the avatar maker. Uses the iOS look's tokens, with fallbacks for the classic themes. */
 .vc-pixav{display:inline-block;position:relative;overflow:hidden;flex:none;line-height:0;background:var(--ios-fill,#f0f0f3)}
+.vc-pixav.is-clear{background:transparent}
 .vc-pixav img{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;user-select:none}
+.vc-pixav.is-body img{width:150%;height:150%;max-width:none;margin-left:-25%;margin-top:-50%}
 .vc-pixav.is-face img{width:160%;height:160%;max-width:none;margin-left:-30%;margin-top:-19%}
 
 .av-page{--av-surface:var(--ios-surface,var(--color-surface,#fff));--av-fill:var(--ios-fill,#f0f0f3);--av-line:var(--ios-line,#e6e6eb);--av-ink:var(--ios-ink,#1d1d1f);--av-mute:var(--ios-mute,#86868b);--av-blue:var(--ios-blue,#0a72ef);--av-shadow:var(--ios-shadow,0 6px 20px -8px rgba(0,0,0,.12));color:var(--av-ink)}
@@ -81,3 +83,33 @@
   .av-tiles{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
   .av-head h1{font-size:30px}
 }
+
+/* the app guide: the owner's avatar with a speech bubble */
+.vc-guide{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:flex-end;gap:0;max-width:min(430px,calc(100vw - 32px));animation:vcGuideIn .35s cubic-bezier(.2,.9,.3,1.2) both;pointer-events:none}
+.vc-guide>*{pointer-events:auto}
+.vc-guide-av{width:84px;height:84px;flex:none;margin-right:10px;border-radius:999px;box-shadow:0 0 0 4px var(--ios-surface,#fff),0 10px 24px -8px rgba(0,0,0,.35)}
+.vc-guide-bubble{position:relative;flex:1;min-width:0;margin-bottom:22px;padding:14px 16px 12px;border-radius:20px 20px 20px 6px;background:var(--ios-surface,#fff);color:var(--ios-ink,#1d1d1f);box-shadow:0 18px 40px -14px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.04)}
+.vc-guide-bubble b{display:block;font-size:15px;font-weight:800;letter-spacing:-.01em;padding-right:24px}
+.vc-guide-bubble p{margin:6px 0 10px;font-size:14px;line-height:1.45;color:var(--ios-ink-2,#48484d);animation:vcGuideTip .25s ease both}
+.vc-guide-x{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:26px;height:26px;border-radius:999px;color:var(--ios-mute,#86868b)}
+.vc-guide-x:hover{background:var(--ios-fill,#f0f0f3)}
+.vc-guide-foot{display:flex;align-items:center;gap:8px}
+.vc-guide-dots{display:flex;gap:4px;margin-right:auto}
+.vc-guide-dots i{width:6px;height:6px;border-radius:99px;background:var(--ios-line-2,#d8d8de)}
+.vc-guide-dots i.is-on{width:16px;background:var(--ios-blue,#0a72ef)}
+.vc-guide-btn{height:32px;padding:0 14px;border-radius:999px;background:var(--ios-blue,#0a72ef);color:#fff;font-size:13.5px;font-weight:700}
+.vc-guide-btn.ghost{background:var(--ios-fill,#f0f0f3);color:var(--ios-ink,#1d1d1f)}
+.vc-guide-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;width:48px;height:48px;border-radius:999px;padding:0;background:var(--ios-surface,#fff);box-shadow:0 8px 22px -8px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.05);transition:transform .15s}
+.vc-guide-fab:hover{transform:scale(1.06)}
+.vc-guide-fab-av{width:48px;height:48px;border-radius:999px}
+.vc-guide-fab span{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:99px;background:var(--ios-blue,#0a72ef);color:#fff;font-size:11px;font-weight:800;box-shadow:0 0 0 2px var(--ios-surface,#fff)}
+@keyframes vcGuideIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes vcGuideTip{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
+@media (max-width:767px){
+  .vc-guide,.vc-guide-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .vc-guide-av{width:60px;height:60px;margin-right:8px}
+  .vc-guide-fab{width:42px;height:42px}.vc-guide-fab-av{width:42px;height:42px}
+}
+@media (prefers-reduced-motion:reduce){.vc-guide,.vc-guide-bubble p{animation:none}}
+.av-guide-btn{height:40px;border-radius:999px;background:var(--av-surface);box-shadow:var(--av-shadow);font-size:14px;font-weight:600;color:var(--av-ink)}
+.av-guide-btn:disabled{opacity:.6}

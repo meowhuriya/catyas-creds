@@ -21,6 +21,7 @@ import { BadgeWatcher, ExamRankWatcher } from "@/components/rewards/rank-up";
 import { LeaderboardJoin } from "@/components/rewards/leaderboard-join";
 import { Loader2, Info } from "lucide-react";
 import { TiltFx } from "@/components/fx/tilt-fx";
+import { Guide } from "@/components/guide/guide";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -247,6 +248,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       <TiltFx />
       <PwaSetup />
       <ProfileGate />
+      <Guide />
 
       {/* Mobile Bottom Tab Bar */}
       <MobileTabBar />

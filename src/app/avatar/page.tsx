@@ -5,11 +5,14 @@ import { Lock, Redo2, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { PixelAvatar } from "@/components/avatar/pixel-avatar";
 import {
   AvatarConfig, BG_COLOURS, BG_PATTERNS, Choice, DEFAULT_AVATAR, EARRINGS, EYE_COLOURS, FRINGES, HAIR_ACCS, HAIR_COLOURS, HAIR_STYLES,
-  HATS, HIJAB_COLOURS, HIJAB_PINS, LIP_COLOURS, LOCKS, SKINS, Swatch, TOPS, TOP_COLOURS, encodeAvatar, lockOf, shuffleAvatar,
+  HATS, HIJAB_COLOURS, HIJAB_PINS, LIP_COLOURS, LOCKS, SKINS, Swatch, TOPS, TOP_COLOURS, encodeAvatar, lockOf, shuffleAvatar, EYE_STYLES, MOUTHS, canTuck,
 } from "@/lib/avatar/config";
 import { useEarned, useMyAvatar } from "@/lib/avatar/store";
 import { TOP_BASE } from "@/lib/avatar/render";
 import { cn } from "@/lib/utils";
+import { useDataStore } from "@/lib/repository";
+import { useBoardConfig } from "@/lib/class-board/store";
+import { setGuideAvatar } from "@/lib/guide/store";
 
 type Tab = "face" | "eyes" | "hair" | "hijab" | "hats" | "extras" | "clothes" | "bg";
 const TABS: { id: Tab; label: string }[] = [
@@ -27,6 +30,14 @@ export default function AvatarPage() {
   const [note, setNote] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"idle" | "saving" | "saved">("idle");
   const loaded = React.useRef(false);
+  const { firebaseUser } = useDataStore();
+  const board = useBoardConfig();
+  const isOwner = !!firebaseUser && !!board && board.ownerUid === firebaseUser.uid;
+  const [guideState, setGuideState] = React.useState<"idle" | "busy" | "done" | "error">("idle");
+  const makeGuide = async () => {
+    setGuideState("busy");
+    try { await save(draft); await setGuideAvatar(encodeAvatar(draft)); setGuideState("done"); } catch { setGuideState("error"); }
+  };
 
   // the saved avatar arrives after the first render (device storage), so adopt it once
   React.useEffect(() => {
@@ -50,7 +61,7 @@ export default function AvatarPage() {
     else set(field, id as never);
   };
 
-  const tiles = (field: keyof AvatarConfig, list: Choice[], preview: (id: string) => AvatarConfig, crop: "face" | "full" = "face") => (
+  const tiles = (field: keyof AvatarConfig, list: Choice[], preview: (id: string) => AvatarConfig, crop: "face" | "full" | "body" = "face") => (
     <div className="av-tiles">
       {list.map((c) => {
         const locked = lockOf(field, c.id, earned);
@@ -87,11 +98,14 @@ export default function AvatarPage() {
       case "face":
         return <>
           {group("Skin tone", swatches(SKINS, draft.skin, (v) => set("skin", v), true))}
-          {group("Details", <>{toggle("Freckles", draft.freckles, (v) => set("freckles", v))}{toggle("Beauty mark", draft.mole, (v) => set("mole", v))}</>)}
+          {group("Details", <>{toggle("Freckles", draft.freckles, (v) => set("freckles", v))}{toggle("Beauty mark", draft.mole, (v) => set("mole", v))}{toggle("Rosy nose", draft.rosy, (v) => set("rosy", v))}</>)}
+          {group("Cute extras", <>{toggle("Heart stickers", draft.stickers, (v) => set("stickers", v), "Little hearts on your cheeks")}{toggle("Band-aid", draft.bandaid, (v) => set("bandaid", v))}</>)}
         </>;
       case "eyes":
         return <>
+          {group("Eye shape", tiles("eyeStyle", EYE_STYLES, (id) => ({ ...draft, eyeStyle: id })))}
           {group("Eye colour", swatches(EYE_COLOURS, draft.eyes, (v) => set("eyes", v), true))}
+          {group("Mouth", tiles("mouth", MOUTHS, (id) => ({ ...draft, mouth: id })))}
           {group("Lips", swatches(LIP_COLOURS, draft.lips, (v) => set("lips", v), true))}
           {group("Details", <>{toggle("Glasses", draft.glasses, (v) => set("glasses", v))}{toggle("Little tooth", draft.tooth, (v) => set("tooth", v), "A tiny smile")}</>)}
         </>;
@@ -100,7 +114,7 @@ export default function AvatarPage() {
           {group("Style", tiles("style", HAIR_STYLES, (id) => ({ ...draft, style: id, hat: "none" }), "full"))}
           {group("Fringe", tiles("bangs", FRINGES, (id) => ({ ...draft, bangs: id, hat: "none" })))}
           {group("Colour", swatches(HAIR_COLOURS, draft.hair, (v) => set("hair", v)))}
-          {(draft.style === "long" || draft.style === "wavy") && group("Where it falls", toggle("Behind the shoulders", draft.tucked, (v) => set("tucked", v), "Shows your neck and top"))}
+          {canTuck(draft.style) && group("Where it falls", toggle("Behind the shoulders", draft.tucked, (v) => set("tucked", v), "Shows your neck and top"))}
         </>;
       case "hijab":
         return <>
@@ -118,11 +132,12 @@ export default function AvatarPage() {
           {!hijabOn && group("In your hair", tiles("hairAcc", HAIR_ACCS, (id) => ({ ...draft, hairAcc: id }))) }
           {group("Earrings", tiles("ears", EARRINGS, (id) => ({ ...draft, ears: id })))}
           {group("Neck", <>{toggle("Choker", draft.choker, (v) => set("choker", v))}{toggle("Heart necklace", draft.necklace, (v) => set("necklace", v))}</>)}
+          {group("Study things", <>{toggle("Pencil behind the ear", draft.pencil, (v) => set("pencil", v))}{toggle("Bag strap", draft.bag, (v) => set("bag", v), "A little satchel across your shoulder")}</>)}
         </>;
       case "clothes": {
         const colours = TOP_COLOURS[draft.top];
         return <>
-          {group("Top", tiles("top", TOPS, (id) => ({ ...draft, top: id, topColor: null }), "full"))}
+          {group("Top", tiles("top", TOPS, (id) => ({ ...draft, top: id, topColor: null, tucked: true }), "body"))}
           {group("Colour", swatches(colours.map((c, i) => ({ id: c, label: i === 0 ? "Original" : `Colour ${i + 1}`, color: c })), draft.topColor ?? TOP_BASE[draft.top], (v) => set("topColor", v === TOP_BASE[draft.top] ? null : v)))}
         </>;
       }
@@ -173,6 +188,11 @@ export default function AvatarPage() {
           <button type="button" className="av-save" onClick={onSave} disabled={status === "saving" || (!dirty && status !== "idle")}>
             {status === "saving" ? "Saving…" : status === "saved" && !dirty ? "Saved" : saved ? (dirty ? "Save changes" : "Saved") : "Save my avatar"}
           </button>
+          {isOwner && (
+            <button type="button" className="av-guide-btn" onClick={makeGuide} disabled={guideState === "busy"}>
+              {guideState === "busy" ? "Publishing…" : guideState === "done" ? "You're the app guide now ✓" : guideState === "error" ? "Couldn't publish, try again" : "Make this the app guide"}
+            </button>
+          )}
           {unlockCard("for-desk")}
         </aside>
 

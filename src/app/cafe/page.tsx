@@ -14,37 +14,9 @@ import {
   readCafeMe, useCafeMe, useCafeRoom, writePresence,
 } from "@/lib/cafe/store";
 import { cn } from "@/lib/utils";
+import { Cup, SeatedTable } from "@/components/cafe/cafe-art";
 
 const mmss = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-const minsLeft = (ms: number) => Math.max(1, Math.ceil(ms / 60000));
-
-/** A pixel drink that empties as the session runs. */
-function Cup({ drink, fill, size = 28 }: { drink: DrinkId; fill: number; size?: number }) {
-  const f = Math.max(0, Math.min(1, fill));
-  if (drink === "espresso") {
-    const h = Math.round(4 * f);
-    return (
-      <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
-        <rect x="2" y="13" width="12" height="1" fill="#C9B8A8" /><rect x="3" y="7" width="8" height="6" fill="#5A3F33" />
-        <rect x="4" y="7" width="6" height="5" fill="#FFFFFF" /><rect x="11" y="8" width="2" height="1" fill="#5A3F33" /><rect x="12" y="9" width="1" height="2" fill="#5A3F33" /><rect x="11" y="11" width="2" height="1" fill="#5A3F33" />
-        {h > 0 && <rect x="4" y={12 - h} width="6" height={h} fill="#6B3E26" />}
-        {h > 0 && <rect x="4" y={12 - h} width="6" height="1" fill="#C98E5A" />}
-        <rect x="6" y="3" width="1" height="2" fill="#E4D8CC" /><rect x="8" y="2" width="1" height="3" fill="#E4D8CC" />
-      </svg>
-    );
-  }
-  const h = Math.round(9 * f), liquid = drink === "latte" ? "#C9986A" : "#8DBE6A", top = drink === "latte" ? "#F4E6D4" : "#B8DA94";
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
-      {drink === "matcha" && <><rect x="9" y="0" width="1" height="5" fill="#F29AB9" /><rect x="10" y="0" width="2" height="1" fill="#F29AB9" /></>}
-      <rect x="4" y="4" width="8" height="11" fill="#5A4A52" /><rect x="5" y="4" width="6" height="10" fill="#EEF4F8" />
-      {h > 0 && <rect x="5" y={14 - h} width="6" height={h} fill={liquid} />}
-      {h > 0 && <rect x="5" y={14 - h} width="6" height="1" fill={top} />}
-      {drink === "matcha" && h > 2 && <><rect x="6" y={15 - h} width="2" height="2" fill="#FFFFFF" opacity=".85" /><rect x="8" y={Math.min(13, 17 - h)} width="2" height="2" fill="#FFFFFF" opacity=".7" /></>}
-      <rect x="5" y="5" width="1" height="6" fill="#FFFFFF" opacity=".6" />
-    </svg>
-  );
-}
 
 export default function CafePage() {
   const { firebaseUser } = useDataStore();
@@ -146,17 +118,7 @@ export default function CafePage() {
           {!ready ? <p className="cf-warn">Opening the doors…</p> : null}
           <div className="cf-tables">
             {Array.from({ length: SEATS / 2 }, (_, t) => (
-              <div key={t} className={cn("cf-table", !bySeat.has(t * 2) && !bySeat.has(t * 2 + 1) && "is-empty")}>
-                {[t * 2, t * 2 + 1].map((seat) => {
-                  const p = bySeat.get(seat);
-                  return p ? <Seat key={seat} p={p} now={now} mine={p.uid === uid} /> : (
-                    <button key={seat} type="button" className="cf-seat is-free" disabled={!!s} onClick={() => setOrdering(seat)} aria-label={`Free seat ${seat + 1}`}>
-                      <span className="cf-chair" aria-hidden /><small>{s ? "Free" : "Sit here"}</small>
-                    </button>
-                  );
-                })}
-                <span className="cf-tabletop" aria-hidden />
-              </div>
+              <SeatedTable key={t} seats={[[t * 2, bySeat.get(t * 2)], [t * 2 + 1, bySeat.get(t * 2 + 1)]]} now={now} myUid={uid} locked={!!s} onSit={(seat) => setOrdering(seat)} />
             ))}
           </div>
           {standing.length ? <p className="cf-standing">Also here: {standing.map((p) => p.nick).join(", ")}</p> : null}
@@ -192,22 +154,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="cf-page mx-auto max-w-6xl">
       <header className="cf-head"><p>Study together, quietly</p><h1>Study Cafe</h1></header>
       {children}
-    </div>
-  );
-}
-
-function Seat({ p, now, mine }: { p: Presence; now: number; mine: boolean }) {
-  const d = drinkById(p.drink);
-  const left = p.endsAt - now;
-  const fill = p.state === "focus" ? left / (d.minutes * 60_000) : 0;
-  return (
-    <div className={cn("cf-seat", mine && "is-mine", p.state === "break" && "is-break")} title={p.line || p.nick}>
-      <PixelAvatar code={p.avatar} crop="face" size={52} className="cf-av" />
-      <span className="cf-who"><b>{p.nick}{mine ? " (you)" : ""}</b>
-        <small>{p.state === "focus" ? `${minsLeft(left)} min left` : p.state === "break" ? "On a break" : "Sitting"}</small>
-      </span>
-      <span className="cf-cup"><Cup drink={p.drink} fill={fill} size={26} /></span>
-      {p.line ? <span className="cf-line">{p.line}</span> : null}
     </div>
   );
 }

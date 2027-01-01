@@ -625,7 +625,7 @@ service cloud.firestore {
         && d.nick is string && d.nick.size() >= 2 && d.nick.size() <= 16
         && d.room is string && d.room.size() >= 1 && d.room.size() <= 8
         && d.seat is int && d.seat >= 0 && d.seat < 24
-        && d.drink in ['espresso', 'latte', 'matcha']
+        && d.drink in ['greentea', 'espresso', 'chai', 'strawberry', 'latte', 'coldcoffee', 'boba', 'matcha']
         && d.state in ['focus', 'break', 'idle']
         && d.startedAt is int && d.endsAt is int && d.updatedAt is int
         && d.line is string && d.line.size() <= 40
@@ -649,6 +649,13 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       allow create, update: if isAuthenticated() && blockId.matches('^c[0-9]_[0-9]$') && validWallBlock(request.resource.data);
       allow delete: if false;
+    }
+
+    // App guide: the owner's avatar that explains each tab. Everyone signed in reads it; only the Class board owner sets it.
+    match /app_config/guide {
+      allow read: if isAuthenticated();
+      allow write: if isBoardOwner() && request.resource.data.keys().hasOnly(['avatar', 'updatedAt'])
+        && request.resource.data.avatar is string && request.resource.data.avatar.size() <= 2000;
     }
 
     // leaderboard_profiles: Privacy-safe public peer ranking

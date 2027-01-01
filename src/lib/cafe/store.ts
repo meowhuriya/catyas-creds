@@ -11,10 +11,15 @@ import { collection, deleteDoc, doc, onSnapshot, query, setDoc, where } from "fi
 import { db } from "@/lib/firebase/config";
 import { useStored, writeKey, readKey } from "@/lib/notes/study";
 
-export type DrinkId = "espresso" | "latte" | "matcha";
+export type DrinkId = "greentea" | "espresso" | "chai" | "strawberry" | "latte" | "coldcoffee" | "boba" | "matcha";
 export const DRINKS: { id: DrinkId; name: string; minutes: number; note: string }[] = [
+  { id: "greentea", name: "Green tea", minutes: 15, note: "A gentle 15 minutes to get going" },
   { id: "espresso", name: "Espresso", minutes: 25, note: "A quick 25-minute shot" },
+  { id: "chai", name: "Masala chai", minutes: 30, note: "Half an hour, one cutting chai" },
+  { id: "strawberry", name: "Strawberry milk", minutes: 45, note: "45 sweet minutes" },
   { id: "latte", name: "Latte", minutes: 50, note: "50 minutes, a proper sit-down" },
+  { id: "coldcoffee", name: "Cold coffee", minutes: 60, note: "A full hour" },
+  { id: "boba", name: "Brown-sugar boba", minutes: 75, note: "75 minutes, pearls at the end" },
   { id: "matcha", name: "Iced matcha", minutes: 90, note: "90 minutes of deep work" },
 ];
 export const drinkById = (id: string) => DRINKS.find((d) => d.id === id) ?? DRINKS[0];

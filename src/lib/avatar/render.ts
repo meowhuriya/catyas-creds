@@ -175,6 +175,8 @@ export const LIPS: Record<string, [string, string, string, string, string]> = {
 /** Default colour of each top (the colour picker swaps it). */
 export const TOP_BASE: Record<string, string> = {
   denim: "#DCE6F4", overall: "#9EC3E6", collar: "#2E3447", cardigan: "#7C503A", tube: "#F9D2DE", hoodie: "#C7B8E8", sweater: "#F7D6E2", kurta: "#A9D6C8",
+  blazer: "#2E3F5C", abaya: "#2B2630", tee: "#FFFFFF", puffer: "#F2B8C6", turtleneck: "#F4E3D2", shirt: "#D3E7FB",
+  pinafore: "#F2B8C6", varsity: "#2E3F7F", floral: "#FFD3E0", kimono: "#C8B6E8", sailor: "#2E3F7F", jersey: "#D9463E",
 };
 
 const FACE_HW = [7, 9, 10.5, 11.5, 12, 12.4, ...Array(16).fill(12.5), 12, 11.5, 11, 10, 9, 8, 7, 5.5];
@@ -228,6 +230,22 @@ function hairBack(style: string): Mask {
   } else if (style === "pigtails") {
     const L: Pt[] = [...sideCurve(30, 44, 20.5, 21.0, 1.2), [25, 44], [25.5, 31]];
     m = or(dome, poly(L), poly(mirror(L)));
+  } else if (style === "ponytail" || style === "spacebuns" || style === "braids") {
+    const L: Pt[] = [[20.4, 29], [20.6, 35], [22.4, 38.5], [25.4, 37], [25.4, 30]];
+    const W: Pt[] = [[23.2, 33], [24.6, 33], [24.4, 38], [23.6, 42], [24.2, 46], [23.2, 48.5], [22.8, 45], [22.2, 41], [22.6, 37]];
+    m = or(dome, poly(L), poly(mirror(L)), poly(W), poly(mirror(W)));
+    if (style === "ponytail") m = or(m, ell(57, 47, 5, 14), ell(54.5, 33, 4, 4.5));
+    if (style === "spacebuns") m = or(m, ell(24, 13.5, 6, 5.5), ell(51, 13.5, 6, 5.5));
+    if (style === "braids") for (const sx of [0, 1]) for (let k = 0; k < 8; k++) {
+      const cx0 = 21.5 + (k % 2 ? 0.7 : -0.3), cy0 = 39 + k * 3.6;
+      m = or(m, ell(sx ? N - cx0 : cx0, cy0, 3.1, 2.4));
+    }
+  } else if (style === "curly") {
+    m = or(ell(CX, 30, 19.8, 20), ell(19.5, 42, 5.5, 8), ell(18.5, 52, 5, 6.5), ell(22, 58.5, 4.2, 3.6), ell(N - 19.5, 42, 5.5, 8), ell(N - 18.5, 52, 5, 6.5), ell(N - 22, 58.5, 4.2, 3.6));
+  } else if (style === "afropuffs") {
+    m = or(dome, ell(19.5, 16.5, 8, 7.5), ell(55.5, 16.5, 8, 7.5));
+  } else if (style === "halfup") {
+    m = or(hairBack("long"), ell(CX, 12, 4.6, 3.8));
   } else m = empty();
   return (_hb[style] = m);
 }
@@ -352,6 +370,120 @@ function drawClothes(c: Canvas, top: string, skin: string, color?: string) {
     for (const y of range(58, 65)) { c.px(33 + Math.floor((y - 58) / 2), y, gold); c.px(42 - Math.floor((y - 58) / 2), y, gold); }
     for (const [x, y] of [[36, 68], [39, 68], [37, 71], [38, 71], [36, 74], [39, 74]]) c.px(x, y, gold);
     for (const x of range(19, 57, 4)) c.px(x, 73, t.l);
+  } else if (top === "blazer") {
+    const t = tones(base);
+    c.put(B, t.b); c.put(edge(B), t.o);
+    c.put(and(B, poly([[32.5, 53.6], [42.5, 53.6], [41.5, 62], [37.5, 70], [33.5, 62]])), "#F6F7FB");
+    const pt: Pt[] = [[32, 53.6], [37.5, 57.2], [34.2, 59.8]];
+    c.put(or(poly(pt), poly(mirror(pt))), "#FFFFFF"); c.put(edge(or(poly(pt), poly(mirror(pt)))), "#C9CCD9");
+    const tie = poly([[36.6, 57.5], [38.4, 57.5], [39.3, 65], [37.5, 68], [35.7, 65]]);
+    c.put(tie, "#C9455E"); c.put(rect(36.5, 56.5, 38.5, 58.5), "#A8344A");
+    c.pts([[36, 60], [37, 61], [38, 62], [36, 63], [37, 64], [38, 65]], "#F2C94C", 0.8);
+    const lap: Pt[] = [[30, 55], [33, 55.4], [37, 66.5], [35.4, 67], [31.5, 60.5], [27.8, 57.6]];
+    const lm = or(poly(lap), poly(mirror(lap))); c.put(lm, t.m); c.put(edge(lm), t.o);
+    c.pts(range(45, 52).map((x) => [x, 69] as Pt), t.d); c.px(46, 62, "#F2C94C"); c.px(47, 62, "#F2C94C");
+  } else if (top === "abaya") {
+    const t = tones(base), gold = "#E7C26A";
+    c.put(B, t.b); c.put(edge(B), t.o);
+    c.pts([[31, 56], [32, 57], [34, 58], [36, 58.9], [37, 59], [38, 59], [39, 58.9], [41, 58], [43, 57], [44, 56]].map(([x, y]) => [Math.round(x), Math.round(y)] as Pt), gold);
+    for (const x of [26, 49]) c.pts(range(62, 75).map((y) => [x, y] as Pt), t.d, 0.8);
+    for (const x of [20, 55]) c.pts(range(63, 75).map((y) => [x, y] as Pt), t.m, 0.7);
+    c.pts(range(60, 75).map((y) => [37, y] as Pt), t.d); c.pts(range(61, 75, 3).map((y) => [38, y] as Pt), gold);
+  } else if (top === "tee") {
+    const t = tones(base);
+    c.put(B, t.b); c.put(edge(B), mix(t.o, t.b, 0.4));
+    c.pts(range(31, 45).map((x) => [x, x < 34 || x > 41 ? 56 : 57] as Pt), mix(t.b, "#8E8E93", 0.35));
+    for (const sx of [0, 1]) c.pts(linePx([[22, 58], [21, 69]]).map(([x, y]) => [sx ? N - 1 - x : x, y] as Pt), mix(t.b, "#8E8E93", 0.3));
+    c.tpl(34, 62, ["....GG..", "...G.G..", "..G...G.", ".RR...RR", ".RWR.RWR", ".RRR.RRR", "..R...R."], { G: ["#5BA35B"], R: ["#E8507A"], W: ["#FFC2D1"] });
+  } else if (top === "puffer") {
+    const t = tones(base);
+    c.put(B, t.b);
+    for (const y of [60, 64, 68, 72]) { c.put(and(B, yy((v) => Math.abs(v - y - 0.5) < 0.6)), t.d, 0.7); c.put(and(B, yy((v) => Math.abs(v - y + 1.5) < 0.6)), t.l, 0.45); }
+    c.put(edge(B), t.o);
+    c.pts(range(58, 75).map((y) => [37, y] as Pt), t.o); c.px(38, 60, "#E4E6F2"); c.px(38, 61, "#B7BCCF");
+  } else if (top === "turtleneck") {
+    const t = tones(base);
+    c.put(B, t.b); c.put(edge(B), t.o);
+    for (const sx of [0, 1]) c.pts(linePx([[23, 59], [22, 70]]).map(([x, y]) => [sx ? N - 1 - x : x, y] as Pt), t.d, 0.5);
+    c.pts(range(19, 57, 2).map((x) => [x, 73] as Pt), t.d, 0.5);
+  } else if (top === "shirt") {
+    const t = tones(base);
+    c.put(B, t.b); c.put(edge(B), t.o);
+    const col: Pt[] = [[30, 55.2], [33.2, 53.6], [37.5, 58.5], [35, 60.8]];
+    const cm = or(poly(col), poly(mirror(col))); c.put(cm, t.l); c.put(edge(cm), t.d);
+    c.pts(range(59, 75).map((y) => [37, y] as Pt), t.d);
+    for (const y of [62, 66, 70, 74]) c.px(38, y, "#FFFFFF");
+    c.put(edge(rect(24, 62, 31, 68)), t.d);
+  } else if (top === "pinafore") {
+    const t = tones(base);
+    c.put(B, "#FFFFFF"); c.put(edge(B), "#B9BCC9");
+    c.pts(range(31, 45).map((x) => [x, x < 34 || x > 41 ? 56 : 57] as Pt), "#D6D9E4");
+    for (const sx of [0, 1]) { const sl = ell(sx ? N - 21 : 21, 60, 4.6, 3.6); c.put(and(sl, B), "#FFFFFF"); c.put(and(edge(sl), B), "#C9CCD9"); }
+    const dress = and(or(poly([[28, 62], [47, 62], [48.5, 75], [26.5, 75]]), rect(28.5, 55, 31, 62), rect(44, 55, 46.5, 62)), B);
+    c.put(dress, t.b); c.put(edge(dress), t.o);
+    c.px(29, 62, "#F2C94C"); c.px(45, 62, "#F2C94C");
+    c.tpl(34, 66, [".X.X.", "XXXXX", ".XXX.", "..X.."], { X: ["#FFFFFF", 0.9] });
+  } else if (top === "varsity") {
+    const t = tones(base), cream = "#F4E3D2";
+    c.put(B, t.b);
+    c.put(and(B, cols((x) => x < 24.5 || x > 50.5), yy((y) => y > 59)), cream);
+    c.put(edge(B), t.o);
+    c.put(and(B, poly([[32.5, 53.6], [42.5, 53.6], [37.5, 62]])), "#FFFFFF");
+    c.pts([...linePx([[32, 54], [37, 62]]), ...linePx([[43, 54], [38, 62]])], cream);
+    c.pts([...linePx([[31, 54], [36, 63]]), ...linePx([[44, 54], [39, 63]])], t.d);
+    c.pts(range(18, 58).map((x) => [x, 73] as Pt), cream, 0.8);
+    c.tpl(27, 62, ["XXX", "X..", "XXX", "..X", "XXX"], { X: [cream] });
+  } else if (top === "floral") {
+    const t = tones(base);
+    c.put(B, t.b); c.put(edge(B), t.o);
+    const nk = poly([[31, 53.6], [44, 53.6], [44, 58], [40.5, 60.5], [37.5, 59], [34.5, 60.5], [31, 58]]);
+    c.put(nk, s0); c.put(and(edge(nk), yy((y) => y > 57)), t.d);
+    c.pts([[30, 57], [31, 57], [45, 57], [44, 57]], s1, 0.9);
+    let k = 0;
+    for (let y = 62; y < 75; y += 5) for (let x = 20 + (k++ % 2) * 3; x < 56; x += 6)
+      if (B[(y + 1) * N + x + 1] && !nk[(y + 1) * N + x + 1]) c.tpl(x, y, [".W.", "WYW", ".W."], { W: ["#FFFFFF", 0.95], Y: ["#F2C94C"] });
+  } else if (top === "kimono") {
+    const t = tones(base), trim = "#F2C94C";
+    c.put(and(B, yy((y) => y >= 59)), "#FFFFFF"); c.pts(range(33, 42).map((x) => [x, 59] as Pt), "#D6D9E4");
+    const open: Pt[] = [[31, 53.6], [44, 53.6], [42, 75], [33, 75]];
+    const km = and(B, not(poly(open)));
+    c.put(km, t.b); c.put(edge(km), t.o);
+    for (const off of [0, 1]) c.pts([...linePx([[31 - off, 54], [33 - off, 75]]), ...linePx([[44 + off, 54], [42 + off, 75]])], off ? t.d : trim);
+    for (const [x, y] of [[22, 63], [27, 69], [48, 64], [53, 70], [21, 71], [51, 60]]) c.tpl(x, y, [".P.", "PWP", ".P."], { P: [t.l], W: ["#FFFFFF"] });
+  } else if (top === "sailor") {
+    const t = tones(base);
+    c.put(B, "#FFFFFF"); c.put(edge(B), "#B9BCC9");
+    const col = poly([[28, 55.6], [47, 55.6], [50.5, 60], [46, 63.2], [37.5, 66], [29, 63.2], [24.5, 60]]);
+    c.put(col, t.b); c.put(edge(col), t.o);
+    c.put(and(col, poly([[32.5, 53.6], [42.5, 53.6], [37.5, 63.5]])), "#FFFFFF");
+    c.pts(linePx([[27, 59], [30, 62], [37.5, 64.6], [45, 62], [48, 59]]), "#FFFFFF");
+    c.tpl(35, 63, ["RR.RR", "RRRRR", ".RRR.", ".R.R."], { R: ["#D9463E"] });
+  } else if (top === "jersey") {
+    const t = tones(base);
+    c.put(B, t.b); c.put(edge(B), t.o);
+    const v = poly([[32.5, 53.6], [42.5, 53.6], [37.5, 60.5]]);
+    c.put(v, s0); c.put(and(edge(dil(v)), not(v), B), "#FFFFFF");
+    c.pts([...range(17, 23).map((x) => [x, 66] as Pt), ...range(53, 59).map((x) => [x, 66] as Pt)], "#FFFFFF", 1, and(B, not(edge(B))));
+    const digit: Record<string, string[]> = { "2": [".XX.", "X..X", "...X", "..X.", ".X..", "XXXX"], "6": [".XX.", "X...", "XXX.", "X..X", "X..X", ".XX."] };
+    c.tpl(33, 63, digit["2"], { X: ["#FFFFFF"] }); c.tpl(38, 63, digit["6"], { X: ["#FFFFFF"] });
+  }
+}
+
+/** Parts of a top that sit over the neck (drawn after it). */
+function drawOverNeck(c: Canvas, top: string, color?: string) {
+  const base = color || TOP_BASE[top];
+  if (top === "turtleneck") {
+    const t = tones(base);
+    const col = poly([[31, 50.2], [44, 50.2], [44.6, 56.8], [30.4, 56.8]]);
+    c.put(col, t.b); c.put(rect(31, 50, 44, 51.5), t.m);
+    for (let x = 32; x < 44; x += 2) c.pts(range(52, 57).map((y) => [x, y] as Pt), t.d, 0.45);
+    c.put(edge(col), t.o);
+  }
+  if (top === "puffer") {
+    const t = tones(base);
+    const L: Pt[] = [[30.2, 52.6], [34, 52], [34.2, 57.4], [29.6, 57.8]];
+    const m = or(poly(L), poly(mirror(L)));
+    c.put(m, t.m); c.put(edge(m), t.o);
   }
 }
 
@@ -360,6 +492,7 @@ export interface RenderArgs {
   skin: string; hair: string; style: string; bangs: string; eyes: string; lips: string;
   top: string; topColor?: string; hat: string | null; acc: string[]; bg: string; bgfx: string | null;
   freckles: boolean; mole: boolean; hijab: string | null; tucked: boolean;
+  eyeStyle?: string; mouth?: string;
 }
 
 /** Draws the avatar and returns 75 x 75 RGBA pixels. */
@@ -392,6 +525,16 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
     }
   }
 
+  if (bgfx === "checks") c.put(mk((x, y) => (Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0), "#FFFFFF", 0.32);
+  if (bgfx === "dots") for (let y = 3; y < N; y += 8) for (let x = (y / 8) % 2 < 1 ? 3 : 7; x < N; x += 8) c.put(ell(x + 0.5, y + 0.5, 1.6, 1.6), "#FFFFFF", 0.7);
+  if (bgfx === "stars") {
+    const star = ["..X..", ".XXX.", "XXXXX", ".XXX.", ".X.X."];
+    for (const [x, y] of [[5, 6], [62, 8], [4, 38], [66, 32], [60, 60], [8, 62], [30, 2], [46, 66]]) c.tpl(x, y, star, { X: ["#FFFFFF", 0.85] });
+  }
+  if (bgfx === "clouds") for (const [x, y, s] of [[12, 12, 1], [60, 20, 0.8], [8, 50, 0.9], [63, 58, 1]]) {
+    c.put(or(ell(x, y, 6 * s, 3.2 * s), ell(x - 3.5 * s, y + 1, 3.5 * s, 2.4 * s), ell(x + 4 * s, y + 0.8, 3.8 * s, 2.6 * s), ell(x + 0.5, y - 2 * s, 3.4 * s, 2.8 * s)), "#FFFFFF", 0.85);
+  }
+
   const drawBackHair = () => {
     if (hijab) {
       const HJ = tones(hijab);
@@ -422,6 +565,25 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
       c.pts(linePx([[33, 8], [35, 6]]), H.l, 1, bun); c.put(edge(bun), H.o);
       c.pts(range(31, 45).map((x) => [x, 16] as Pt), H.d);
     }
+    const texture = (m: Mask) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (m[y * N + x]) { if ((x * 7 + y * 13) % 11 === 0) c.px(x, y, H.d); else if ((x * 5 + y * 3) % 13 === 0) c.px(x, y, H.l, 0.8); } };
+    if (style === "curly" || style === "afropuffs") { texture(hb); c.put(edge(hb), H.o); }
+    if (style === "ponytail") {
+      const tail = or(ell(57, 47, 5, 14), ell(54.5, 33, 4, 4.5));
+      c.pts(range(36, 60).map((y) => [56, y] as Pt), H.m, 1, tail); c.pts(range(38, 60).map((y) => [59, y] as Pt), H.d, 1, tail);
+      const tie = ell(54.5, 30.5, 2.4, 1.6); c.put(tie, "#F29AB9"); c.put(edge(tie), "#C8668A");
+    }
+    if (style === "spacebuns" || style === "halfup") {
+      const buns = style === "halfup" ? [ell(CX, 12, 4.6, 3.8)] : [ell(24, 13.5, 6, 5.5), ell(51, 13.5, 6, 5.5)];
+      for (const bn of buns) { c.put(bn, H.b); c.put(and(bn, yy((y) => y < 11)), H.m); c.put(edge(bn), H.o); }
+    }
+    if (style === "braids") for (const sx of [0, 1]) {
+      for (let k = 0; k < 8; k++) {
+        const cx0 = 21.5 + (k % 2 ? 0.7 : -0.3), cy0 = 39 + k * 3.6, e = ell(sx ? N - cx0 : cx0, cy0, 3.1, 2.4);
+        c.put(e, H.b); c.put(and(e, yy((y) => y < cy0 - 0.6)), H.m); c.put(edge(e), H.o);
+      }
+      const tie = ell(sx ? N - 21.7 : 21.7, 67.2, 2.2, 1.3); c.put(tie, "#F29AB9"); c.put(edge(tie), "#C8668A");
+      c.put(ell(sx ? N - 21.7 : 21.7, 70, 2, 2), H.d);
+    }
     if (style === "pigtails") {
       for (const sx of [1, -1]) {
         const cx0 = sx === 1 ? 17.5 : N - 17.5;
@@ -443,13 +605,19 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
     drawClothes(c, top, skin, o.topColor); drawBackHair();
   }
 
+  if (acc.has("bag")) {
+    const strap = and(or(...[0, 1].map((k) => mk((x, y) => Math.abs((y - 55) - (x - 26 - k) * 0.95) < 0.8))), B, yy((y) => y > 55));
+    c.put(strap, "#8C5A3C"); c.put(and(strap, yy((y) => y < 62)), "#A8714E");
+    c.tpl(33, 61, ["GGG", "G.G", "GGG"], { G: ["#E7C26A"] });
+  }
   // ---- neck
   let neck = poly([[32, 48], [43, 48], [43, 54], [44.4, 56.6], [30.6, 56.6], [32, 54]]);
-  if (top === "collar" || top === "hoodie") neck = and(neck, yy((y) => y < 56));
+  if (top === "collar" || top === "hoodie" || top === "sailor") neck = and(neck, yy((y) => y < 56));
   const shade = mix(s1, s3, 0.6);
   c.put(neck, shade);
   c.put(and(neck, yy((y) => y >= 55.5)), mix(shade, s0, 0.55));
   for (const y of range(49, 55)) { c.px(31, y, s2, 0.8); c.px(43, y, s2, 0.8); }
+  drawOverNeck(c, top, o.topColor);
   if (acc.has("choker")) { c.pts(range(32, 43).map((x) => [x, 53] as Pt), "#5E4A48"); c.px(37, 54, "#E8C66A"); c.px(38, 54, "#E8C66A"); }
   if (acc.has("necklace")) {
     c.pts([[31, 55], [32, 56], [33, 57], [34, 57], [35, 58], [36, 58], [37, 58], [38, 58], [39, 58], [40, 57], [41, 57], [42, 56], [43, 55]], "#E8C66A", 0.9);
@@ -474,8 +642,18 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
     L: [s1, 0.7], b: [mix(hair, s0, 0.55)], B: [mix(hair, s0, 0.3)], T: [mix(s1, s2, 0.3)],
   };
   const brow = ["..bbbbb..", ".bBBBBBb."];
-  const eye = ["..TTTTT..", ".KKKKKKt.", "KKKKKKKKg", "KSSIIIWIt", "KSSIIIIIK", ".SwPPPPP.", "..LLLLLL."];
-  for (const [x0, fl] of [[25, false], [41, true]] as [number, boolean][]) { c.tpl(x0, 30, brow, pal, fl); c.tpl(x0, 33, eye, pal, fl); }
+  const EYE: Record<string, string[]> = {
+    round: ["..TTTTT..", ".KKKKKKt.", "KKKKKKKKg", "KSSIIIWIt", "KSSIIIIIK", ".SwPPPPP.", "..LLLLLL."],
+    sleepy: ["..TTTTT..", ".........", ".KKKKKKt.", "KKKKKKKKg", "KSSIIIWIK", ".SwPPPPP.", "..LLLLLL."],
+    sparkle: ["..TTTTT..", ".KKKKKKt.", "KKKKKKKKg", "KSWIIIWIt", "KSSIWIIIK", ".SwPPPWP.", "..LLLLLL."],
+  };
+  const closed = [".........", ".........", ".........", "KK.....Kg", ".KKKKKKK.", "..LLLLL..", "........."];
+  const es = o.eyeStyle && (EYE[o.eyeStyle] || o.eyeStyle === "wink") ? o.eyeStyle : "round";
+  for (const [x0, fl] of [[25, false], [41, true]] as [number, boolean][]) {
+    c.tpl(x0, 30, brow, pal, fl);
+    c.tpl(x0, 33, es === "wink" ? (fl ? closed : EYE.round) : EYE[es], pal, fl);
+  }
+  if (es === "sparkle") { c.tpl(22, 31, [".W.", "WWW", ".W."], { W: ["#FFFFFF", 0.9] }); }
   // ---- blush, freckles, nose
   const light = skin === "porcelain" || skin === "peach" || skin === "honey";
   for (const bx of [27.5, 47.5]) { c.put(ell(bx, 40.5, 3.8, 2.2), "#F6A3B8", light ? 0.55 : 0.38); c.put(ell(bx, 40.5, 2.2, 1.3), "#F6A3B8", 0.3); }
@@ -485,8 +663,14 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
   c.pts([[36, 43], [37, 43], [38, 43]], mix(s3, "#F08C9C", 0.5)); c.px(38, 41, s1, 0.45); c.px(38, 42, s1, 0.4);
   // ---- lips
   const [la, lm, ld, le, lw] = LIPS[lips];
-  c.tpl(34, 45, ["..aaaa..", ".aMddMa.", ".eeeWee.", "..eeee.."], { a: [la], M: [lm], d: [ld], e: [le], W: [lw] });
-  if (acc.has("tooth")) { c.px(37, 47, "#FFFFFF"); c.px(36, 47, "#FFFFFF", 0.6); }
+  const mouth = o.mouth === "smile" || o.mouth === "laugh" ? o.mouth : "pout";
+  if (mouth === "pout") c.tpl(34, 45, ["..aaaa..", ".aMddMa.", ".eeeWee.", "..eeee.."], { a: [la], M: [lm], d: [ld], e: [le], W: [lw] });
+  if (mouth === "smile") c.tpl(34, 45, ["a......a", ".dMMMMd.", "..eeee..", "...WW..."], { a: [lm, 0.8], M: [lm], d: [ld], e: [le], W: [lw, 0.8] });
+  if (mouth === "laugh") c.tpl(34, 45, [".aaaaaa.", "dWWWWWWd", ".dRRRRd.", "..dddd.."], { a: [la], d: [ld], W: ["#FFFFFF"], R: ["#E8808F"] });
+  if (acc.has("stickers")) for (const x0 of [26, 46]) c.tpl(x0, 42, ["P.P", "PPP", ".P."], { P: ["#F0709E"] });
+  if (acc.has("rosy")) c.put(ell(37.5, 42, 1.8, 1.3), "#F08C9C", 0.55);
+  if (acc.has("bandaid")) c.tpl(44, 39, ["TTTTTT", "TdTTdT", "TTTTTT"], { T: ["#F1D3B3"], d: ["#CFA987"] });
+  if (acc.has("tooth") && mouth === "pout") { c.px(37, 47, "#FFFFFF"); c.px(36, 47, "#FFFFFF", 0.6); }
   if (mole) c.px(42, 46, mix(s2, "#3A2520", 0.4));
   // ---- front hair / hijab front
   if (hijab) {
@@ -556,6 +740,48 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
     c.pts(range(18, 26).map((y) => [55, y] as Pt), "#E7B93C");
     c.tpl(54, 25, ["YYY", "YYY", "Y.Y"], { Y: ["#F2C94C"] });
   }
+  if (hat === "catears") {
+    const m = and(ell(CX, 31, 17.8, 16.3), not(ell(CX, 32.2, 16.8, 14.6)), yy((y) => y < 31));
+    c.put(m, "#2B2630"); c.put(edge(m), "#141018");
+    const ear: Pt[] = [[22.5, 22], [25.5, 11.5], [31.5, 18.5]];
+    const em = or(poly(ear), poly(mirror(ear)));
+    c.put(em, "#2B2630"); c.put(edge(em), "#141018");
+    const inn: Pt[] = [[24.5, 20], [25.8, 14.5], [29, 18.6]];
+    c.put(or(poly(inn), poly(mirror(inn))), "#F29AB9");
+  }
+  if (hat === "bucket") {
+    const T = tones("#F4E3D2");
+    const crown = and(ell(CX, 21, 15.5, 9), yy((y) => y < 26));
+    const brim = and(ell(CX, 26.2, 21, 3.8), not(crown));
+    c.put(crown, T.b); c.put(and(crown, yy((y) => y > 22.5)), T.d, 0.5); c.put(edge(crown), T.o);
+    c.put(brim, T.m); c.put(edge(brim), T.o);
+    c.pts(linePx([[26, 15], [33, 13], [41, 13]]), T.l, 1, crown);
+  }
+  if (hat === "pompom") {
+    const T = tones("#F29AB9");
+    const m = and(ell(CX, 23, 17.6, 11), yy((y) => y < 27.5));
+    c.put(m, T.b); c.put(and(m, yy((y) => y > 22.5)), T.m); c.put(edge(m), T.o);
+    c.pts(range(22, 54).filter((x) => x % 2 && m[24 * N + x]).map((x) => [x, 24] as Pt), T.d);
+    c.pts(range(22, 54).filter((x) => x % 2 === 0 && m[26 * N + x]).map((x) => [x, 26] as Pt), T.d);
+    const pom = ell(CX, 11, 4.6, 4); c.put(pom, "#FFFFFF"); c.put(edge(pom), "#C9CCD9");
+    c.pts([[36, 10], [39, 11], [37, 13]], "#E4E6F2");
+  }
+  if (hat === "flowercrown") {
+    const cols2 = ["#F6A9C4", "#F6D36B", "#FFFFFF", "#C8B6E8", "#F6A9C4", "#F6D36B"];
+    [[24, 23], [28.5, 19.5], [34, 17.5], [40, 17.5], [45.5, 19.5], [50, 23]].forEach(([x, y], k) => {
+      if (k < 5) c.pts(linePx([[x + 2, y + 1], [x + 5, y]]), "#5BA35B");
+      c.tpl(Math.round(x) - 1, Math.round(y) - 1, [".P.", "PYP", ".P."], { P: [cols2[k]], Y: [k % 2 ? "#E8808F" : "#F2C94C"] });
+    });
+  }
+  if (hat === "tiara") c.tpl(32, 14, [".....Y.....", "..Y.YPY.Y..", ".YLYYYYYLY.", "YYYYYYYYYYY"], { Y: ["#F2C94C"], P: ["#F0709E"], L: ["#FFF4CC"] });
+  if (hat === "earmuffs") {
+    const band = and(ell(CX, 30, 19, 18.6), not(ell(CX, 30.5, 17.9, 17.5)), yy((y) => y < 30));
+    c.put(band, "#F29AB9"); c.put(edge(band), "#C8668A");
+    for (const ex of [20.5, 54.5]) {
+      const m = ell(ex, 38.5, 4.2, 5.2); c.put(m, "#FFF1F5"); c.put(edge(m), "#E8A9C0");
+      c.pts([[Math.round(ex) - 1, 36], [Math.round(ex) + 1, 38], [Math.round(ex) - 1, 40], [Math.round(ex) + 1, 42]], "#F6C9D4");
+    }
+  }
   // ---- hair accessories
   if (acc.has("bow"))
     c.tpl(30, 12, ["XXXX.......XXXX", "XWWXX.....XXWWX", "XWWWXXXOXXXWWWX", "XWWWXXOOOXXWWWX", "XWWXX.XOX.XXWWX", "XXXX..X.X..XXXX", ".....X...X....."], { X: ["#9AA8CC"], W: ["#EEF3FB"], O: ["#C9D2EA"] });
@@ -566,6 +792,15 @@ export function renderAvatar(o: RenderArgs): Uint8ClampedArray {
   }
   if (acc.has("starclip")) { c.tpl(25, 23, [".Y.", "YYY", "Y.Y"], { Y: ["#F6D36B"] }); c.tpl(29, 21, [".Y.", "YYY", "Y.Y"], { Y: ["#F6D36B"] }); }
   if (acc.has("ladybug") && !hijab) { const [x0, y0] = hatDown ? [45, 27] : [44, 22]; c.tpl(x0, y0, LADYBUG, LADYBUG_PAL); }
+  if (acc.has("scrunchie") && !hijab) {
+    const [x0, y0] = style === "ponytail" ? [52, 29] : style === "bun" || style === "halfup" ? [35, 14] : [25, 21];
+    c.tpl(x0, y0, [".PPP.", "PLPLP", "PPPPP", ".PDP."], { P: ["#F6A9C4"], L: ["#FFD3E0"], D: ["#D47A9C"] });
+  }
+  if (acc.has("butterflies") && !hijab) for (const [x0, y0] of [[24, 24], [26, 29]]) c.tpl(x0, y0, ["BB.BB", "BLKLB", ".BKB.", "B...B"], { B: ["#8FC3F0"], L: ["#D3E7FB"], K: ["#2E3F5C"] });
+  if (acc.has("pencil")) {
+    c.pts(linePx([[51, 36], [57, 27]]), "#F2C94C"); c.pts(linePx([[52, 36], [58, 27]]), "#D9A43A");
+    c.px(57, 26, "#F29AB9"); c.px(58, 26, "#F29AB9"); c.px(50, 37, "#F4E3D2"); c.px(50, 38, "#2B2630");
+  }
   if (acc.has("glasses")) {
     const fr = "#4A3A44";
     for (const x0 of [24, 41])
