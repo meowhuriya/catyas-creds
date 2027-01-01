@@ -23,6 +23,25 @@ export interface LabItem { done?: boolean; written?: boolean; signed?: boolean; 
 export interface WeekCheck { sleep?: number; best?: string; dropped?: string }
 export interface HqSettings { bedtime: string; pass: number; finalMin?: number; totalMin?: number; examDates: Record<string, { start: string; end: string }>; labDates: Record<string, string> }
 
+export interface PullRequest { id: string; repo: string; title: string; url?: string; status: "idea" | "working" | "sent" | "changes" | "merged" | "closed"; review?: string; date?: string }
+export interface Paper { id: string; title: string; url?: string; problem?: string; method?: string; data?: string; result?: string; doubt?: string; date?: string }
+export interface ResearchQ { id: string; q: string; why?: string; data?: string; check?: string; status: "idea" | "shortlist" | "chosen" | "dropped" }
+export interface ProjectLog { id: string; date: string; kind: "decision" | "progress" | "problem"; text: string; why?: string }
+export interface Growth {
+  prs: PullRequest[]; papers: Paper[]; questions: ResearchQ[];
+  ideaScores: Record<string, number[]>; extraIdeas: string[]; mainProject?: string;
+  milestones: Record<string, boolean>; projectLog: ProjectLog[];
+  skills: Record<string, { passed?: string; note?: string; tries?: number }>;
+  opps: Record<string, { status?: "watching" | "applying" | "sent" | "result"; note?: string }>;
+  wins: { id: string; date: string; text: string; proof?: string }[];
+  cs50: Record<string, { lecture?: boolean; problems?: boolean; note?: string }>;
+}
+export interface TransferState {
+  colleges: Record<string, { emailed?: string; reply?: string; accepted?: "yes" | "no" | "unclear"; aid?: "yes" | "no" | "unclear"; notes?: string }>;
+  gate: Record<number, boolean>; timeline: Record<number, boolean>; papers: Record<string, boolean>;
+  essay: Record<number, string>; final: Record<string, Record<string, boolean>>; decision?: "go" | "no-go";
+}
+
 export interface HqState {
   tasks: Record<string, TaskState>;
   edits: Record<string, { text?: string; date?: string; minutes?: number }>;
@@ -43,17 +62,23 @@ export interface HqState {
   assignments: Record<string, { a1?: boolean; a2?: boolean; viva?: boolean; vivaIdea?: string }>;
   weekChecks: Record<string, WeekCheck>;
   settings: HqSettings;
+  growth: Growth;
+  transfer: TransferState;
 }
 
 export const EMPTY_HQ: HqState = {
   tasks: {}, edits: {}, custom: [], sessions: [], reflections: {}, minimum: {}, examMode: "auto", units: {}, mistakes: [], marks: {},
   labGrades: {}, attendance: {}, problems: {}, labs: {}, deadlinesDone: {}, assignments: {}, weekChecks: {},
   settings: { bedtime: "22:30", pass: 70, examDates: {}, labDates: {} },
+  growth: { prs: [], papers: [], questions: [], ideaScores: {}, extraIdeas: [], milestones: {}, projectLog: [], skills: {}, opps: {}, wins: [], cs50: {} },
+  transfer: { colleges: {}, gate: {}, timeline: {}, papers: {}, essay: {}, final: {} },
 };
 
 function fill(s: Partial<HqState> | null | undefined): HqState {
   const x = { ...EMPTY_HQ, ...(s ?? {}) } as HqState;
   x.settings = { ...EMPTY_HQ.settings, ...(s?.settings ?? {}) };
+  x.growth = { ...EMPTY_HQ.growth, ...(s?.growth ?? {}) };
+  x.transfer = { ...EMPTY_HQ.transfer, ...(s?.transfer ?? {}) };
   return x;
 }
 export function readHq(): HqState { return fill(readKey<Partial<HqState>>(HQ_KEY, EMPTY_HQ)); }

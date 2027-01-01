@@ -29,6 +29,8 @@ const TABS = [
   { href: "/hq/labs", label: "Labs" },
   { href: "/hq/marks", label: "Marks" },
   { href: "/hq/coding", label: "Coding" },
+  { href: "/hq/growth", label: "Growth" },
+  { href: "/hq/transfer", label: "Transfer" },
 ];
 /** Section switcher shown at the top of every HQ page. */
 export function HqTabs() {

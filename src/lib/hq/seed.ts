@@ -22,6 +22,14 @@ export interface Seed {
   subjects: Subject[]; exams: Exam[]; deadlines: Deadline[]; viva: Record<string, string>; labs: Lab[]; labProject: string; grading: Grading;
   opportunities: Opportunity[]; projectQuestions: string[]; projectIdeas: string[]; skills: { name: string; test: string; by: string }[];
   weeks: Week[]; problems: Problem[]; rules: string[];
+  transfer: Transfer;
+}
+export interface College { name: string; priority: number; last: string; aid: string; note: string; sat: string }
+export interface Transfer {
+  goal: string; steps: [string, string][]; gate: { date: string; checks: string[] }; rules: string[]; colleges: College[];
+  timeline: [string, string | null, string][]; messages: [string, string][];
+  essay: { question: string; find: string[]; order: string[] }; papers: [string, string][]; aid: [string, string][];
+  aidRule: string; finalCheck: string[]; finalColleges: string[];
 }
 
 export const SEED = raw as unknown as Seed;
