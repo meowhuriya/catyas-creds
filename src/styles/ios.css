@@ -93,3 +93,42 @@ button.vc-nav-h{cursor:pointer}button.vc-nav-h:hover{color:var(--color-ink)}
 .vc-sheet-i{display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:15.5px;color:var(--color-ink);text-decoration:none}
 .vc-sheet-i+.vc-sheet-i{background:linear-gradient(var(--color-border),var(--color-border)) right top/calc(100% - 54px) 1px no-repeat}
 .vc-sheet-i.is-on{font-weight:650}
+
+/* ---------- round 2: fixes and the sticker colours on every tab ---------- */
+@media(min-width:768px){.vc-tabbar{display:none!important}}
+html[data-look="ios"] .vc-logo{animation:none!important;filter:drop-shadow(0 3px 5px rgba(160,30,30,.22))!important;background:none!important}
+html[data-look="ios"] .vc-logo img{background:none}
+/* prettier sidebar buttons and fold chevrons */
+.vc-side-btn{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:999px;background:transparent;color:var(--color-ink-muted);transition:background .15s,color .15s}
+.vc-side-btn:hover{background:var(--color-surface-muted);color:var(--color-ink)}
+.vc-side-btn svg{width:15px;height:15px;stroke-width:2.4}
+button.vc-nav-h svg{width:20px;height:20px;padding:4px;border-radius:999px;background:var(--color-surface-muted);color:var(--color-ink-muted);stroke-width:2.6;box-sizing:border-box}
+button.vc-nav-h:hover svg{background:color-mix(in srgb,var(--color-ink) 10%,transparent);color:var(--color-ink)}
+
+/* tiles: white rounded cards with soft shadow; in grids they take turns wearing the sticker colours */
+html[data-look="ios"] .vc-tile{background:var(--color-surface)!important;border:0!important;border-radius:20px!important;box-shadow:var(--card-shadow)!important}
+html[data-look="ios"] .vc-tile:hover{transform:translateY(-2px);box-shadow:0 1px 1px rgba(0,0,0,.03),0 14px 30px -12px rgba(0,0,0,.18)!important}
+html[data-look="ios"] .vc-tile::after{display:none!important}
+html[data-look="ios"][data-theme="pearl"] .grid>.vc-tile:nth-child(4n+1){background:linear-gradient(160deg,#E6F1C0,#D6E7A6)!important}
+html[data-look="ios"][data-theme="pearl"] .grid>.vc-tile:nth-child(4n+2){background:linear-gradient(160deg,#FFE0EA,#FBCCDB)!important}
+html[data-look="ios"][data-theme="pearl"] .grid>.vc-tile:nth-child(4n+3){background:linear-gradient(160deg,#DFEDFC,#C9DFF7)!important}
+html[data-look="ios"][data-theme="pearl"] .grid>.vc-tile:nth-child(4n+4){background:linear-gradient(160deg,#FFF1C4,#FBE3A0)!important}
+html[data-look="ios"][data-theme="clove"] .grid>.vc-tile:nth-child(4n+1){background:linear-gradient(160deg,#27301A,#1C1C1E)!important}
+html[data-look="ios"][data-theme="clove"] .grid>.vc-tile:nth-child(4n+2){background:linear-gradient(160deg,#35202A,#1C1C1E)!important}
+html[data-look="ios"][data-theme="clove"] .grid>.vc-tile:nth-child(4n+3){background:linear-gradient(160deg,#1C2A3A,#1C1C1E)!important}
+html[data-look="ios"][data-theme="clove"] .grid>.vc-tile:nth-child(4n+4){background:linear-gradient(160deg,#352E18,#1C1C1E)!important}
+
+/* the big hero on Today and other pages: the matcha "do this first" card */
+html[data-look="ios"] .pro-hero{background:linear-gradient(160deg,#E6F1C0,#D3E5A0)!important;border:0!important;box-shadow:var(--card-shadow)!important;border-radius:26px!important;color:#2A3510}
+html[data-look="ios"] .pro-hero>[aria-hidden]{display:none!important}
+html[data-look="ios"] .pro-hero h1,html[data-look="ios"] .pro-hero .text-\[var\(--color-ink\)\]{color:#1F2A08!important;font-weight:800!important;letter-spacing:-.04em!important}
+html[data-look="ios"] .pro-hero p{color:#4D5A2A!important}
+html[data-look="ios"] .pro-name-gradient{background:none!important;-webkit-text-fill-color:currentColor!important;color:inherit!important}
+html[data-look="ios"][data-theme="clove"] .pro-hero{background:linear-gradient(160deg,#2E3A1C,#1C2410)!important;color:#E6F1C0}
+html[data-look="ios"][data-theme="clove"] .pro-hero h1,html[data-look="ios"][data-theme="clove"] .pro-hero .text-\[var\(--color-ink\)\]{color:#EEF6D2!important}
+html[data-look="ios"][data-theme="clove"] .pro-hero p{color:#C4D39A!important}
+html[data-look="ios"] .pro-btn-solid{background:#1D1D1F!important;color:#fff!important;border-radius:999px!important}
+html[data-look="ios"][data-theme="clove"] .pro-btn-solid{background:#F5F5F7!important;color:#1D1D1F!important}
+html[data-look="ios"] .pro-hero a.border{background:rgba(255,255,255,.55);border-color:transparent!important;color:#1D1D1F!important}
+/* small labels become sticker-style chips */
+html[data-look="ios"] .uppercase.tracking-\[0\.14em\]{letter-spacing:.06em!important}

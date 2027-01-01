@@ -48,12 +48,16 @@ function Lesson({ course, lesson }: { course: Course; lesson: LLesson }) {
     ...(practice.length ? [{ id: "practice", t: "Practice, easy to exam", ok: pDone === practice.length }] : []),
     ...(lesson.qs.length ? [{ id: "write", t: "Write it yourself", ok: lesson.qs.every((q) => (st.attempts[q] ?? []).length > 0) }] : []),
   ];
+  const [navHidden, setNavHidden] = React.useState(false);
+  React.useEffect(() => { try { setNavHidden(localStorage.getItem("vc_learn_nav_hidden") === "1"); } catch { /* private mode */ } }, []);
+  const flipNav = () => setNavHidden((h) => { const n = !h; try { localStorage.setItem("vc_learn_nav_hidden", n ? "1" : "0"); } catch { /* private mode */ } return n; });
   const go = (id: string) => document.getElementById("pp-" + id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const dateLabel = new Date(lesson.date + "T00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 
   return (
     <div className="pp-root s2 s2-compact"><HqTabs compact />
-      <div className="pp-lesson">
+      <div className={"pp-lesson" + (navHidden ? " nav-hidden" : "")}>
+        <button type="button" className="pp-nav-flip" onClick={flipNav} aria-label={navHidden ? "Show contents" : "Hide contents"} title={navHidden ? "Show contents" : "Hide contents"}><span aria-hidden>{navHidden ? "☰" : "‹"}</span>{navHidden ? " Contents" : ""}</button>
         <aside className="pp-nav">
           <Link href={`/learn/${course.key}`} className="pp-back">← {course.short}</Link>
           <p className="pp-nav-k">Lesson {lesson.n} · Unit {ROMAN[lesson.unit] ?? lesson.unit}</p>

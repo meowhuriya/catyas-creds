@@ -7,7 +7,7 @@
 import * as React from "react";
 
 export const MARK = "ladybug" as const;
-const SRC = "/brand/ladybug-180.png";
+const SRC = "/brand/ladybug-512.png";
 
 /** Markup of the mark for non-React places (click effects, generated images). */
 export function markInner(_id = "vc"): string {

@@ -255,3 +255,14 @@
 .s2-seg-i.is-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px -3px rgba(0,0,0,.12)}
 .pp-root.s2>.s2-seg{margin:24px clamp(16px,3.2vw,44px) 0}
 @media(max-width:700px){.s2-seg{width:auto}}
+
+/* Sem 2 lesson contents can slide away */
+.pp-root.s2 .pp-lesson{position:relative}
+.pp-nav-flip{position:absolute;z-index:6;top:30px;left:clamp(16px,3vw,40px);display:inline-flex;align-items:center;gap:6px;height:32px;min-width:32px;padding:0 10px;border:0;border-radius:999px;background:var(--surface);color:var(--ink-2);font:600 13px var(--sans);box-shadow:var(--shadow);cursor:pointer}
+.pp-nav-flip:hover{color:var(--ink)}
+@media(min-width:1000px){.pp-root.s2 .pp-lesson:not(.nav-hidden) .pp-nav-flip{left:calc(clamp(16px,3vw,40px) + 250px - 40px)}
+  .pp-root.s2 .pp-lesson.nav-hidden{grid-template-columns:minmax(0,1fr)!important}
+  .pp-root.s2 .pp-lesson.nav-hidden .pp-nav{display:none}
+  .pp-root.s2 .pp-lesson.nav-hidden .pp-main{margin:0 auto;padding-top:34px}}
+@media(max-width:999px){.pp-nav-flip{display:none}}
+.pp-root.s2 .pp-nav{transition:opacity .2s}

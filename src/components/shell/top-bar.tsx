@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { Sticker, stickerForPath } from "@/components/brand/sticker";
+import { LogoMark } from "@/components/brand/logo";
 
 interface TopBarProps {
   onOpenCommand: () => void;
@@ -162,7 +162,7 @@ export function TopBar({ onOpenCommand, sidebarHidden, onToggleSidebar }: TopBar
               {sidebarHidden ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
             </button>
           )}
-          <Sticker name={stickerForPath(pathname)} size={30} tilt={-6} className="hidden sm:block" />
+          <span className="hidden sm:block"><LogoMark size={30} /></span>
           <Breadcrumbs items={breadcrumbItems} />
         </div>
 
