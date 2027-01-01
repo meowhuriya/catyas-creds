@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { lessonOn } from "@/lib/learn/courses";
 import { AREA_LABEL, Area, SUBJECT_LABEL } from "@/lib/hq/seed";
 import { PlanItem, addDays, carriedInto, fmtDay, isWork, weekOf } from "@/lib/hq/logic";
 import { HqState, patch, setTask, uid, updateHq } from "@/lib/hq/store";
@@ -24,6 +26,15 @@ export function carryToNextWeek(item: PlanItem, s: HqState): string | null {
 /** Tick a block off and update what it is linked to (problems, unit class). */
 export function completeBlock(b: PlanItem) {
   updateHq((st) => ({ ...st, ...linkDone(st, b.id), tasks: { ...st.tasks, [b.id]: { ...st.tasks[b.id], status: "done", minutes: st.tasks[b.id]?.minutes ?? b.minutes, at: Date.now() } } }));
+}
+
+/** A college block opens its lesson: the new Semester 2 lessons, or the EDC lessons for the backlog. */
+function LessonLink({ b }: { b: PlanItem }) {
+  if (b.area !== "academics" || !b.subject) return null;
+  if (b.subject === "backlog") return <Link href="/lessons" className="hq-lesson-link">Open the EDC lessons →</Link>;
+  const hit = lessonOn(b.subject, b.origin || b.date, b.text);
+  if (!hit) return null;
+  return <Link href={`/learn/${hit.course.key}/${hit.lesson.id}`} className="hq-lesson-link">Open lesson: {hit.lesson.title} →</Link>;
 }
 
 export function BlockRow({ b, s, onMsg, compact }: { b: PlanItem; s: HqState; onMsg: (m: string) => void; compact?: boolean }) {
@@ -54,6 +65,7 @@ export function BlockRow({ b, s, onMsg, compact }: { b: PlanItem; s: HqState; on
           <div className="hq-row"><input className="hq-input" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} autoFocus />
             <button className="hq-btn hq-btn-sm" onClick={save}>Save</button></div>
         ) : <p className="hq-block-t">{b.text}</p>}
+        {!edit ? <LessonLink b={b} /> : null}
       </div>
       {work ? (
         <div className="hq-block-actions">

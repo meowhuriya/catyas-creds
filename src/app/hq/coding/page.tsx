@@ -28,11 +28,11 @@ export default function HqCoding() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">The first 80 problems · in {SEED.semester.language} · LeetCode</p><h1 className="hq-h1">Coding</h1>
             <p className="hq-sub">Try alone for 30 minutes. Then read an answer, close it and write it yourself. Tick “Alone” only with no notes and no AI.</p></div>
         </header>
-        <HqTabs />
         <RunningBar />
 
         <section className="hq-panel hq-pad hq-sec">

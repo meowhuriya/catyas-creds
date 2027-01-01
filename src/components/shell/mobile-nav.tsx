@@ -45,6 +45,7 @@ export function MobileTabBar() {
 
   const moreItems = [
     { label: "Semester 2", href: "/hq", icon: Sem2Icon },
+    { label: "Sem 2 lessons", href: "/learn", icon: LessonsIcon },
     { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
     { label: "Namaz & Quran", href: "/deen", icon: Moon },
     { label: "Class board", href: "/class", icon: Megaphone },

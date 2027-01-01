@@ -41,6 +41,7 @@ export default function HqSubject() {
   return (
     <div className={`hq-root s-${sub.color}`}>
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow"><Link href="/hq/academics">Academics</Link> · {sub.code} · {sub.credits} credits · {DAYS_FULL[sub.day]} in your planner</p>
             <h1 className="hq-h1">{sub.name}</h1><p className="hq-sub"><b>How to test yourself:</b> {sub.test}</p></div>
@@ -49,7 +50,6 @@ export default function HqSubject() {
             <div><p className="hq-tiny hq-spread"><span>Ready for Mid 2</span><span className="hq-num">{r2.pct}%</span></p><Bar pct={r2.pct} /></div>
           </div>
         </header>
-        <HqTabs />
         <RunningBar />
 
         <section className="hq-sec">

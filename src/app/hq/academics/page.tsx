@@ -16,12 +16,12 @@ export default function HqAcademics() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">5 subjects · {ne ? `${ne.name} in ${Math.max(0, diffDays(date, ne.start))} days` : "Semester 2"}</p><h1 className="hq-h1">Academics</h1>
             <p className="hq-sub">A unit climbs the ladder only with real evidence: a class, explaining it without notes, problems solved, then scored tests from memory.</p></div>
           <div className="hq-row"><Link className="hq-btn hq-btn-ghost" href="/hq/labs">Labs</Link><Link className="hq-btn hq-btn-ghost" href="/hq/marks">Marks and SGPA</Link></div>
         </header>
-        <HqTabs />
         <RunningBar />
         <div className="hq-panel hq-sec" style={{ overflow: "hidden" }}>
           <div className="hq-table-wrap"><table className="hq-table">

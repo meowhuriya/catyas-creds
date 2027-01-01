@@ -22,11 +22,11 @@ export default function HqTransfer() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">A bonus try · about one hour a month until September 2027</p><h1 className="hq-h1">US transfer</h1>
             <p className="hq-sub">{T.goal}</p></div>
         </header>
-        <HqTabs />
         <section className="hq-panel hq-pad hq-sec" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 16 }}>
           <div><p className="hq-eyebrow">Go or no-go</p><p className="hq-h2" style={{ margin: "4px 0" }}>{x.decision ? (x.decision === "go" ? "Go ✓" : "No-go") : gateDays > 0 ? `${gateDays} days` : "Decide now"}</p><p className="hq-tiny hq-mute">{fmtDay(T.gate.date)} · {gateOk}/{T.gate.checks.length} checks true</p></div>
           <div><p className="hq-eyebrow">Colleges that replied</p><p className="hq-h2" style={{ margin: "4px 0" }}>{T.colleges.filter((c) => x.colleges[c.name]?.reply).length}/{T.colleges.length}</p><p className="hq-tiny hq-mute">July email goes to the top four</p></div>

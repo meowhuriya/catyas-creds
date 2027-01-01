@@ -1,0 +1,23 @@
+/* Semester 2 lessons: built on the PPS course styles (pp-*), plus maths, pictures and lists. */
+.ln-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15;font-size:.92em}
+.ln-frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}.ln-frac>span:last-child{padding:0 .2em}
+.ln-eqs{margin:12px 0;padding:10px 16px;border-left:3px solid var(--pp-acc);background:color-mix(in srgb,var(--pp-acc) 5%,transparent);border-radius:0 10px 10px 0;display:grid;gap:8px}
+.ln-eq{margin:0;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-size:1.05em;font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
+.ln-eq-note{font-family:var(--pp-sans,inherit);font-size:.82em;color:var(--pp-mute)}
+.ln-why{background:color-mix(in srgb,var(--pp-acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--pp-acc) 22%,transparent)}.ln-why .pp-box-k{background:var(--pp-acc);color:#fff}
+.ln-fig,.ln-frames{margin:14px 0;border:1px solid var(--pp-line);border-radius:12px;overflow:hidden;background:var(--pp-card)}
+.ln-fig-svg{padding:12px;color:var(--pp-ink);display:flex;justify-content:center}.ln-fig-svg svg{width:100%;max-width:560px;height:auto}
+.ln-fig figcaption,.ln-frames figcaption{border-top:1px solid var(--pp-line);padding:10px 14px;font-size:14px;color:var(--pp-mute)}
+.ln-frames figcaption p{margin:4px 0 10px;color:var(--pp-ink)}.ln-frames-n{font-size:12px;font-weight:700;color:var(--pp-acc)}
+.ln-ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}.ln-ol li::marker{font-weight:700;color:var(--pp-acc)}
+.ln-num{width:160px;min-height:0;font-size:16px}
+.ln-sol{margin-top:10px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--pp-ok) 6%,transparent);border:1px solid color-mix(in srgb,var(--pp-ok) 20%,transparent)}
+.ln-next{display:block;text-decoration:none;color:inherit;border-color:color-mix(in srgb,var(--pp-acc) 35%,var(--pp-line))}.ln-next:hover{border-color:var(--pp-acc)}
+.ln-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ln-sub{text-decoration:none;color:inherit;margin:0}.ln-sub:hover{border-color:var(--pp-acc)}
+.ln-list{display:grid;gap:2px;margin-top:8px}
+.ln-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;text-decoration:none;color:inherit}.ln-row:hover{background:color-mix(in srgb,var(--pp-acc) 6%,transparent)}
+.ln-row-t{flex:1;min-width:0;display:grid;gap:2px}
+.ln-testbar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.pp-opt.ln-opt-on{border-color:var(--pp-acc);background:var(--pp-acc-soft)}
+.ln-test-link{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

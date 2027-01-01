@@ -11,6 +11,7 @@ import { patch, setTask, updateHq, useHq } from "@/lib/hq/store";
 import { Bar, HqTabs, Ring, useMounted, useToast } from "@/components/hq/ui";
 import { RunningBar, startSession } from "@/components/hq/session";
 import { AddTask, BlockRow, carryToNextWeek, completeBlock } from "@/components/hq/blocks";
+import { lessonOn } from "@/lib/learn/courses";
 
 export function HqHome() {
   const mounted = useMounted();
@@ -47,22 +48,43 @@ export function HqHome() {
   const shown = examOn ? items.filter((b) => !["coding", "cs50", "build", "opensource", "research", "project", "career"].includes(b.area)) : items;
   const work = shown.filter(isWork); const other = shown.filter((b) => !isWork(b) && b.area !== "note");
   const notes = shown.filter((b) => b.area === "note");
+  const firstB = rec.recs[0] ? items.find((b) => b.id === rec.recs[0].id) : undefined;
+  const firstL = firstB && firstB.area === "academics" && firstB.subject && firstB.subject !== "backlog" ? lessonOn(firstB.subject, firstB.origin || firstB.date, firstB.text) : undefined;
 
   return (
     <div className="hq-root">
       <div className="hq-page">
-        <header className="hq-head">
-          <div>
-            <p className="hq-eyebrow">{preview ? `Semester 2 starts ${fmtDay(date)} · preview` : `${fmtDay(date, { weekday: "long", day: "numeric", month: "long" })}${week ? ` · Week ${week.n} · ${week.type}` : ""}`}</p>
-            <h1 className="hq-h1">{preview ? "Your first day, ready" : `${hello}, Huriya`}</h1>
-            {week ? <p className="hq-sub">{week.summary}</p> : null}
-          </div>
-          <div style={{ minWidth: 200 }}>
-            <p className="hq-tiny hq-mute hq-spread"><span>Semester</span><span className="hq-num">{semesterProgress(date)}%</span></p>
-            <Bar pct={semesterProgress(date)} />
-          </div>
-        </header>
         <HqTabs />
+        <header className="s2-greet">
+          <div>
+            <p className="s2-greet-k">{preview ? `Semester 2 starts ${fmtDay(date)} · preview` : `${fmtDay(date, { weekday: "long", day: "numeric", month: "long" })}${week ? ` · Week ${week.n}` : ""}`}</p>
+            <h1 className="s2-greet-h">{preview ? "Your first day, ready" : `${hello}, Huriya`}</h1>
+            {week ? <p className="s2-greet-sub">{week.summary}</p> : null}
+          </div>
+          {week && !preview ? <span className="s2-sticker s2-sticker-pink">{week.type}</span> : null}
+        </header>
+        <section className="s2-bento" aria-label="Today at a glance">
+          <div className={`s2-tile s2-tile-first a-${rec.recs[0]?.area ?? "rest"}`}>
+            <span className="s2-sticker s2-sticker-ink">{rec.rest ? "Today" : rec.recs[0] ? "Do this first" : "Today"}</span>
+            <p className="s2-first-t">{rec.rest ? "A free day. Enjoy it." : rec.recs[0] ? rec.recs[0].title : "Everything planned is done."}</p>
+            {rec.recs[0] && !rec.rest ? <p className="s2-first-why">{rec.recs[0].reason}{rec.recs[0].minutes ? ` · ${rec.recs[0].minutes} min` : ""}</p> : null}
+            {rec.recs[0] && !rec.rest ? <div className="s2-up-act">{firstL ? <Link className="hq-btn s2-up-btn" href={`/learn/${firstL.course.key}/${firstL.lesson.id}`}>Open lesson →</Link> : null}<RecAction r={rec.recs[0]} big={!firstL} /></div> : null}
+          </div>
+          <div className="s2-tile s2-tile-ring">
+            <Ring pct={tot.planned ? (100 * tot.done) / tot.planned : rec.rest ? 100 : 0} size={112} stroke={12} label={rec.rest ? "Rest" : `${tot.done}/${tot.planned}`} sub={rec.rest ? "day off" : "blocks"} />
+            <p className="s2-tile-k">{fmtMin(Math.max(0, tot.minutes - tot.doneMin))} left · {fmtMin(tot.doneMin)} done</p>
+          </div>
+          {ne ? <div className="s2-tile s2-tile-count"><p className="s2-big">{Math.max(0, diffDays(date, ne.start))}</p><p className="s2-tile-k">days to {ne.name.toLowerCase()}</p></div> : null}
+          <div className="s2-tile s2-tile-code"><p className="s2-big">{ps.solved}<i>/80</i></p><p className="s2-tile-k">problems solved</p></div>
+          {(() => { const nx = upcoming.find((u) => !u.done && u.id !== rec.recs[0]?.id?.slice(3)); return nx ? (
+            <Link href="/hq/calendar" className="s2-tile s2-tile-next"><span className="s2-tile-k">Next on the calendar</span><p className="s2-next-t">{nx.title}</p><p className="s2-next-d">{diffDays(date, nx.date) === 0 ? "today" : diffDays(date, nx.date) === 1 ? "tomorrow" : `in ${diffDays(date, nx.date)} days`}</p></Link>) : (
+            <div className="s2-tile s2-tile-next"><span className="s2-tile-k">Next on the calendar</span><p className="s2-next-t">Nothing in the next 6 weeks</p></div>); })()}
+          <div className="s2-tile s2-tile-sem">
+            <p className="s2-tile-k">Semester {semesterProgress(date)}% done</p>
+            <div className="s2-weeks">{SEED.weeks.map((w) => <i key={w.n} className={(w.end < date ? "past" : w.start <= date ? "now" : "") + (/mid|final|exam/i.test(w.type) ? " exam" : "")} title={`Week ${w.n}`} />)}</div>
+            {!s.minimum[date] && !rec.rest ? <button className="s2-min" onClick={() => { patch("minimum", (m) => ({ ...m, [date]: true })); say("Minimum day on. 20 minutes counts."); }}>Hard day? 20-minute minimum</button> : null}
+          </div>
+        </section>
         <RunningBar />
 
         {exam?.suggest && s.examMode === "auto" ? (
@@ -87,42 +109,20 @@ export function HqHome() {
           </div>
         ) : null}
 
-        <section className="hq-panel hq-pad hq-sec">
-          <div className="hq-hero">
-            <Ring pct={tot.planned ? (100 * tot.done) / tot.planned : rec.rest ? 100 : 0} label={rec.rest ? "Rest" : `${tot.done}/${tot.planned}`} sub={rec.rest ? "day off" : "blocks"} />
-            <div>
-              <p className="hq-h2">{rec.rest ? "A free day. Enjoy it." : tot.done === tot.planned && tot.planned ? "Everything for today is done." : `${fmtMin(Math.max(0, tot.minutes - tot.doneMin))} of work left today`}</p>
-              <div className="hq-stats">
-                <div className="hq-stat"><b>{fmtMin(tot.doneMin)}</b><span>done today</span></div>
-                <div className="hq-stat"><b>{rec.available ? fmtMin(rec.available) : "–"}</b><span>until {s.settings.bedtime}</span></div>
-                <div className="hq-stat"><b>{ps.solved}<span className="hq-mute">/80</span></b><span>problems solved</span></div>
-                {ne ? <div className="hq-stat"><b>{Math.max(0, diffDays(date, ne.start))} days</b><span>to {ne.name.toLowerCase()}</span></div> : null}
-              </div>
-              {!s.minimum[date] && !rec.rest ? <div className="hq-row" style={{ marginTop: 12 }}><button className="hq-btn hq-btn-ghost hq-btn-sm" onClick={() => { patch("minimum", (m) => ({ ...m, [date]: true })); say("Minimum day on. 20 minutes counts."); }}>Hard day? Switch to a 20-minute minimum day</button></div> : null}
-            </div>
-          </div>
-        </section>
-
         <div className="hq-grid hq-g2">
           <div>
             {!rec.rest ? (
               <section className="hq-sec">
-                <div className="hq-sec-h"><h2 className="hq-h2">Do this next</h2><span className="hq-small hq-mute">Picked from deadlines, exams, weak units and the time you have</span></div>
+                <div className="hq-sec-h"><h2 className="hq-h2">Then</h2><span className="hq-small hq-mute">Picked from deadlines, exams, weak units and your time</span></div>
                 <div className="hq-panel hq-divide">
                   {rec.note ? <p className="hq-small" style={{ padding: "10px 16px", color: "var(--warn)" }}>{rec.note}</p> : null}
-                  {rec.recs.length ? rec.recs.map((r, i) => (
+                  {rec.recs.length > 1 ? rec.recs.slice(1).map((r, i) => (
                     <div key={r.id} className={`hq-rec a-${r.area}`}>
-                      <span className="hq-rec-n">{i + 1}</span>
+                      <span className="hq-rec-n">{i + 2}</span>
                       <div><p className="hq-block-t">{r.title}</p><p className="hq-rec-why">{r.reason}{r.minutes ? ` · ${r.minutes} min` : ""}</p></div>
-                      <div className="hq-block-actions">
-                        {r.kind === "deadline" ? <button className="hq-btn hq-btn-ghost hq-btn-sm" onClick={() => patch("deadlinesDone", (d) => ({ ...d, [r.id.slice(3)]: true }))}>Mark done</button>
-                          : r.kind === "block" ? (!s.running ? <button className="hq-btn hq-btn-sm" onClick={() => startSession(r.title, r.area, r.id)}>▶ Start</button> : null)
-                          : r.kind === "redo" ? <Link className="hq-btn hq-btn-ghost hq-btn-sm" href="/hq/coding">Open</Link>
-                          : r.kind === "test" ? <Link className="hq-btn hq-btn-ghost hq-btn-sm" href={`/hq/academics/${r.subject}`}>Open</Link>
-                          : !s.running ? <button className="hq-btn hq-btn-sm" onClick={() => startSession(r.title, r.area)}>▶ Start</button> : null}
-                      </div>
+                      <div className="hq-block-actions"><RecAction r={r} /></div>
                     </div>
-                  )) : <div className="hq-empty"><b>Nothing urgent.</b>Everything planned is done or there's no time left today.</div>}
+                  )) : <div className="hq-empty"><b>Nothing else urgent.</b>Finish the first one, then enjoy the rest of the day.</div>}
                 </div>
               </section>
             ) : null}
@@ -198,6 +198,15 @@ export function HqHome() {
       {toast}
     </div>
   );
+}
+
+function RecAction({ r, big = false }: { r: ReturnType<typeof recommend>["recs"][number]; big?: boolean }) {
+  const s = useHq(); const c = "hq-btn" + (big ? " s2-up-btn" : " hq-btn-sm");
+  if (r.kind === "deadline") return <button className={c + (big ? "" : " hq-btn-ghost")} onClick={() => patch("deadlinesDone", (d) => ({ ...d, [r.id.slice(3)]: true }))}>Mark done</button>;
+  if (r.kind === "redo") return <Link className={c + (big ? "" : " hq-btn-ghost")} href="/hq/coding">Open</Link>;
+  if (r.kind === "test") return <Link className={c + (big ? "" : " hq-btn-ghost")} href={`/hq/academics/${r.subject}`}>Open</Link>;
+  if (s.running) return null;
+  return <button className={c} onClick={() => startSession(r.title, r.area, r.kind === "block" ? r.id : undefined)}>▶ Start</button>;
 }
 
 function addOne(d: string) { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; }

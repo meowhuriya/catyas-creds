@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon } from "@/components/hq/icons";
 
 export function Ring({ pct, size = 96, stroke = 9, label, sub }: { pct: number; size?: number; stroke?: number; label: React.ReactNode; sub?: string }) {
   const r = (size - stroke) / 2; const c = 2 * Math.PI * r;
@@ -23,25 +24,36 @@ export function Bar({ pct, cls = "" }: { pct: number; cls?: string }) {
 }
 
 const TABS = [
-  { href: "/hq", label: "Today" },
-  { href: "/hq/calendar", label: "Calendar" },
-  { href: "/hq/academics", label: "Academics" },
-  { href: "/hq/labs", label: "Labs" },
-  { href: "/hq/marks", label: "Marks" },
-  { href: "/hq/coding", label: "Coding" },
-  { href: "/hq/growth", label: "Growth" },
-  { href: "/hq/transfer", label: "Transfer" },
+  { href: "/hq", label: "Today", icon: "today" },
+  { href: "/hq/calendar", label: "Calendar", icon: "calendar" },
+  { href: "/learn", label: "Lessons", icon: "lessons" },
+  { href: "/hq/academics", label: "Academics", icon: "academics" },
+  { href: "/hq/labs", label: "Labs", icon: "labs" },
+  { href: "/hq/marks", label: "Marks", icon: "marks" },
+  { href: "/hq/coding", label: "Coding", icon: "coding" },
+  { href: "/hq/growth", label: "Growth", icon: "growth" },
+  { href: "/hq/transfer", label: "Transfer", icon: "transfer" },
 ];
-/** Section switcher shown at the top of every HQ page. */
-export function HqTabs() {
+/** The Semester 2 app frame: a dark plum sidebar on laptops (an icon rail when compact), a top bar with a scrolling menu on phones. */
+export function HqTabs({ compact = false }: { compact?: boolean }) {
   const p = usePathname() ?? "";
+  const items = TABS.map((t) => ({ ...t, on: t.href === "/hq" ? p === "/hq" : p.startsWith(t.href) }));
   return (
-    <nav className="hq-tabs" aria-label="Semester 2 HQ">
-      {TABS.map((t) => {
-        const on = t.href === "/hq" ? p === "/hq" : p.startsWith(t.href);
-        return <Link key={t.href} href={t.href} className={"hq-tab" + (on ? " hq-tab-on" : "")} aria-current={on ? "page" : undefined}>{t.label}</Link>;
-      })}
-    </nav>
+    <>
+      <aside className={"s2-side" + (compact ? " s2-side-c" : "")} aria-label="Semester 2">
+        <Link href="/hq" className="s2-brand"><span className="s2-logo">S2</span><span className="s2-brand-t"><b>Semester 2</b><small>Valeria&apos;s Creds</small></span></Link>
+        <nav className="s2-nav">
+          {items.map((t) => <Link key={t.href} href={t.href} className={"s2-nav-i" + (t.on ? " is-on" : "")} aria-current={t.on ? "page" : undefined} title={t.label}><span className={`s2-ico s2-ico-${t.icon}`}><Icon n={t.icon} size={15} /></span><span>{t.label}</span></Link>)}
+        </nav>
+        <Link href="/" className="s2-nav-i s2-out" title="Back to the app"><span className="s2-ico s2-ico-back"><Icon n="back" size={15} /></span><span>Back to the app</span></Link>
+      </aside>
+      <header className="s2-top">
+        <Link href="/hq" className="s2-brand"><span className="s2-logo">S2</span><b>Semester 2</b></Link>
+        <nav className="s2-pills" aria-label="Semester 2">
+          {items.map((t) => <Link key={t.href} href={t.href} className={"s2-pill" + (t.on ? " is-on" : "")} aria-current={t.on ? "page" : undefined}>{t.label}</Link>)}
+        </nav>
+      </header>
+    </>
   );
 }
 

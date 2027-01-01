@@ -20,11 +20,11 @@ export default function HqLabs() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">5 labs · externals {ext ? `${fmtDay(ext.start)} to ${fmtDay(ext.end)}` : ""}{ext && diffDays(today, ext.start) >= 0 ? ` · ${diffDays(today, ext.start)} days away` : ""}</p>
             <h1 className="hq-h1">Labs</h1><p className="hq-sub">The easiest marks of the semester. They only need to be on time: write each record on the day, in 15 minutes.</p></div>
         </header>
-        <HqTabs />
         <RunningBar />
         <div className="hq-grid hq-g3 hq-sec" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))" }}>
           {LABS.map((lab) => {

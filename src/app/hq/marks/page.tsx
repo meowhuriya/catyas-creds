@@ -33,11 +33,11 @@ export default function HqMarks() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">Fill each mark on the day you get it</p><h1 className="hq-h1">Marks and SGPA</h1>
             <p className="hq-sub">Then you always know what the final has to give you.</p></div>
         </header>
-        <HqTabs />
         <RunningBar />
 
         <div className="hq-grid hq-g3 hq-sec">

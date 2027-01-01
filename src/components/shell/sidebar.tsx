@@ -53,6 +53,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Today", href: "/", icon: LayoutDashboard },
       { label: "Semester 2", href: "/hq", icon: Sem2Icon },
+      { label: "Sem 2 lessons", href: "/learn", icon: LessonsIcon },
       { label: "PPS course", href: "/pps", icon: LessonsIcon },
       { label: "Focus", href: "/focus", icon: Timer },
       { label: "Courses", href: "/notes", icon: NotebookPen },

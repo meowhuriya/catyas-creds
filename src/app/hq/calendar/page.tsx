@@ -27,6 +27,7 @@ export default function HqCalendar() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">Semester 2 · 7 Jan to 4 Jul 2027 · 26 weeks</p><h1 className="hq-h1">Calendar</h1></div>
           <div className="hq-row">
@@ -35,7 +36,6 @@ export default function HqCalendar() {
             <button className="hq-btn hq-btn-ghost" disabled={n >= 26} onClick={() => setN(n + 1)}>→</button>
           </div>
         </header>
-        <HqTabs />
         <RunningBar />
 
         <div className="hq-strip" role="tablist" aria-label="Weeks">

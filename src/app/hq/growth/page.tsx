@@ -27,11 +27,11 @@ export default function HqGrowth() {
   return (
     <div className="hq-root">
       <div className="hq-page">
+        <HqTabs />
         <header className="hq-head">
           <div><p className="hq-eyebrow">Outside the syllabus · paused in exam mode</p><h1 className="hq-h1">Growth</h1>
             <p className="hq-sub">Each piece counts only when there is proof: a merged pull request, a paper in five lines, a test passed alone.</p></div>
         </header>
-        <HqTabs />
         <RunningBar />
         <div className="hq-seg hq-sec" role="tablist">
           {SECS.map(([k, l]) => <button key={k} role="tab" aria-selected={sec === k} className={"hq-seg-b" + (sec === k ? " is-on" : "")} onClick={() => go(k)}>{l}</button>)}
