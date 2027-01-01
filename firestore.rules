@@ -637,6 +637,20 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && request.auth.uid == uid;
     }
 
+    // Class wall: a shared 100 x 100 pixel canvas in 100 blocks (c0_0 .. c9_9). Signed-in students can paint; nobody can delete.
+    function validWallBlock(d) {
+      return d.keys().hasOnly(['px', 'by', 'at', 'updatedAt'])
+        && d.px is string && d.px.size() == 100 && d.px.matches('^[0-9a-j.]{100}$')
+        && d.by is list && d.by.size() == 100
+        && d.at is list && d.at.size() == 100
+        && d.updatedAt is int;
+    }
+    match /wall_chunks/{blockId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && blockId.matches('^c[0-9]_[0-9]$') && validWallBlock(request.resource.data);
+      allow delete: if false;
+    }
+
     // leaderboard_profiles: Privacy-safe public peer ranking
     match /leaderboard_profiles/{uid} {
       allow read: if isAuthenticated();

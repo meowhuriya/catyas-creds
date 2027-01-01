@@ -36,6 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Assignments", href: "/assignments", icon: "assignments" },
       { label: "Grades & GPA", href: "/grades", icon: "grades", also: ["/transcript", "/degree"] },
       { label: "Class board", href: "/class", icon: "board" },
+      { label: "Class wall", href: "/wall", icon: "wall" },
       { label: "Calendar", href: "/planner", icon: "planner" },
     ],
   },

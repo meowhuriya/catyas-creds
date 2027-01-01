@@ -15,6 +15,7 @@ import { OwnershipFooter } from "@/components/brand/ownership";
 import { Sticker } from "@/components/brand/sticker";
 import { PixelAvatar } from "@/components/avatar/pixel-avatar";
 import { usePublicAvatar } from "@/lib/avatar/store";
+import { WallPreview } from "@/components/wall/wall-preview";
 
 const KINDS: { id: PostKind; label: string; plural: string; icon: React.ElementType; color: string }[] = [
   { id: "announcement", label: "Announcement", plural: "Announcements", icon: Megaphone, color: "#7C5CD6" },
@@ -139,6 +140,8 @@ export default function ClassBoardPage() {
         </div>
 
         {firebaseUser && cfg === null && <ClaimCard uid={firebaseUser.uid} email={email} />}
+
+        <WallPreview />
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-4">
