@@ -28,6 +28,7 @@ import {
   BadgeCriteriaType,
 } from "@/types/mastery-gamification";
 import { HolographicBadge } from "@/components/leaderboard/HolographicBadge";
+import { PixelAvatar } from "@/components/avatar/pixel-avatar";
 import { triggerCelebration, triggerFloatingReward } from "@/components/ui/CelebrationOverlay";
 import { SoundEngine } from "@/lib/sound-engine";
 
@@ -317,7 +318,9 @@ export default function LeaderboardPage() {
               <span>#1 Champion</span>
             </div>
             <div className="h-20 w-20 mx-auto rounded-full overflow-hidden border-2 border-[#D9A441] bg-white dark:bg-black p-0.5 mt-2 ring-4 ring-[#D9A441]/20">
-              {topThree[0].avatarUrl ? (
+              {topThree[0].avatar ? (
+<PixelAvatar code={topThree[0].avatar} crop="face" className="h-full w-full rounded-full" title={topThree[0].displayName} />
+) : topThree[0].avatarUrl ? (
                 <img src={topThree[0].avatarUrl} alt={topThree[0].displayName} className="h-full w-full object-cover rounded-full" />
               ) : (
                 <div className="h-full w-full flex items-center justify-center font-bold text-2xl bg-[#D9A441]/20 text-[#8A5A12] dark:text-[#E5B555]">
@@ -380,7 +383,9 @@ export default function LeaderboardPage() {
               <span>#1 Champion</span>
             </div>
             <div className="h-20 w-20 mx-auto rounded-full overflow-hidden border-2 border-[#D9A441] bg-white dark:bg-black p-0.5 mt-2 ring-4 ring-[#D9A441]/20">
-              {topThree[0].avatarUrl ? (
+              {topThree[0].avatar ? (
+<PixelAvatar code={topThree[0].avatar} crop="face" className="h-full w-full rounded-full" title={topThree[0].displayName} />
+) : topThree[0].avatarUrl ? (
                 <img src={topThree[0].avatarUrl} alt={topThree[0].displayName} className="h-full w-full object-cover rounded-full" />
               ) : (
                 <div className="h-full w-full flex items-center justify-center font-bold text-2xl bg-[#D9A441]/20">
@@ -413,7 +418,9 @@ export default function LeaderboardPage() {
               #2 Silver
             </div>
             <div className="h-16 w-16 mx-auto rounded-full overflow-hidden border-2 border-[#8C92AC] bg-white dark:bg-black p-0.5 mt-2">
-              {topThree[1].avatarUrl ? (
+              {topThree[1].avatar ? (
+<PixelAvatar code={topThree[1].avatar} crop="face" className="h-full w-full rounded-full" title={topThree[1].displayName} />
+) : topThree[1].avatarUrl ? (
                 <img src={topThree[1].avatarUrl} alt={topThree[1].displayName} className="h-full w-full object-cover rounded-full" />
               ) : (
                 <div className="h-full w-full flex items-center justify-center font-bold text-lg bg-[#8C92AC]/20">
@@ -451,7 +458,9 @@ export default function LeaderboardPage() {
                 #2 Silver
               </div>
               <div className="h-16 w-16 mx-auto rounded-full overflow-hidden border-2 border-[#8C92AC] bg-white dark:bg-black p-0.5 mt-2">
-                {topThree[1].avatarUrl ? (
+                {topThree[1].avatar ? (
+<PixelAvatar code={topThree[1].avatar} crop="face" className="h-full w-full rounded-full" title={topThree[1].displayName} />
+) : topThree[1].avatarUrl ? (
                   <img src={topThree[1].avatarUrl} alt={topThree[1].displayName} className="h-full w-full object-cover rounded-full" />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center font-bold text-lg bg-[#8C92AC]/20">
@@ -487,7 +496,9 @@ export default function LeaderboardPage() {
                 <span>#1 Champion</span>
               </div>
               <div className="h-20 w-20 mx-auto rounded-full overflow-hidden border-2 border-[#D9A441] bg-white dark:bg-black p-0.5 mt-2 ring-4 ring-[#D9A441]/20">
-                {topThree[0].avatarUrl ? (
+                {topThree[0].avatar ? (
+<PixelAvatar code={topThree[0].avatar} crop="face" className="h-full w-full rounded-full" title={topThree[0].displayName} />
+) : topThree[0].avatarUrl ? (
                   <img src={topThree[0].avatarUrl} alt={topThree[0].displayName} className="h-full w-full object-cover rounded-full" />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center font-bold text-2xl bg-[#D9A441]/20">
@@ -522,7 +533,9 @@ export default function LeaderboardPage() {
                 #3 Bronze
               </div>
               <div className="h-16 w-16 mx-auto rounded-full overflow-hidden border-2 border-[#B87333] bg-white dark:bg-black p-0.5 mt-2">
-                {topThree[2].avatarUrl ? (
+                {topThree[2].avatar ? (
+<PixelAvatar code={topThree[2].avatar} crop="face" className="h-full w-full rounded-full" title={topThree[2].displayName} />
+) : topThree[2].avatarUrl ? (
                   <img src={topThree[2].avatarUrl} alt={topThree[2].displayName} className="h-full w-full object-cover rounded-full" />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center font-bold text-lg bg-[#B87333]/20">
@@ -607,7 +620,9 @@ export default function LeaderboardPage() {
                       </td>
                       <td className="py-3 px-4 flex items-center gap-2.5">
                         <div className="h-7 w-7 rounded-full overflow-hidden border border-[#CFC8BB] shrink-0 bg-white dark:bg-black">
-                          {prof.avatarUrl ? (
+                          {prof.avatar ? (
+<PixelAvatar code={prof.avatar} crop="face" className="h-full w-full rounded-full" title={prof.displayName} />
+) : prof.avatarUrl ? (
                             <img src={prof.avatarUrl} alt={prof.displayName} className="h-full w-full object-cover" />
                           ) : (
                             <div className="h-full w-full flex items-center justify-center text-[10px] font-bold">

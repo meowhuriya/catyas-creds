@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark } from "@/components/brand/logo";
 import { AppIcon } from "@/components/brand/app-icons";
 import { NAV_GROUPS, SETTINGS_ITEM, activeHref, type NavItem } from "@/components/shell/nav-config";
+import { PixelAvatar } from "@/components/avatar/pixel-avatar";
+import { useMyAvatar } from "@/lib/avatar/store";
+import { useDisplayName } from "@/lib/profile/store";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -21,6 +24,8 @@ const FOLD_KEY = "vc_nav_folds_v1";
 export function Sidebar({ collapsed, onToggle, onHide }: SidebarProps) {
   const pathname = usePathname() ?? "/";
   const active = activeHref(pathname);
+  const { config: myAvatar } = useMyAvatar();
+  const myName = useDisplayName();
   const [folds, setFolds] = React.useState<Record<string, boolean>>({});
   React.useEffect(() => {
     try { setFolds(JSON.parse(localStorage.getItem(FOLD_KEY) || "{}")); } catch { /* private mode */ }
@@ -81,6 +86,10 @@ export function Sidebar({ collapsed, onToggle, onHide }: SidebarProps) {
       </nav>
 
       <div className="shrink-0 p-3 space-y-1">
+        <Link href="/avatar" className={cn("vc-me", pathname === "/avatar" && "is-on", collapsed && "is-c")} title={collapsed ? "My avatar" : undefined}>
+          <PixelAvatar config={myAvatar} crop="face" />
+          {!collapsed && <span className="min-w-0"><b className="truncate">{myName}</b><small>{myAvatar ? "Edit my avatar" : "Make your avatar"}</small></span>}
+        </Link>
         {renderItem(SETTINGS_ITEM)}
         {collapsed && <button onClick={onToggle} title="Expand sidebar" aria-label="Expand sidebar" className="vc-side-btn w-full justify-center flex"><ChevronRight className="h-4 w-4" /></button>}
       </div>

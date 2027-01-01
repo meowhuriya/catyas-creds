@@ -41,6 +41,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: "me", title: "Me",
     items: [
+      { label: "My avatar", href: "/avatar", icon: "avatar" },
       { label: "Namaz & Quran", href: "/deen", icon: "deen" },
       { label: "Certificates", href: "/certificates", icon: "certs" },
       { label: "Leaderboard", href: "/leaderboard", icon: "trophy" },

@@ -13,6 +13,8 @@ import { SUBJECTS, getSubject, subjectColor } from "@/lib/notes/curriculum";
 import { cn } from "@/lib/utils";
 import { OwnershipFooter } from "@/components/brand/ownership";
 import { Sticker } from "@/components/brand/sticker";
+import { PixelAvatar } from "@/components/avatar/pixel-avatar";
+import { usePublicAvatar } from "@/lib/avatar/store";
 
 const KINDS: { id: PostKind; label: string; plural: string; icon: React.ElementType; color: string }[] = [
   { id: "announcement", label: "Announcement", plural: "Announcements", icon: Megaphone, color: "#7C5CD6" },
@@ -267,7 +269,7 @@ function PostCard({ p, first, isNew, flash, canEdit, onEdit }: { p: ClassPost; f
             {p.pinned && <span className="inline-flex items-center gap-1 text-app-ink-muted"><Pin className="h-3 w-3" />Pinned</span>}
             {isNew && <span className="rounded-full bg-app-accent px-1.5 py-px text-[11px] font-semibold text-white">New</span>}
             {p.due && <span className={cn("font-medium", overdue ? "text-app-ink-muted" : "text-amber-700 dark:text-amber-300")}>{dueText(p.due)}</span>}
-            <span className="ml-auto text-app-ink-muted">{p.authorName} · {rel(p.createdAt)}{p.updatedAt !== p.createdAt ? " · edited" : ""}</span>
+            <span className="ml-auto inline-flex items-center gap-1.5 text-app-ink-muted"><AuthorAvatar uid={p.authorUid} />{p.authorName} · {rel(p.createdAt)}{p.updatedAt !== p.createdAt ? " · edited" : ""}</span>
           </div>
           <h2 className="text-[16px] font-semibold leading-snug text-app-ink">{p.title}</h2>
           {p.body.trim() && <Rich text={p.body} />}
@@ -498,4 +500,10 @@ function OwnerPanel({ cfg }: { cfg: BoardConfig }) {
       )}
     </section>
   );
+}
+
+/** The poster's pixel avatar next to her name, if she has made one. */
+function AuthorAvatar({ uid }: { uid: string }) {
+  const code = usePublicAvatar(uid);
+  return code ? <PixelAvatar code={code} crop="face" size={20} className="rounded-full" /> : null;
 }

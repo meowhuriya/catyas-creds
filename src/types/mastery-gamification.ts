@@ -144,6 +144,8 @@ export interface LeaderboardProfile {
   uid: string;
   displayName: string;
   avatarUrl?: string;
+  /** Pixel avatar (JSON string from the avatar maker). */
+  avatar?: string;
   squadCode?: string; // 6-char alphanumeric invite code
   xp: number;
   weeklyStudyMinutes: number;
@@ -176,6 +178,7 @@ export const LeaderboardProfileSchema = z.object({
   uid: z.string(),
   displayName: z.string(),
   avatarUrl: z.string().optional(),
+  avatar: z.string().max(2000).optional(),
   squadCode: z.string().optional(),
   xp: z.number().default(0),
   weeklyStudyMinutes: z.number().default(0),

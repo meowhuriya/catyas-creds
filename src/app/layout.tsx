@@ -9,6 +9,7 @@ import "@/styles/hq.css";
 import "@/styles/learn.css";
 import "@/styles/sem2.css";
 import "@/styles/ios.css";
+import "@/styles/avatar.css";
 import { DataStoreProvider } from "@/lib/repository";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider } from "@/lib/theme/theme-context";

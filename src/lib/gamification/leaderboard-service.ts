@@ -399,6 +399,25 @@ export class LeaderboardService {
     return { profile: { ...profile }, unlockedBadges: newlyUnlocked, xpEarned: xpGain };
   }
 
+  /** Saves the student's pixel avatar on her public profile (so classmates see it), keeping the cached copy in step. */
+  static async setAvatar(uid: string, displayName: string, avatar: string): Promise<void> {
+    const cached = inMemoryProfiles.get(uid);
+    if (cached) cached.avatar = avatar;
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_PROFILES_KEY);
+        if (raw) {
+          const list = JSON.parse(raw) as LeaderboardProfile[];
+          const me = list.find((p) => p.uid === uid);
+          if (me) { me.avatar = avatar; localStorage.setItem(LOCAL_STORAGE_PROFILES_KEY, JSON.stringify(list)); }
+        }
+      } catch {}
+    }
+    if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+    await this.ensureProfile(uid, displayName);
+    await updateDoc(doc(db, "leaderboard_profiles", uid), { avatar });
+  }
+
   // 6. Squad & Settings Actions
   static async updateSquad(uid: string, squadCode: string): Promise<LeaderboardProfile> {
     const prof = (await this.getUserProfile(uid))!;
