@@ -1,0 +1,95 @@
+/* Valeria's Creds, iOS look. Default for everyone; Settings → Appearance → "Classic look" removes data-look and brings back the old themes.
+   Apple grey paper, white rounded cards, system font (SF Pro on Apple devices), soft sticker colours, blue actions, the ladybug as brand.
+   Loaded last so it wins over globals.css and the old theme layers. */
+html[data-look="ios"]{
+  --ios-bg:#F5F5F7;--ios-surface:#FFFFFF;--ios-fill:#F0F0F3;--ios-line:#E6E6EB;--ios-line-2:#D8D8DE;
+  --ios-ink:#1D1D1F;--ios-ink-2:#48484D;--ios-mute:#86868B;--ios-blue:#0A72EF;--ios-blue-soft:#E8F1FE;--ios-red:#D9463E;
+  --matcha:#DCEBB0;--blush:#FFD3E0;--butter:#FFE9A8;--baby:#D3E7FB;
+  --ios-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 20px -8px rgba(0,0,0,.12);
+  --ios-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",ui-sans-serif,system-ui,sans-serif;
+  --ios-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Tight","Inter",ui-sans-serif,system-ui,sans-serif;
+}
+html[data-look="ios"][data-theme="clove"]{
+  --ios-bg:#000;--ios-surface:#1C1C1E;--ios-fill:#2C2C2E;--ios-line:#2C2C2E;--ios-line-2:#3A3A3C;
+  --ios-ink:#F5F5F7;--ios-ink-2:#D1D1D6;--ios-mute:#98989D;--ios-blue:#3D9BFF;--ios-blue-soft:#0D2340;--ios-red:#FF6961;
+  --ios-shadow:0 0 0 1px rgba(255,255,255,.04),0 10px 30px -14px rgba(0,0,0,.8);
+}
+html[data-look="ios"][data-theme="pearl"],html[data-look="ios"][data-theme="clove"],html[data-look="ios"][data-theme="pearl"][data-accent],html[data-look="ios"][data-theme="clove"][data-accent]{--color-bg:var(--ios-bg) !important;--color-surface:var(--ios-surface) !important;--color-surface-muted:var(--ios-fill) !important;--color-border:var(--ios-line) !important;--color-border-secondary:var(--ios-line-2) !important;--color-ink:var(--ios-ink) !important;--color-ink-muted:var(--ios-mute) !important;--color-secondary:var(--ios-ink-2) !important;--color-eyebrow:var(--ios-mute) !important;--color-accent:var(--ios-blue) !important;--color-accent-hover:color-mix(in srgb,var(--ios-blue) 88%,#000) !important;--color-crimson:var(--ios-red) !important;--color-success:#1F9D55 !important;--color-warning:#C76A00 !important;--color-danger:var(--ios-red) !important;--color-info:var(--ios-blue) !important;--accent:var(--ios-blue) !important;--accent-soft:var(--ios-blue-soft) !important;--ctl-fill:var(--ios-fill) !important;--wash:color-mix(in srgb,var(--ios-ink) 5%,transparent) !important;--hair:var(--ios-line) !important;--hair-strong:var(--ios-line-2) !important;--line:var(--ios-line) !important;--mute:var(--ios-mute) !important;--card-shadow:var(--ios-shadow) !important;--focus-ring:0 0 0 2px var(--ios-bg),0 0 0 4px var(--ios-blue) !important;--iri:linear-gradient(120deg,#DCEBB0,#FFD3E0,#D3E7FB) !important;--font-body:var(--ios-font) !important;--font-display:var(--ios-display) !important;--font-fraunces:var(--ios-display) !important;}
+html[data-look="ios"] body{background:var(--ios-bg)!important;background-image:none!important;color:var(--ios-ink)!important;font-family:var(--ios-font)!important;-webkit-font-smoothing:antialiased}
+html[data-look="ios"] body::before,html[data-look="ios"] body::after{display:none!important;content:none!important}
+html[data-look="ios"] .font-serif,html[data-look="ios"] .font-display,html[data-look="ios"] h1,html[data-look="ios"] h2,html[data-look="ios"] h3{font-family:var(--ios-display)!important;letter-spacing:-.025em}
+html[data-look="ios"] h1{font-weight:800}
+html[data-look="ios"] .font-sans{font-family:var(--ios-font)!important}
+html[data-look="ios"] ::selection{background:var(--baby)}
+
+/* cards, controls */
+html[data-look="ios"] .rounded-card{border-radius:20px!important}
+html[data-look="ios"] .rounded-control{border-radius:12px!important}
+html[data-look="ios"] .shadow-card,html[data-look="ios"] .shadow-dialog{box-shadow:var(--ios-shadow)!important}
+html[data-look="ios"] button.bg-\[var\(--color-accent\)\],html[data-look="ios"] a.bg-\[var\(--color-accent\)\]{border-radius:999px}
+
+/* old-school hard-coded colours (cream paper, crimson, brown ink) mapped to the iOS palette */
+html[data-look="ios"] .bg-\[\#FBF6EC\]{background-color:var(--ios-surface)!important}
+html[data-look="ios"] .bg-\[\#FAF7F2\]{background-color:var(--ios-surface)!important}
+html[data-look="ios"] .bg-\[\#E5D5C5\]{background-color:var(--ios-fill)!important}
+html[data-look="ios"] .bg-\[\#A82E46\]{background-color:var(--ios-blue)!important}
+html[data-look="ios"] .bg-\[\#C93A55\]{background-color:var(--ios-blue)!important}
+html[data-look="ios"] .bg-\[\#D9485F\]{background-color:var(--ios-blue)!important}
+html[data-look="ios"] .text-\[\#4B5160\]{color:var(--ios-mute)!important}
+html[data-look="ios"] .text-\[\#14161F\]{color:var(--ios-ink)!important}
+html[data-look="ios"] .text-\[\#A82E46\]{color:var(--ios-blue)!important}
+html[data-look="ios"] .text-\[\#C93A55\]{color:var(--ios-blue)!important}
+html[data-look="ios"] .text-\[\#D9485F\]{color:var(--ios-blue)!important}
+html[data-look="ios"] .border-\[\#E4D9C0\]{border-color:var(--ios-line)!important}
+html[data-look="ios"] .border-\[\#CFC8BB\]{border-color:var(--ios-line-2)!important}
+html[data-look="ios"] .border-\[\#E5D5C5\]{border-color:var(--ios-line)!important}
+html[data-look="ios"] .border-\[\#C93A55\]{border-color:var(--ios-blue)!important}
+html[data-look="ios"] .border-\[\#A82E46\]{border-color:var(--ios-blue)!important}
+html[data-look="ios"] .border-\[\#D9485F\]{border-color:var(--ios-blue)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#221A1C\]{background-color:var(--ios-surface)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#1A1214\]{background-color:var(--ios-bg)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#1E1416\]{background-color:var(--ios-surface)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#150F11\]{background-color:var(--ios-bg)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#3D2D31\]{background-color:var(--ios-fill)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#1E1618\]{background-color:var(--ios-surface)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#251A1D\]{background-color:var(--ios-fill)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:bg-\[\#C93A55\]{background-color:var(--ios-blue)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:text-\[\#F6EBD3\]{color:var(--ios-ink)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:text-\[\#CFC8BB\]{color:var(--ios-mute)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:text-\[\#D1C7B7\]{color:var(--ios-mute)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:text-\[\#F48FA0\]{color:var(--ios-blue)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:border-\[\#3D2D31\]{border-color:var(--ios-line)!important}
+html[data-look="ios"][data-theme="clove"] .dark\:border-\[\#4B3639\]{border-color:var(--ios-line-2)!important}
+
+/* app icons */
+.vc-appicon{display:inline-grid;place-items:center;flex:none;box-shadow:inset 0 -1px 0 rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.14)}
+.vc-appicon svg{display:block;filter:drop-shadow(0 .5px .5px rgba(0,0,0,.12))}
+
+/* sidebar */
+.vc-side{border-radius:22px;background:color-mix(in srgb,var(--color-surface) 70%,transparent);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);box-shadow:0 0 0 1px var(--color-border),var(--card-shadow);transition:width .2s}
+.vc-side-btn{border-radius:8px;padding:6px;color:var(--color-ink-muted)}.vc-side-btn:hover{background:var(--color-surface-muted);color:var(--color-ink)}
+.vc-nav-g+.vc-nav-g{margin-top:14px}
+.vc-nav-h{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0 10px 6px;margin:0;font:650 12px/1 var(--font-body,system-ui);color:var(--color-ink-muted);text-align:left;background:none;border:0;cursor:default}
+button.vc-nav-h{cursor:pointer}button.vc-nav-h:hover{color:var(--color-ink)}
+.vc-nav-sep{margin:6px 12px 10px;border-top:1px solid var(--color-border)}
+.vc-nav-list{display:grid;gap:1px}
+.vc-nav-i{display:flex;align-items:center;gap:11px;height:38px;padding:0 8px;border-radius:11px;font-size:14px;font-weight:500;color:var(--color-ink);text-decoration:none;transition:background .15s}
+.vc-nav-i:hover{background:var(--wash,rgba(0,0,0,.05))}
+.vc-nav-i.is-on{background:color-mix(in srgb,var(--color-ink) 8%,transparent);font-weight:650}
+.vc-nav-i.is-c{justify-content:center;padding:0}
+
+/* phone tab bar + menu sheet */
+.vc-tabbar{position:fixed;inset:auto 0 0 0;z-index:40;display:flex;justify-content:space-around;align-items:flex-start;padding:7px 6px calc(env(safe-area-inset-bottom,0px) + 7px);
+  background:color-mix(in srgb,var(--color-surface) 78%,transparent);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-top:1px solid var(--color-border)}
+.vc-tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;font-size:10.5px;font-weight:600;color:var(--color-ink-muted);text-decoration:none;background:none;border:0;padding:0;opacity:.72}
+.vc-tab.is-on{color:var(--color-ink);opacity:1}.vc-tab.is-on .vc-appicon{transform:translateY(-1px) scale(1.06)}
+.vc-sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.28);backdrop-filter:blur(2px)}
+.vc-sheet{position:fixed;inset:auto 0 0 0;max-height:82vh;overflow:auto;border-radius:22px 22px 0 0;background:var(--color-bg);padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 90px);box-shadow:0 -10px 40px -10px rgba(0,0,0,.25)}
+.vc-sheet-grab{width:38px;height:5px;border-radius:5px;background:var(--color-border-secondary);margin:2px auto 10px}
+.vc-sheet-t{font:750 20px var(--font-display,system-ui);letter-spacing:-.02em;color:var(--color-ink)}
+.vc-sheet-x{border-radius:999px;padding:7px;background:var(--color-surface-muted);color:var(--color-ink-muted)}
+.vc-sheet-g{margin-top:12px}.vc-sheet-h{margin:0 4px 6px;font:650 12.5px var(--font-body,system-ui);color:var(--color-ink-muted)}
+.vc-sheet-list{border-radius:16px;background:var(--color-surface);overflow:hidden}
+.vc-sheet-i{display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:15.5px;color:var(--color-ink);text-decoration:none}
+.vc-sheet-i+.vc-sheet-i{background:linear-gradient(var(--color-border),var(--color-border)) right top/calc(100% - 54px) 1px no-repeat}
+.vc-sheet-i.is-on{font-weight:650}

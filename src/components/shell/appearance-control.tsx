@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useTheme } from "@/lib/theme/theme-context";
 import { THEMES } from "@/lib/theme/accent";
 import { cn } from "@/lib/utils";
+import { useLook } from "@/lib/theme/look";
 
 /** Theme picker: each theme is a whole look (surfaces, text and accent together). */
 export function AppearancePanel({ className }: { className?: string }) {
@@ -75,10 +76,28 @@ export function AppearanceControl() {
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[300px] p-4">
-          <p className="mb-3 font-display text-[15px] font-semibold text-[var(--color-ink)]">Theme</p>
-          <AppearancePanel />
+          <LookSwitch />
         </PopoverContent>
       </Popover>
+    </div>
+  );
+}
+
+/** iOS look (default) or the classic themes. The classic theme grid shows only in the classic look. */
+function LookSwitch() {
+  const [look, setLook] = useLook();
+  return (
+    <div>
+      <p className="mb-2 font-display text-[15px] font-semibold text-[var(--color-ink)]">Look</p>
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-[var(--color-surface-muted)] p-1">
+        {(["ios", "classic"] as const).map((l) => (
+          <button key={l} type="button" onClick={() => setLook(l)} aria-pressed={look === l}
+            className={cn("rounded-lg px-3 py-1.5 text-[13px] font-semibold transition", look === l ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm" : "text-[var(--color-ink-muted)]")}>
+            {l === "ios" ? "iOS" : "Classic themes"}
+          </button>
+        ))}
+      </div>
+      {look === "classic" ? <AppearancePanel /> : <p className="text-[12.5px] text-[var(--color-ink-muted)]">Apple-style look with soft sticker colours. Use the moon button for dark mode.</p>}
     </div>
   );
 }

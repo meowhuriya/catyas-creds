@@ -3,142 +3,59 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Target,
-  Timer,
-  LayoutDashboard,
-  Clock,
-  BookOpen,
-  Calendar,
-  GraduationCap,
-  Menu,
-  FileText,
-  Award,
-  Settings,
-  X,
-  ClipboardCheck,
-  NotebookPen,
-  Moon,
-  Megaphone,
-  Layers,
-  BookOpenCheck as LessonsIcon,
-  Swords as MissionsIcon,
-  FlaskConical as TutorIcon,
-  ListChecks as TrackerIcon,
-  Network as BrainMapIcon,
-  ListChecks as CheckerIcon,
-  CalendarRange as Sem2Icon,
-} from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AppIcon, type AppIconName } from "@/components/brand/app-icons";
+import { NAV_GROUPS, SETTINGS_ITEM, activeHref } from "@/components/shell/nav-config";
 
+const TABS: { label: string; href: string; icon: AppIconName }[] = [
+  { label: "Today", href: "/", icon: "today" },
+  { label: "Sem 2", href: "/hq", icon: "sem2" },
+  { label: "Lessons", href: "/learn", icon: "lessons" },
+  { label: "Focus", href: "/focus", icon: "focus" },
+];
+
+/** Phone tab bar (frosted, iOS style) and a "More" sheet with the full grouped menu. */
 export function MobileTabBar() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
+  const active = activeHref(pathname);
   const [moreOpen, setMoreOpen] = React.useState(false);
-
-  const mainTabs = [
-    { label: "Today", href: "/", icon: LayoutDashboard },
-    { label: "Courses", href: "/notes", icon: NotebookPen },
-    { label: "Exams", href: "/prep", icon: Target },
-    { label: "PPS", href: "/pps", icon: LessonsIcon },
-    { label: "Focus", href: "/focus", icon: Timer },
-  ];
-
-  const moreItems = [
-    { label: "Semester 2", href: "/hq", icon: Sem2Icon },
-    { label: "Sem 2 lessons", href: "/learn", icon: LessonsIcon },
-    { label: "Assignments", href: "/assignments", icon: ClipboardCheck },
-    { label: "Namaz & Quran", href: "/deen", icon: Moon },
-    { label: "Class board", href: "/class", icon: Megaphone },
-    { label: "Grades, transcript & degree", href: "/grades", icon: GraduationCap },
-    { label: "Certificates", href: "/certificates", icon: Award },
-    { label: "Calendar", href: "/planner", icon: Calendar },
-    { label: "Settings", href: "/settings", icon: Settings },
-    { label: "Missions", href: "/missions", icon: MissionsIcon },
-    { label: "Chemistry Tutor", href: "/tutor", icon: TutorIcon },
-    { label: "Lessons (earlier)", href: "/lessons", icon: LessonsIcon },
-    { label: "Question tracker", href: "/tracker", icon: TrackerIcon },
-    { label: "Flashcards", href: "/cards", icon: Layers },
-    { label: "Brain map", href: "/brain", icon: BrainMapIcon },
-    { label: "Step checker", href: "/coach", icon: CheckerIcon },
-  ];
+  React.useEffect(() => setMoreOpen(false), [pathname]);
+  const tabOn = (href: string) => (href === "/" ? pathname === "/" : href === "/hq" ? pathname.startsWith("/hq") : pathname.startsWith(href));
 
   return (
     <>
-      {/* "More" Drawer for mobile */}
       {moreOpen && (
-        <div className="fixed inset-0 z-50 md:hidden bg-black/50 backdrop-blur-sm animate-in fade-in-0">
-          <div className="fixed inset-x-0 bottom-16 rounded-t-[14px] border-t border-[#E4D9C0] dark:border-[#3D2D31] bg-[#FBF6EC] dark:bg-[#221A1C] p-4 shadow-dialog">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E4D9C0] dark:border-[#3D2D31] mb-3">
-              <span className="font-serif text-sm font-semibold text-[#14161F] dark:text-[#F6EBD3]">
-                More
-              </span>
-              <button
-                onClick={() => setMoreOpen(false)}
-                className="rounded-[6px] p-1 text-[#4B5160] dark:text-[#D1C7B7] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <X className="h-4 w-4" />
-              </button>
+        <div className="vc-sheet-bg md:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="vc-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Menu">
+            <div className="vc-sheet-grab" />
+            <div className="flex items-center justify-between pb-2">
+              <span className="vc-sheet-t">Menu</span>
+              <button onClick={() => setMoreOpen(false)} className="vc-sheet-x" aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
-            <div className="space-y-1">
-              {moreItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMoreOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 rounded-[6px] px-3 py-2 text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-[#C93A55]/10 text-[#C93A55] dark:text-[#F48FA0] font-semibold"
-                        : "text-[#4B5160] dark:text-[#D1C7B7] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#14161F] dark:hover:text-[#F6EBD3]"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+            {[...NAV_GROUPS, { key: "set", title: null, items: [SETTINGS_ITEM] }].map((g) => (
+              <div key={g.key} className="vc-sheet-g">
+                {g.title ? <p className="vc-sheet-h">{g.title}</p> : null}
+                <div className="vc-sheet-list">
+                  {g.items.map((it) => (
+                    <Link key={it.href + it.label} href={it.href} className={cn("vc-sheet-i", it.href === active && "is-on")}>
+                      <AppIcon name={it.icon} size={30} /><span>{it.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
-
-      {/* Persistent Bottom Bar on Mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-[#E4D9C0] dark:border-[#3D2D31] bg-[#FBF6EC] dark:bg-[#221A1C] px-2 shadow-lg md:hidden select-none">
-        {mainTabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive =
-            tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
-
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 rounded-[6px] py-1 px-3 text-[11px] font-medium transition-colors",
-                isActive
-                  ? "text-[#C93A55] dark:text-[#F48FA0] font-semibold"
-                  : "text-[#4B5160] dark:text-[#D1C7B7] hover:text-[#14161F] dark:hover:text-[#F6EBD3]"
-              )}
-            >
-              <Icon className="h-5 w-5" />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
-
-        {/* More button */}
-        <button
-          onClick={() => setMoreOpen(!moreOpen)}
-          className={cn(
-            "flex flex-col items-center justify-center gap-1 rounded-[6px] py-1 px-3 text-[11px] font-medium transition-colors text-[#4B5160] dark:text-[#D1C7B7] hover:text-[#14161F] dark:hover:text-[#F6EBD3]",
-            moreOpen && "text-[#C93A55] dark:text-[#F48FA0] font-semibold"
-          )}
-        >
-          <Menu className="h-5 w-5" />
-          <span>More</span>
+      <nav className="vc-tabbar md:hidden select-none" aria-label="Main">
+        {TABS.map((t) => (
+          <Link key={t.href} href={t.href} className={cn("vc-tab", tabOn(t.href) && "is-on")}>
+            <AppIcon name={t.icon} size={26} /><span>{t.label}</span>
+          </Link>
+        ))}
+        <button onClick={() => setMoreOpen((o) => !o)} className={cn("vc-tab", moreOpen && "is-on")} aria-expanded={moreOpen}>
+          <AppIcon name="more" size={26} /><span>More</span>
         </button>
       </nav>
     </>

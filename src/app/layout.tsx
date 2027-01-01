@@ -8,6 +8,7 @@ import "@/styles/pps.css";
 import "@/styles/hq.css";
 import "@/styles/learn.css";
 import "@/styles/sem2.css";
+import "@/styles/ios.css";
 import { DataStoreProvider } from "@/lib/repository";
 import { ToastProvider } from "@/components/ui/toast";
 import { ThemeProvider } from "@/lib/theme/theme-context";
@@ -48,6 +49,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="pearl"
+      data-look="ios"
       data-variant="ivory"
       className="antialiased"
       suppressHydrationWarning
@@ -65,6 +67,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 var d = document.documentElement;
+                try { if (localStorage.getItem("vc_look_v1") === "classic") d.removeAttribute("data-look"); } catch (e) {}
                 try {
                   var t = localStorage.getItem("vc_theme_v1") || "ivory";
                   var dark = t === "midnight" || t === "graphite";

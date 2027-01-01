@@ -244,3 +244,14 @@
 .s2-date.is-today{background:#dcebb0}.s2-date.is-today b,.s2-date.is-today small{color:var(--matcha-ink)}
 .pp-root.s2 .pp-nav-prog>span{background:linear-gradient(90deg,#e8a06a,#e98aa8)}
 .s2-c-maths{background:#eee8fb!important}.s2-c-ds{background:#e2f3ec!important}.s2-c-physics{background:#e5effb!important}.s2-c-bee{background:#fbf1dc!important}.s2-c-drawing{background:#fbe8ee!important}
+
+/* Inside the app's one sidebar: no Semester 2 sidebar of its own, just a segmented tab row */
+.hq-root,.pp-root.s2,.pp-root.s2.s2-compact{padding-left:0!important;--side:0px}
+.s2-side,.s2-top{display:none!important}
+.s2-seg{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);width:fit-content;max-width:100%}
+.s2-seg::-webkit-scrollbar{display:none}
+.s2-seg-i{flex:none;padding:7px 14px;border-radius:10px;font:600 13.5px var(--sans);color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.s2-seg-i:hover{color:var(--ink)}
+.s2-seg-i.is-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px -3px rgba(0,0,0,.12)}
+.pp-root.s2>.s2-seg{margin:24px clamp(16px,3.2vw,44px) 0}
+@media(max-width:700px){.s2-seg{width:auto}}

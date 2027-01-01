@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@/components/hq/icons";
 
 export function Ring({ pct, size = 96, stroke = 9, label, sub }: { pct: number; size?: number; stroke?: number; label: React.ReactNode; sub?: string }) {
   const r = (size - stroke) / 2; const c = 2 * Math.PI * r;
@@ -34,26 +33,15 @@ const TABS = [
   { href: "/hq/growth", label: "Growth", icon: "growth" },
   { href: "/hq/transfer", label: "Transfer", icon: "transfer" },
 ];
-/** The Semester 2 app frame: a dark plum sidebar on laptops (an icon rail when compact), a top bar with a scrolling menu on phones. */
+/** Semester 2 section tabs: an iOS segmented row at the top of each page. The app's main sidebar holds the same links. */
 export function HqTabs({ compact = false }: { compact?: boolean }) {
   const p = usePathname() ?? "";
+  if (compact) return null;
   const items = TABS.map((t) => ({ ...t, on: t.href === "/hq" ? p === "/hq" : p.startsWith(t.href) }));
   return (
-    <>
-      <aside className={"s2-side" + (compact ? " s2-side-c" : "")} aria-label="Semester 2">
-        <Link href="/hq" className="s2-brand"><span className="s2-logo">S2</span><span className="s2-brand-t"><b>Semester 2</b><small>Valeria&apos;s Creds</small></span></Link>
-        <nav className="s2-nav">
-          {items.map((t) => <Link key={t.href} href={t.href} className={"s2-nav-i" + (t.on ? " is-on" : "")} aria-current={t.on ? "page" : undefined} title={t.label}><span className={`s2-ico s2-ico-${t.icon}`}><Icon n={t.icon} size={15} /></span><span>{t.label}</span></Link>)}
-        </nav>
-        <Link href="/" className="s2-nav-i s2-out" title="Back to the app"><span className="s2-ico s2-ico-back"><Icon n="back" size={15} /></span><span>Back to the app</span></Link>
-      </aside>
-      <header className="s2-top">
-        <Link href="/hq" className="s2-brand"><span className="s2-logo">S2</span><b>Semester 2</b></Link>
-        <nav className="s2-pills" aria-label="Semester 2">
-          {items.map((t) => <Link key={t.href} href={t.href} className={"s2-pill" + (t.on ? " is-on" : "")} aria-current={t.on ? "page" : undefined}>{t.label}</Link>)}
-        </nav>
-      </header>
-    </>
+    <nav className="s2-seg" aria-label="Semester 2">
+      {items.map((t) => <Link key={t.href} href={t.href} className={"s2-seg-i" + (t.on ? " is-on" : "")} aria-current={t.on ? "page" : undefined}>{t.label}</Link>)}
+    </nav>
   );
 }
 
