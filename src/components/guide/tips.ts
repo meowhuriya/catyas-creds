@@ -3,9 +3,9 @@ export interface TabTips { title: string; tips: string[] }
 
 export const TIPS: Record<string, TabTips> = {
   "/": { title: "Welcome to Valeria's Creds!", tips: [
-    "Hi, I'm Huriya, I made this app. I'll pop up on each tab the first time you open it to show you around.",
+    "Hi, I'm Valeria, your guide to this app! I'll pop up on each tab the first time you open it to show you around.",
     "This is Today: your upcoming exams, assignments that are due, and your courses, all in one place.",
-    "Tap the little face button in the corner any time to hear the tips for a page again.",
+    "Tap my little face in the corner any time to hear the tips for a page again.",
   ] },
   "/hq": { title: "Semester 2", tips: [
     "Start with the green card at the top. It's the one thing to do first today.",

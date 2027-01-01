@@ -190,7 +190,7 @@ export default function AvatarPage() {
           </button>
           {isOwner && (
             <button type="button" className="av-guide-btn" onClick={makeGuide} disabled={guideState === "busy"}>
-              {guideState === "busy" ? "Publishing…" : guideState === "done" ? "You're the app guide now ✓" : guideState === "error" ? "Couldn't publish, try again" : "Make this the app guide"}
+              {guideState === "busy" ? "Publishing…" : guideState === "done" ? "Valeria looks like you now ✓" : guideState === "error" ? "Couldn't publish, try again" : "Make this Valeria, the app guide"}
             </button>
           )}
           {unlockCard("for-desk")}

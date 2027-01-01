@@ -10,7 +10,7 @@ import { tipsFor } from "./tips";
 import { cn } from "@/lib/utils";
 
 /**
- * The app guide: Huriya's avatar pops up the first time you open a tab and explains it in a few short tips.
+ * The app guide, Valeria (drawn with the owner's avatar), pops up the first time you open a tab and explains it in a few short tips.
  * Afterwards a small face button stays in the corner to bring the tips back.
  */
 export function Guide() {
@@ -36,16 +36,17 @@ export function Guide() {
   // inside a lesson or test the page's own buttons sit in the corner, so the face button stays away there
   const deep = /^\/(learn|lessons|pps|missions)\/[^/]+\/.+/.test(path);
   if (!open) return deep ? null : (
-    <button type="button" className="vc-guide-fab" onClick={() => { setStep(0); setOpen(true); }} title="Tips for this page" aria-label="Show tips for this page">
+    <button type="button" className="vc-guide-fab" onClick={() => { setStep(0); setOpen(true); }} title="Ask Valeria about this page" aria-label="Ask Valeria about this page">
       <PixelAvatar code={avatar} crop="face" className="vc-guide-fab-av" />
       <span aria-hidden>?</span>
     </button>
   );
   return (
-    <div className="vc-guide" role="dialog" aria-label={`Tips: ${tab.title}`}>
-      <PixelAvatar code={avatar} crop="face" className="vc-guide-av" />
+    <div className="vc-guide" role="dialog" aria-label={`Valeria's tips: ${tab.title}`}>
+      <PixelAvatar code={avatar} crop="face" className="vc-guide-av" title="Valeria" />
       <div className="vc-guide-bubble">
         <button type="button" className="vc-guide-x" onClick={close} aria-label="Close tips"><X className="h-4 w-4" /></button>
+        <small className="vc-guide-name">Valeria</small>
         <b>{tab.title}</b>
         <p key={step}>{tab.tips[step]}</p>
         <div className="vc-guide-foot">
