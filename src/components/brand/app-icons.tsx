@@ -7,7 +7,7 @@ import * as React from "react";
 export type AppIconName =
   | "today" | "sem2" | "lessons" | "calendar" | "academics" | "labs" | "marks" | "coding" | "growth" | "transfer"
   | "focus" | "courses" | "exams" | "cards" | "assignments" | "grades" | "board" | "planner" | "deen" | "certs"
-  | "trophy" | "settings" | "archive" | "back" | "more" | "avatar";
+  | "trophy" | "settings" | "archive" | "back" | "more" | "avatar" | "cafe";
 
 const TILE: Record<AppIconName, [string, string]> = {
   today: ["#FFB870", "#FF8A3D"], sem2: ["#8FD08A", "#4FAF5C"], lessons: ["#7DB7FF", "#3D84F0"], calendar: ["#FF8C8C", "#F04E55"],
@@ -17,6 +17,7 @@ const TILE: Record<AppIconName, [string, string]> = {
   board: ["#FFB38A", "#F0794A"], planner: ["#FF8C8C", "#F04E55"], deen: ["#6FC7B0", "#2E8F7A"], certs: ["#F7CB6B", "#D99A2B"],
   trophy: ["#FFD36E", "#EFA52E"], settings: ["#C9CBD3", "#8E919C"], archive: ["#D6C8B6", "#A89580"], back: ["#E4E4EA", "#C4C4CC"], more: ["#C9CBD3", "#8E919C"],
   avatar: ["#FFB3CB", "#F0709E"],
+  cafe: ["#D9A77E", "#A8693F"],
 };
 
 const W = "#fff";
@@ -43,6 +44,7 @@ const G: Record<AppIconName, React.ReactNode> = {
   deen: <><path d="M15.8 4.2A8 8 0 1 0 19.8 16a6.4 6.4 0 0 1-4-11.8z" fill={W} /><path d="m17.6 7.2.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill={S} /></>,
   certs: <><circle cx="12" cy="10" r="5.6" fill={W} /><path d="M8.6 14.2 7.4 20l4.6-2.2 4.6 2.2-1.2-5.8" fill={S} /><circle cx="12" cy="10" r="2.4" fill="#D99A2B" /></>,
   avatar: <><rect x="6" y="5" width="12" height="11" rx="2" fill={W} /><rect x="9" y="9" width="2" height="2" fill="#F0709E" /><rect x="13" y="9" width="2" height="2" fill="#F0709E" /><rect x="10" y="13" width="4" height="1.4" fill="#F0709E" /><path d="M4.5 21c.6-3 3.6-5 7.5-5s6.9 2 7.5 5z" fill={S} /></>,
+  cafe: <><path d="M5 9h11v5.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z" fill={W} /><path d="M16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H16" stroke={W} strokeWidth="1.8" fill="none" /><path d="M8.5 3.5c-.8 1 .8 1.8 0 3M12 3.5c-.8 1 .8 1.8 0 3" stroke={S} strokeWidth="1.6" strokeLinecap="round" fill="none" /><rect x="4" y="19.5" width="14" height="1.6" rx=".8" fill={S} /></>,
   trophy: <><path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z" fill={W} /><path d="M7.5 6H4.8c0 2.6 1.3 4 3.2 4.2M16.5 6h2.7c0 2.6-1.3 4-3.2 4.2" stroke={S} strokeWidth="1.8" fill="none" /><rect x="10.8" y="12.6" width="2.4" height="4" fill={S} /><rect x="8" y="16.6" width="8" height="3" rx="1.2" fill={W} /></>,
   settings: <><circle cx="12" cy="12" r="7.6" fill={S} /><circle cx="12" cy="12" r="5.4" fill={W} /><circle cx="12" cy="12" r="2.2" fill="#8E919C" /></>,
   archive: <><rect x="4" y="5" width="16" height="4.4" rx="1.6" fill={W} /><rect x="5.2" y="9.6" width="13.6" height="9.8" rx="1.8" fill={S} /><rect x="10" y="12" width="4" height="1.8" rx=".9" fill={W} /></>,

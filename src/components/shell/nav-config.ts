@@ -24,6 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "study", title: "Study",
     items: [
       { label: "Focus", href: "/focus", icon: "focus" },
+      { label: "Study Cafe", href: "/cafe", icon: "cafe" },
       { label: "Courses", href: "/notes", icon: "courses", also: ["/courses"] },
       { label: "Exams", href: "/prep", icon: "exams", also: ["/notes/exam"] },
       { label: "Flashcards", href: "/cards", icon: "cards" },

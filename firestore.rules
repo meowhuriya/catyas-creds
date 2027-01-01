@@ -618,6 +618,25 @@ service cloud.firestore {
     // Squad Leaderboard & Badge Engine Architecture
     // ===============================================================
 
+    // Study Cafe: one live seat per student (nickname, avatar, drink timer, one short line). Everyone signed in can see
+    // the room; only the student can write or clear her own seat.
+    function validCafeSeat(d) {
+      return d.keys().hasOnly(['nick', 'avatar', 'room', 'seat', 'drink', 'state', 'startedAt', 'endsAt', 'line', 'updatedAt'])
+        && d.nick is string && d.nick.size() >= 2 && d.nick.size() <= 16
+        && d.room is string && d.room.size() >= 1 && d.room.size() <= 8
+        && d.seat is int && d.seat >= 0 && d.seat < 24
+        && d.drink in ['espresso', 'latte', 'matcha']
+        && d.state in ['focus', 'break', 'idle']
+        && d.startedAt is int && d.endsAt is int && d.updatedAt is int
+        && d.line is string && d.line.size() <= 40
+        && (!('avatar' in d) || (d.avatar is string && d.avatar.size() <= 2000));
+    }
+    match /cafe_presence/{uid} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && request.auth.uid == uid && validCafeSeat(request.resource.data);
+      allow delete: if isAuthenticated() && request.auth.uid == uid;
+    }
+
     // leaderboard_profiles: Privacy-safe public peer ranking
     match /leaderboard_profiles/{uid} {
       allow read: if isAuthenticated();
